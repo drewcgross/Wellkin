@@ -8,7 +8,8 @@ import { exercisesIn } from "../../../routine/routine-document.ts";
 import { holdsRoutine, routineInput, type RoutineInput } from "../../../routine/routine-input.ts";
 import { RoutineRule } from "../../../routine/routine-rules.ts";
 import type { TrainingText } from "../../training-text.ts";
-import { ROUTINES_KEY } from "../../routine-keys.ts";
+import { invalidateRoutineLists } from "../../routine-keys.ts";
+import { useRoutineScope } from "../routine-scope.tsx";
 import { type Routine, routineQuery } from "../routines-query.ts";
 import { inputOf, type RoutineDraft } from "./routine-draft.ts";
 import { partsOf } from "./unusable-text.ts";
@@ -83,6 +84,7 @@ export function useSaveRoutine({
 }) {
   const client = useClient();
   const queryClient = useQueryClient();
+  const scope = useRoutineScope();
   const [failure, setFailure] = useState<SaveFailure | null>(null);
   const newId = useRef<string | null>(null);
   /** The tries that may be stored though nothing said so, since the last save that was. */
@@ -92,11 +94,9 @@ export function useSaveRoutine({
   const send = async (id: string, over: number, draft: RoutineDraft) => {
     const input = inputOf(draft);
     try {
-      return await valueOf(
-        over === 0
-          ? client.invoke("modules.training.createRoutine", { id, ...input })
-          : client.invoke("modules.training.editRoutine", { id, expectedVersion: over, ...input }),
-      );
+      return await (over === 0
+        ? scope.create(client, { id, ...input })
+        : scope.edit(client, { id, expectedVersion: over, ...input }));
     } catch (error) {
       const sent = routineInput.safeParse(input);
       if (sent.success && mayBeStored(failureIn(error))) {
@@ -127,7 +127,7 @@ export function useSaveRoutine({
     onSuccess: (saved, draft) => {
       unanswered.current = [];
       queryClient.setQueryData(routineQuery(client, saved.id).queryKey, saved);
-      void queryClient.invalidateQueries({ queryKey: ROUTINES_KEY });
+      void invalidateRoutineLists(queryClient);
       onSaved(saved, draft);
     },
     onError: async (error, draft) => {
@@ -153,7 +153,9 @@ export function useSaveRoutine({
         // A routine is never deleted, so there is no room to make.
         setFailure({
           message: {
-            key: "modules.training.routines.editor.failure.tooManyRoutines",
+            key: scope.system
+              ? "modules.training.administration.routines.tooMany"
+              : "modules.training.routines.editor.failure.tooManyRoutines",
           } satisfies TrainingText,
           isFinal: true,
         });

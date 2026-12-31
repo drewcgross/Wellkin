@@ -4,6 +4,7 @@ import type { Available } from "../equipment-query.ts";
 import { EQUIPMENT_PATH } from "../paths.ts";
 import { CountOn, Facet, Tick } from "../facet-parts.tsx";
 import { useTrainingText } from "../training-text.ts";
+import { useRoutineScope } from "./routine-scope.tsx";
 import { FACET_LEGENDS, facetChoices } from "./filter-choices.ts";
 import {
   FACETS,
@@ -125,7 +126,7 @@ export function ChoicesSheet({
 }
 
 /**
- * The filters: Fits my equipment, or the way to list it first, then each facet's values. Ticking
+ * The filters: Fits my equipment, or the way to list it first, unless Wellkin's are administered; then each facet's values. Ticking
  * several of one facet widens it; the filters narrow together. Each applies as it changes.
  */
 export function RoutineFilterControls({
@@ -142,10 +143,11 @@ export function RoutineFilterControls({
   facets: FacetDisclosure;
 }) {
   const say = useTrainingText();
+  const { system } = useRoutineScope();
   const choices = facetChoices(offered, say);
   return (
     <div className="flex flex-col gap-2">
-      {available?.kind === "notSetUp" ? (
+      {system ? null : available?.kind === "notSetUp" ? (
         <div>
           <TextLink to={EQUIPMENT_PATH}>
             {say({ key: "modules.training.catalogue.listEquipment" })}

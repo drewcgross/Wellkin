@@ -4,10 +4,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { StepKind } from "../../../routine/routine-document.ts";
+import { isReady } from "../../../routine/routine-readiness.ts";
 import { seriesShapeOf } from "../../../routine/series-shape.ts";
 import type { Available } from "../../equipment-query.ts";
 import type { Exercise, ExerciseSummary } from "../../exercises-query.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
+import { useRoutineScope } from "../routine-scope.tsx";
 import { type Routine, routineQuery } from "../routines-query.ts";
 import { useStepView } from "../step-view.ts";
 import { useEditorWidth } from "../use-narrow-page.ts";
@@ -130,6 +132,8 @@ export function useRoutineEditor({
   const [trail] = useState(placeTrail);
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [replacing, setReplacing] = useState<{ stepId: string; exercise: Exercise } | null>(null);
+  const { system } = useRoutineScope();
+  const [isHiding, setHiding] = useState(false);
   const [isNameAsked, setNameAsked] = useState(false);
   const { exercises, current } = useKnownExercises((routine ?? NOT_SAVED).exercises);
   const view = useStepView({ exercises }, unitSystem, available);
@@ -398,12 +402,17 @@ export function useRoutineEditor({
       if (saving.isSaving) return;
       const blocked = blockedBy(draft);
       if (blocked === null) {
-        saving.save(draft);
+        // Users find a system routine only while it is ready.
+        if (system && routine?.ready === true && !isReady(draft, view.isRemoved)) setHiding(true);
+        else saving.save(draft);
         return;
       }
       setNameAsked(true);
       reveal(blocked);
     },
     saving,
+    /** Whether a save waits for a yes, as it would hide the routine from users. */
+    isHiding,
+    setHiding,
   };
 }

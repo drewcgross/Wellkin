@@ -8,6 +8,7 @@ import {
   ACTIVITY_CATEGORIES_ADMINISTRATION_PATH,
   ADMINISTRATION_EXERCISES_PATH,
   ADMINISTRATION_PATH,
+  ADMINISTRATION_ROUTINES_PATH,
   BUILT_IN_ADMINISTRATION_PATH,
   EQUIPMENT_ADMINISTRATION_PATH,
   FAMILIES_ADMINISTRATION_PATH,
@@ -27,6 +28,10 @@ import {
 const tabs = () => import("./src/web/administration/administration-tabs.tsx");
 const routineEditor = async () => ({
   Component: (await import("./src/web/routines/editor/routine-editor-page.tsx")).RoutineEditorPage,
+});
+const routinePages = () => import("./src/web/administration/system-routine-pages.tsx");
+const systemRoutineEditor = async () => ({
+  Component: (await routinePages()).SystemRoutineEditorPage,
 });
 const exercisePages = () => import("./src/web/administration/system-exercise-pages.tsx");
 
@@ -85,6 +90,9 @@ export const trainingWeb: WebModule = {
     // page for both addresses: a new routine, once saved, goes on being edited at its own.
     { path: NEW_ROUTINE_PATH, lazy: routineEditor },
     { path: editRoutinePath(":routine"), lazy: routineEditor },
+    // The same over system routines, for administrators.
+    { path: `${ADMINISTRATION_ROUTINES_PATH}/new`, lazy: systemRoutineEditor },
+    { path: `${ADMINISTRATION_ROUTINES_PATH}/:routine/edit`, lazy: systemRoutineEditor },
     {
       // The Training catalogue, where administrators maintain Training's system data (ADR 0012):
       // under its own name and tabs, not Training's.
@@ -113,6 +121,10 @@ export const trainingWeb: WebModule = {
         {
           path: `${ADMINISTRATION_EXERCISES_PATH}/:exercise/edit`,
           lazy: async () => ({ Component: (await exercisePages()).EditSystemExercisePage }),
+        },
+        {
+          path: `${ADMINISTRATION_ROUTINES_PATH}/:routine?`,
+          lazy: async () => ({ Component: (await routinePages()).SystemRoutinesTab }),
         },
         {
           path: EQUIPMENT_ADMINISTRATION_PATH,

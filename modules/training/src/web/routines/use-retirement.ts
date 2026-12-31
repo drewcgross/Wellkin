@@ -4,12 +4,13 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { type Capabilities, useClient, valueOf, type WellkinClient } from "@wellkin/client";
+import { type Capabilities, useClient, type WellkinClient } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
 import { isFailure } from "../is-failure.ts";
 import { errorToastText, toast } from "@wellkin/core/web";
 import type { TrainingText } from "../training-text.ts";
-import { ROUTINES_KEY } from "../routine-keys.ts";
+import { invalidateRoutineLists } from "../routine-keys.ts";
+import { type RoutineScope, useRoutineScope } from "./routine-scope.tsx";
 import { type Routine, routineQuery } from "./routines-query.ts";
 
 type RoutineList = Capabilities["modules.training.listRoutines"]["output"];
@@ -23,11 +24,16 @@ const FAILED = {
   restore: { key: "modules.training.routines.restoreFailed" },
 } as const satisfies Record<string, TrainingText>;
 
-/** Shows `routine` as just saved, on its page and in the list, before either loads again. */
-function showSaved(queryClient: QueryClient, client: WellkinClient, routine: Routine) {
+/** Shows `routine` as just saved, on its page and in its list, before either loads again. */
+function showSaved(
+  queryClient: QueryClient,
+  client: WellkinClient,
+  { listKey }: RoutineScope,
+  routine: Routine,
+) {
   queryClient.setQueryData(routineQuery(client, routine.id).queryKey, routine);
   queryClient.setQueryData<RoutineList>(
-    ROUTINES_KEY,
+    listKey,
     (list) =>
       list && {
         ...list,
@@ -36,7 +42,7 @@ function showSaved(queryClient: QueryClient, client: WellkinClient, routine: Rou
         ),
       },
   );
-  void queryClient.invalidateQueries({ queryKey: ROUTINES_KEY });
+  void invalidateRoutineLists(queryClient);
 }
 
 /**
@@ -47,22 +53,16 @@ function showSaved(queryClient: QueryClient, client: WellkinClient, routine: Rou
 export function useRetirement(routine: Routine, onFocusLeft: () => void) {
   const client = useClient();
   const queryClient = useQueryClient();
+  const scope = useRoutineScope();
   const subject = `routine-retirement-${routine.id}`;
   const mutationKey = [subject];
   const { queryKey } = routineQuery(client, routine.id);
   const change = useMutation({
     mutationKey,
     mutationFn: ({ action, version }: { action: keyof typeof DONE; version: number }) =>
-      valueOf(
-        client.invoke(
-          action === "retire"
-            ? "modules.training.retireRoutine"
-            : "modules.training.restoreRoutine",
-          { id: routine.id, expectedVersion: version },
-        ),
-      ),
+      scope[action](client, { id: routine.id, expectedVersion: version }),
     onSuccess: (saved, { action }) => {
-      showSaved(queryClient, client, saved);
+      showSaved(queryClient, client, scope, saved);
       toast.success(
         DONE[action],
         action === "retire"
@@ -75,7 +75,7 @@ export function useRetirement(routine: Routine, onFocusLeft: () => void) {
         const reload = () => {
           onFocusLeft();
           void queryClient.invalidateQueries({ queryKey });
-          void queryClient.invalidateQueries({ queryKey: ROUTINES_KEY });
+          void invalidateRoutineLists(queryClient);
         };
         toast.error(errorToastText(ErrorCode.Conflict), {
           about: subject,

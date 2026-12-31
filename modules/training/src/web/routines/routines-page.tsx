@@ -3,10 +3,8 @@ import { useClient } from "@wellkin/client";
 import { PageLoad, type PageQuery, useGroupDisclosure } from "@wellkin/core/web";
 import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { availableEquipmentQuery } from "../equipment-query.ts";
 import { FavouriteAnnouncer } from "../favourite-toggle.tsx";
-import { favouritesQuery } from "../favourites-query.ts";
-import { personalTagsQuery, withPersonalTags } from "../personal-tags-query.ts";
+import { withPersonalTags } from "../personal-tags-query.ts";
 import { useListPlace } from "./list-place.ts";
 import type { Made } from "./make-copy.tsx";
 import { useFacetDisclosure } from "./routine-filter-panel.tsx";
@@ -16,17 +14,21 @@ import { type MuscleSource, useMuscleChoosing } from "./routine-muscle-choosing.
 import { inBodyOrder, NO_MUSCLES } from "./routine-muscle-filter.ts";
 import { RoutineList } from "./routine-list.tsx";
 import { RoutinePage } from "./routine-page.tsx";
-import { routinesQuery, type TaggedRoutine } from "./routines-query.ts";
+import { useRoutineScope } from "./routine-scope.tsx";
+import { routinesQuery, systemRoutinesQuery, type TaggedRoutine } from "./routines-query.ts";
 import { useRoutinesView } from "./routines-view.ts";
 import { useOneColumn } from "./use-narrow-page.ts";
+import { useOwnMarks } from "./use-own-marks.ts";
 
 /**
  * The Routines tab at `/training/routines/:routine?`: the routines, or one of them on its own page
  * in the list's place, because its steps need the width. This stays mounted for both, so the list
  * comes back as the user left it: its search, muscles, filters and All, Yours or Favourites
- * (`useRoutinesView`), the groups they closed, and where they were in it.
+ * (`useRoutinesView`), the groups they closed, and where they were in it. In the Training catalogue
+ * it is Wellkin's routines, and nothing the user has put on them.
  */
 export function RoutinesPage() {
+  const { system } = useRoutineScope();
   const selected = useParams().routine;
   const asked = useRoutinesView();
   const groups = useGroupDisclosure(asked.search);
@@ -55,21 +57,21 @@ export function RoutinesPage() {
   };
   const navigate = useNavigate();
   const client = useClient();
-  const query = useQuery(routinesQuery(client));
-  const marked = useQuery(favouritesQuery(client));
-  const tagged = useQuery(personalTagsQuery(client));
-  const equipment = useQuery(availableEquipmentQuery(client));
+  const own = useQuery({ ...routinesQuery(client), enabled: !system });
+  const administered = useQuery({ ...systemRoutinesQuery(client), enabled: system });
+  const query = system ? administered : own;
+  const { favourites: marked, tags, equipment, loads: markLoads } = useOwnMarks();
   const available = equipment.data?.available;
   const place = useListPlace(selected);
   // Only the filters on offer, wherever the view is read: one that isn't narrows nothing.
-  const favourites = marked.data?.routines;
+  const favourites = marked?.routines;
   const listable = (showRetired: boolean) =>
     query.data &&
     favourites &&
-    tagged.data &&
+    tags &&
     withPersonalTags(
-      listed(query.data.items, { favourites, showRetired }),
-      tagged.data.tags,
+      listed(query.data.items, { favourites, showRetired, isAdministered: system }),
+      tags,
       "routine",
     );
   const routines = listable(true);
@@ -80,7 +82,9 @@ export function RoutinesPage() {
   const offered =
     current &&
     favourites &&
-    offeredBy(findRoutines(current, { search: "", show, favourites, showRetired }));
+    offeredBy(
+      findRoutines(current, { search: "", show, favourites, showRetired, isAdministered: system }),
+    );
   const data = routines && favourites && offered && { routines, favourites, offered };
   const view = { ...asked, filters: withOffered(asked.filters, offered, available) };
   const from = query.data?.items.find(({ id }) => id === view.musclesOf);
@@ -96,7 +100,7 @@ export function RoutinesPage() {
             view.leaveMusclesOf((was) => ({ ...was, ...NO_MUSCLES, [mode]: inBodyOrder(primary) })),
           onStop: () => view.leaveMusclesOf(),
         };
-  const loads = [query, marked, tagged];
+  const loads = [query, ...markLoads];
   const page: PageQuery<{ routines: TaggedRoutine[]; favourites: string[]; offered: Offered }> = {
     ...(data
       ? { status: "success", data }
@@ -134,7 +138,7 @@ export function RoutinesPage() {
             choosing.setSheetOpen(oneColumn);
           }}
         />
-        <FavouriteAnnouncer kind="routine" />
+        {!system && <FavouriteAnnouncer kind="routine" />}
       </>
     );
   }
@@ -149,7 +153,7 @@ export function RoutinesPage() {
           />
         )}
       </PageLoad>
-      <FavouriteAnnouncer kind="routine" />
+      {!system && <FavouriteAnnouncer kind="routine" />}
     </>
   );
 }

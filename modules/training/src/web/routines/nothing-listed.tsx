@@ -1,7 +1,7 @@
 import { Button, ButtonLink, NoMatch, useText } from "@wellkin/core/web";
 import { CircleAlert, Plus } from "lucide-react";
-import { NEW_ROUTINE_PATH } from "../paths.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
+import { useRoutineScope } from "./routine-scope.tsx";
 import type { RoutineShow } from "./routines-view.ts";
 
 // What stands in the routines' place when there are none to list, and the way on from there.
@@ -36,16 +36,23 @@ export function NoneLeft({
   show: RoutineShow;
   /** The search or a filter hides some. */
   isNarrow: boolean;
-  /** The user has routines of their own, and nothing but Show retired is needed to see them. */
+  /** There are routines to change here, and nothing but Show retired is needed to see them. */
   isOnlyRetired: boolean;
   onShowRetired: () => void;
   onClear: () => void;
 }) {
   const say = useTrainingText();
+  const { system } = useRoutineScope();
   if (isOnlyRetired) {
     return (
       <div className="flex flex-col items-start gap-3 px-1">
-        <p>{say({ key: "modules.training.routines.allRetired" })}</p>
+        <p>
+          {say({
+            key: system
+              ? "modules.training.administration.routines.allRetired"
+              : "modules.training.routines.allRetired",
+          })}
+        </p>
         <Button variant="secondary" onClick={onShowRetired}>
           {say({ key: "modules.training.routines.showRetired" })}
         </Button>
@@ -70,11 +77,12 @@ export function NoneLeft({
 }
 
 /**
- * Starts a routine of the user's own. When they have as many as they can, it can't be used, and
+ * Starts a routine. When they have as many as they can, it can't be used, and
  * `fullNote` is the id of the `RoutinesFull` that says why.
  */
 export function NewRoutine({ className, fullNote }: { className?: string; fullNote?: string }) {
   const say = useTrainingText();
+  const { newPath } = useRoutineScope();
   const content = (
     <>
       <Plus aria-hidden className="size-4" />
@@ -82,7 +90,7 @@ export function NewRoutine({ className, fullNote }: { className?: string; fullNo
     </>
   );
   return fullNote === undefined ? (
-    <ButtonLink variant="link" to={NEW_ROUTINE_PATH} className={className}>
+    <ButtonLink variant="link" to={newPath} className={className}>
       {content}
     </ButtonLink>
   ) : (

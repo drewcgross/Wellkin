@@ -18,6 +18,7 @@ import { PersonalTags } from "./personal-tags.tsx";
 import { ReferenceLinks } from "./reference-links.tsx";
 import { useRequirementText } from "./requirement-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
+import { UsedInRoutines } from "./used-in-routines.tsx";
 
 /**
  * The exercise `id`, loaded on its own: a spinner while it loads, a failure with Try again, and a
@@ -57,7 +58,8 @@ export function ExerciseDetail({ id }: { id: string }) {
  * it is and how to do it; then one information region: the muscle groups it works as its focal point, the facts that decide whether
  * it suits (activity and equipment) beside them, and the quieter metadata below; then its
  * variations and its references. Over system exercises, in the Training catalogue, an
- * administrator edits, retires and restores them, and what is the user's own is left out.
+ * administrator edits, retires and restores them, and what is the user's own is left out;
+ * the system routines that use the exercise come last.
  */
 export function ExerciseView({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
@@ -181,6 +183,7 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
       <ReferenceLinks exercise={exercise}>
         <ReferenceImages exercise={exercise} />
       </ReferenceLinks>
+      {scope.system && <UsedInRoutines exerciseId={exercise.id} />}
     </section>
   );
 }

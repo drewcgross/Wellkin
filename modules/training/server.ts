@@ -66,6 +66,14 @@ import {
   removeSystemExerciseImage,
   removeSystemReferenceLink,
 } from "./src/server/system-references.ts";
+import {
+  createSystemRoutine,
+  editSystemRoutine,
+  listRoutinesUsingExercise,
+  listSystemRoutines,
+  restoreSystemRoutine,
+  retireSystemRoutine,
+} from "./src/server/system-routines.ts";
 import { MUSCLE_GROUPS } from "./src/vocabulary/muscle-groups.ts";
 import { PERFORMANCE_FIELDS } from "./src/vocabulary/performance-fields.ts";
 
@@ -137,6 +145,12 @@ export const trainingServer: ServerModule = {
     copyRoutine,
     retireRoutine,
     restoreRoutine,
+    listSystemRoutines,
+    createSystemRoutine,
+    editSystemRoutine,
+    retireSystemRoutine,
+    restoreSystemRoutine,
+    listRoutinesUsingExercise,
   ],
   messages: trainingMessages,
   messageMetadata: trainingMetadata,

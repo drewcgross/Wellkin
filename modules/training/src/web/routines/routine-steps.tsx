@@ -7,9 +7,9 @@ import { stepNumber, toFinish } from "../../routine/routine-readiness.ts";
 import { hasOwnSets } from "../../routine/set-summary.ts";
 import type { Available } from "../equipment-query.ts";
 import { useTrainingText } from "../training-text.ts";
-import { editRoutinePath } from "../paths.ts";
 import { DetailsMissing } from "./details-missing.tsx";
 import { ExerciseStep } from "./exercise-step.tsx";
+import { useRoutineScope } from "./routine-scope.tsx";
 import type { Routine } from "./routines-query.ts";
 import { SeriesStep } from "./series-step.tsx";
 import { LongText } from "./step-parts.tsx";
@@ -28,15 +28,16 @@ export function RoutineSteps({
   available: Available | undefined;
 }) {
   const say = useTrainingText();
+  const { changes, editPath: editPathOf } = useRoutineScope();
   // A retired one is restored before it is edited.
-  const isEditable = routine.origin === "private" && routine.retiredAt === null;
-  const editPath = isEditable ? editRoutinePath(routine.id) : null;
+  const isEditable = changes(routine) && routine.retiredAt === null;
+  const editPath = isEditable ? editPathOf(routine.id) : null;
   const view = useStepView(routine, unitSystem, available, editPath);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const own = routine.steps.flatMap((step) =>
     step.kind === StepKind.Exercise && hasOwnSets(step) ? [step.id] : [],
   );
-  // Only its owner can finish it.
+  // Only who may edit it can finish it.
   const missing = isEditable ? toFinish(routine, view.isRemoved) : [];
   const allOpen = own.every((id) => open.has(id));
   const toggle = (id: string) => {

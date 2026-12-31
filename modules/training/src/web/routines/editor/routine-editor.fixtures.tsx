@@ -33,6 +33,9 @@ import { FAVOURITES, LIBRARY, LIBRARY_TAGS, usedExercise } from "./story-library
 const API = "/api/capabilities/modules/training";
 export const CREATE = `${API}/createRoutine`;
 export const EDIT = `${API}/editRoutine`;
+const CREATE_SYSTEM = `${API}/createSystemRoutine`;
+const EDIT_SYSTEM = `${API}/editSystemRoutine`;
+const LIST_SYSTEM_EXERCISES = `${API}/listSystemExercises`;
 
 const sentRoutine = z.object({
   id: z.string(),
@@ -88,6 +91,7 @@ export function editorApi(
     losesReplies = 0,
     onStore,
     available = having(...LISTED),
+    isAdministered = false,
   }: {
     unitSystem?: UnitSystem;
     saves?: Saves;
@@ -98,6 +102,8 @@ export function editorApi(
     onStore?: (rename: (id: string, name: string) => void) => void;
     /** The equipment the user has listed. */
     available?: Available;
+    /** For an administrator, over Wellkin's routines and exercises, not the user's own. */
+    isAdministered?: boolean;
   } = {},
 ) {
   const stored = new Map(routines.map(({ full }) => [full.id, full]));
@@ -153,7 +159,9 @@ export function editorApi(
   };
   return [
     http.post(LIST_FAVOURITES, () => ok({ exercises: FAVOURITES, routines: [] })),
-    http.post(LIST_EXERCISES, () => ok({ items: library.map(summaryOf) })),
+    http.post(isAdministered ? LIST_SYSTEM_EXERCISES : LIST_EXERCISES, () =>
+      ok({ items: library.map(summaryOf) }),
+    ),
     http.post(GET_EXERCISE, async ({ request }) => {
       const { id } = idBody.parse(await request.json());
       const found = library.find((exercise) => exercise.id === id);
@@ -163,9 +171,13 @@ export function editorApi(
       const found = stored.get(idBody.parse(await request.json()).id);
       return found ? ok(found) : failure("not_found", 404);
     }),
-    http.post(CREATE, ({ request }) => store(request)),
-    http.post(EDIT, ({ request }) => store(request)),
-    ...routinesApi(routines, unitSystem, available, { favourites: [], tags: LIBRARY_TAGS }),
+    http.post(isAdministered ? CREATE_SYSTEM : CREATE, ({ request }) => store(request)),
+    http.post(isAdministered ? EDIT_SYSTEM : EDIT, ({ request }) => store(request)),
+    ...routinesApi(routines, unitSystem, available, {
+      favourites: [],
+      tags: LIBRARY_TAGS,
+      isAdministered,
+    }),
   ];
 }
 

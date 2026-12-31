@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider, Toaster, toast } from "@wellkin/core/web";
-import { HttpResponse, http } from "msw";
+import { delay, HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
@@ -19,6 +19,7 @@ import {
 } from "./system-exercise-pages.tsx";
 
 const API = "/api/capabilities/modules/training";
+const USED_IN = `${API}/listRoutinesUsingExercise`;
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...trainingMessages } });
 
 function RoutedCatalogue({ path }: { path: string }) {
@@ -100,6 +101,7 @@ const api = () => {
       const { id } = idBody.parse(await request.json());
       return ok(exercises.find((exercise) => exercise.id === id));
     }),
+    http.post(USED_IN, () => ok({ items: [] })),
     http.post(`${API}/listReferenceLinks`, () => ok({ items: [] })),
     http.post(`${API}/getExerciseChoices`, () =>
       ok({
@@ -283,5 +285,108 @@ export const AddImageWithLicensing = meta.story({
         "Image licensing is the administrator's responsibility: add only images Wellkin has the right to use.",
       ),
     ).toBeVisible();
+  },
+});
+
+const usedIn = (name: string, n: number, hasOlderMeaning = false) => ({
+  id: `01963d40-0000-7000-8000-0000000009${String(n).padStart(2, "0")}`,
+  name,
+  hasOlderMeaning,
+});
+const USED = [usedIn("First runs", 1), usedIn("Upper body two", 2, true)];
+const pushUpAt = { path: `/training/administration/exercises/${PUSH_UP.id}` };
+const openRetire = async (canvas: ReturnType<typeof within>) => {
+  await userEvent.click(await canvas.findByRole("button", { name: "Actions for Push-up" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Retire" }));
+  return within(await screen.findByRole("alertdialog", { name: "Retire Push-up?" }));
+};
+
+/** Two routines, each leading to its own page; the one on an older meaning says so. */
+const expectUsed = async (canvas: ReturnType<typeof within>) => {
+  const list = within(await canvas.findByRole("list", { name: "Used in routines" }));
+  const [first, second] = list.getAllByRole("listitem");
+  await expect(within(first!).getByRole("link", { name: "First runs" })).toHaveAttribute(
+    "href",
+    `/training/administration/routines/${USED[0]!.id}`,
+  );
+  await expect(within(first!).queryByText(/older version/)).toBeNull();
+  await expect(within(second!).getByRole("link", { name: "Upper body two" })).toBeVisible();
+  await expect(within(second!).getByText("Uses an older version of this exercise")).toBeVisible();
+};
+
+// A system exercise's page lists the system routines that use it, and retiring it lists them again.
+export const UsedInRoutines = meta.story({
+  args: pushUpAt,
+  beforeEach: ({ msw }) => {
+    msw.use(http.post(USED_IN, () => ok({ items: USED })));
+  },
+  play: async ({ canvas }) => {
+    await expectUsed(canvas);
+    const confirm = await openRetire(canvas);
+    await expectUsed(confirm);
+    await expect(confirm.getByRole("button", { name: "Cancel" })).toHaveFocus();
+  },
+});
+
+// As many as fill the confirmation: they scroll, and its actions stay in reach.
+export const RetireUsedInMany = meta.story({
+  args: pushUpAt,
+  beforeEach: ({ msw }) => {
+    const items = Array.from({ length: 40 }, (_, n) => usedIn(`Routine ${n + 1}`, n + 10));
+    msw.use(http.post(USED_IN, () => ok({ items })));
+  },
+  play: async ({ canvas }) => {
+    const confirm = await openRetire(canvas);
+    await expect(await confirm.findByRole("link", { name: "Routine 40" })).toBeInTheDocument();
+    const retire = confirm.getByRole("button", { name: "Retire" }).getBoundingClientRect();
+    await expect(retire.bottom).toBeLessThanOrEqual(window.innerHeight);
+  },
+});
+
+// None use it: the page says so, and the confirmation has nothing to add.
+export const UsedInNone = meta.story({
+  args: pushUpAt,
+  play: async ({ canvas }) => {
+    const section = within(await canvas.findByRole("region", { name: "Used in routines" }));
+    await expect(await section.findByText("No system routine uses this exercise.")).toBeVisible();
+    const confirm = await openRetire(canvas);
+    await expect(confirm.queryByText(/routine/)).toBeNull();
+  },
+});
+
+// It couldn't be loaded: both say so with Try again, and retiring still works.
+export const UsedInFailed = meta.story({
+  args: pushUpAt,
+  beforeEach: ({ msw }) => {
+    let isDown = true;
+    msw.use(
+      http.post(USED_IN, () => {
+        if (!isDown) return ok({ items: USED });
+        isDown = false;
+        return HttpResponse.json({ ok: false, failure: { code: "internal" } }, { status: 500 });
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const confirm = await openRetire(canvas);
+    await expect(
+      await confirm.findByText("The routines that use this exercise couldn't be loaded."),
+    ).toBeVisible();
+    await expect(confirm.getByRole("button", { name: "Retire" })).toBeEnabled();
+    await userEvent.click(confirm.getByRole("button", { name: "Try again" }));
+    await expectUsed(confirm);
+  },
+});
+
+// Not known yet: the confirmation holds back until it can say which routines use it.
+export const UsedInLoading = meta.story({
+  args: pushUpAt,
+  beforeEach: ({ msw }) => {
+    msw.use(http.post(USED_IN, async () => delay("infinite")));
+  },
+  play: async ({ canvas }) => {
+    const confirm = await openRetire(canvas);
+    await expect(await confirm.findByRole("status", { name: "Loading" })).toBeVisible();
+    await expect(confirm.getByRole("button", { name: "Retire" })).toBeDisabled();
   },
 });

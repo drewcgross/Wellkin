@@ -3447,6 +3447,1354 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
+  /** Create a system routine, which every user finds as a Wellkin routine once it is ready to use. Its input is a whole routine, as createRoutine's, and it is saved whether or not it is ready. A system routine uses system exercises only: a private one, the administrator's own included, fails with rule_violation `unknown` on `<step id>.exerciseId`. Idempotent on its id: a retry with the same input returns the stored routine (outcome `replayed`); different input under the same id fails with conflict, and an id a private routine has fails with not_found. Fails with conflict and rule_violation as createRoutine does, `too_many` on `id` when there are already 2000 system routines, retired ones included. Administrators only. */
+  "modules.training.createSystemRoutine": {
+    input: {
+      id: string;
+      name: string;
+      description?: string | null;
+      level?: "beginner" | "intermediate" | "advanced" | null;
+      note?: string | null;
+      steps?: ({
+        id: string;
+        kind: "exercise";
+        exerciseId: string;
+        exerciseVersion?: number;
+        copiedFrom?: string;
+        sets: {
+          id: string;
+          kind: "warm_up" | "working";
+          targets: {
+            repetitions?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "count";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "count";
+              };
+              high: {
+                value: number;
+                unit: "count";
+              };
+            } | {
+              kind: "to_failure";
+            };
+            load?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "kg";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "kg";
+              };
+              high: {
+                value: number;
+                unit: "kg";
+              };
+            };
+            assistance?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "kg";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "kg";
+              };
+              high: {
+                value: number;
+                unit: "kg";
+              };
+            };
+            setting?: {
+              kind: "text";
+              text: string;
+            };
+            hold?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "to_failure";
+            };
+            duration?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            };
+            distance?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "m";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "m";
+              };
+              high: {
+                value: number;
+                unit: "m";
+              };
+            };
+            pace?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms-per-km";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms-per-km";
+              };
+              high: {
+                value: number;
+                unit: "ms-per-km";
+              };
+            };
+            "reps-in-reserve"?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "scale:0-10";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "scale:0-10";
+              };
+              high: {
+                value: number;
+                unit: "scale:0-10";
+              };
+            };
+          };
+          recovery: {
+            time: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            } | null;
+            note?: string | null;
+          } | null;
+          note?: string | null;
+        }[];
+        recoveryPer: "step" | "set";
+        recovery: {
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note?: string | null;
+        } | null;
+        note?: string | null;
+      } | {
+        id: string;
+        kind: "warm_up";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note?: string | null;
+      } | {
+        id: string;
+        kind: "cooldown";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note?: string | null;
+      } | {
+        id: string;
+        kind: "rest";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note?: string | null;
+      } | {
+        id: string;
+        kind: "instruction";
+        text?: string | null;
+      } | {
+        id: string;
+        kind: "series";
+        rounds: number;
+        steps: ({
+          id: string;
+          kind: "exercise";
+          exerciseId: string;
+          exerciseVersion?: number;
+          copiedFrom?: string;
+          prescription: {
+            per: "every_round";
+            targets: {
+              repetitions?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "count";
+                };
+                high: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              load?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              assistance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              setting?: {
+                kind: "text";
+                text: string;
+              };
+              hold?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              duration?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              };
+              distance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "m";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "m";
+                };
+                high: {
+                  value: number;
+                  unit: "m";
+                };
+              };
+              pace?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+                high: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              };
+              "reps-in-reserve"?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+                high: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              };
+            };
+          } | {
+            per: "by_round";
+            rounds: {
+              repetitions?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "count";
+                };
+                high: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              load?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              assistance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              setting?: {
+                kind: "text";
+                text: string;
+              };
+              hold?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              duration?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              };
+              distance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "m";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "m";
+                };
+                high: {
+                  value: number;
+                  unit: "m";
+                };
+              };
+              pace?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+                high: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              };
+              "reps-in-reserve"?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+                high: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              };
+            }[];
+          };
+          note?: string | null;
+        } | {
+          id: string;
+          kind: "rest";
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note?: string | null;
+        } | {
+          id: string;
+          kind: "instruction";
+          text?: string | null;
+        })[];
+        recovery: {
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note?: string | null;
+        } | null;
+        note?: string | null;
+      })[];
+    };
+    output: {
+      id: string;
+      name: string;
+      origin: "system" | "private";
+      level: "beginner" | "intermediate" | "advanced" | null;
+      ready: boolean;
+      hasRetiredExercise: boolean;
+      activityCategories: {
+        id: string;
+        name: string;
+        retired: boolean;
+      }[];
+      exerciseCount: number;
+      time: {
+        low: {
+          value: number;
+          unit: "ms";
+        };
+        high: {
+          value: number;
+          unit: "ms";
+        };
+        estimated: boolean;
+      } | null;
+      muscles: {
+        stretches: boolean;
+        primary: {
+          id: string;
+          sets: number;
+        }[];
+        primarySets: {
+          ids: string[];
+          sets: number;
+        }[];
+        secondary: string[];
+        unspecified: string[];
+      };
+      equipment: {
+        needs: {
+          alternatives: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[];
+          neededFor: string[];
+        }[];
+        unspecified: string[];
+      };
+      description: string | null;
+      note: string | null;
+      steps: ({
+        id: string;
+        kind: "exercise";
+        exerciseId: string;
+        meaning: {
+          performanceFields: string[];
+          laterality: "bilateral" | "unilateral" | "alternating";
+          loadBasis: "total" | "per_implement" | null;
+          distanceScale: "short" | "long" | null;
+        };
+        sets: {
+          id: string;
+          kind: "warm_up" | "working";
+          targets: {
+            repetitions?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "count";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "count";
+              };
+              high: {
+                value: number;
+                unit: "count";
+              };
+            } | {
+              kind: "to_failure";
+            };
+            load?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "kg";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "kg";
+              };
+              high: {
+                value: number;
+                unit: "kg";
+              };
+            };
+            assistance?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "kg";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "kg";
+              };
+              high: {
+                value: number;
+                unit: "kg";
+              };
+            };
+            setting?: {
+              kind: "text";
+              text: string;
+            };
+            hold?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "to_failure";
+            };
+            duration?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            };
+            distance?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "m";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "m";
+              };
+              high: {
+                value: number;
+                unit: "m";
+              };
+            };
+            pace?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms-per-km";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms-per-km";
+              };
+              high: {
+                value: number;
+                unit: "ms-per-km";
+              };
+            };
+            "reps-in-reserve"?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "scale:0-10";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "scale:0-10";
+              };
+              high: {
+                value: number;
+                unit: "scale:0-10";
+              };
+            };
+          };
+          recovery: {
+            time: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            } | null;
+            note: string | null;
+          } | null;
+          note: string | null;
+        }[];
+        recoveryPer: "step" | "set";
+        recovery: {
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note: string | null;
+        } | null;
+        note: string | null;
+      } | {
+        id: string;
+        kind: "warm_up";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note: string | null;
+      } | {
+        id: string;
+        kind: "cooldown";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note: string | null;
+      } | {
+        id: string;
+        kind: "rest";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note: string | null;
+      } | {
+        id: string;
+        kind: "instruction";
+        text: string | null;
+      } | {
+        id: string;
+        kind: "series";
+        rounds: number;
+        steps: ({
+          id: string;
+          kind: "exercise";
+          exerciseId: string;
+          meaning: {
+            performanceFields: string[];
+            laterality: "bilateral" | "unilateral" | "alternating";
+            loadBasis: "total" | "per_implement" | null;
+            distanceScale: "short" | "long" | null;
+          };
+          prescription: {
+            per: "every_round";
+            targets: {
+              repetitions?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "count";
+                };
+                high: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              load?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              assistance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              setting?: {
+                kind: "text";
+                text: string;
+              };
+              hold?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              duration?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              };
+              distance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "m";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "m";
+                };
+                high: {
+                  value: number;
+                  unit: "m";
+                };
+              };
+              pace?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+                high: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              };
+              "reps-in-reserve"?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+                high: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              };
+            };
+          } | {
+            per: "by_round";
+            rounds: {
+              repetitions?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "count";
+                };
+                high: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              load?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              assistance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              setting?: {
+                kind: "text";
+                text: string;
+              };
+              hold?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              duration?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              };
+              distance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "m";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "m";
+                };
+                high: {
+                  value: number;
+                  unit: "m";
+                };
+              };
+              pace?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+                high: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              };
+              "reps-in-reserve"?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+                high: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              };
+            }[];
+          };
+          note: string | null;
+        } | {
+          id: string;
+          kind: "rest";
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note: string | null;
+        } | {
+          id: string;
+          kind: "instruction";
+          text: string | null;
+        })[];
+        recovery: {
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note: string | null;
+        } | null;
+        note: string | null;
+      })[];
+      exercises: {
+        id: string;
+        state: "current" | "retired" | "removed";
+        name: string | null;
+        activityCategory: {
+          id: string;
+          name: string;
+          retired: boolean;
+        } | null;
+        activityKind: "strength" | "cardio" | "mobility" | "other" | null;
+        paceBasis: "kilometer-or-mile" | "500-meters" | "100-meters-or-yards";
+        equipmentRequirement: {
+          kind: "unknown";
+        } | {
+          kind: "none";
+        } | {
+          kind: "needs";
+          needs: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[][];
+        };
+        meaning: {
+          performanceFields: string[];
+          laterality: "bilateral" | "unilateral" | "alternating";
+          loadBasis: "total" | "per_implement" | null;
+          distanceScale: "short" | "long" | null;
+        } | null;
+        version: number | null;
+      }[];
+      retiredAt: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
   /** Add an item to one of the vocabularies administrators maintain: an activity category (listed after the others), a piece of equipment or an exercise family. It is offered for new choices at once. Idempotent on its id: a retry with the same name returns the stored item (outcome `replayed`), and a different name under the same id fails with conflict. Fails with rule_violation `name_taken` on `name` when another item in the vocabulary has the name, ignoring case, retired items included. Administrators only. */
   "modules.training.createVocabularyItem": {
     input: {
@@ -4981,6 +6329,1355 @@ export interface Capabilities {
       url: string;
       label: string | null;
       version: number;
+    };
+  };
+  /** Replace a system routine, retired or not, as editRoutine does for a private one: every field and every step is sent as it should be. Every user sees the change at once; users' copies of it never change. One it leaves not ready to use is saved, and users no longer find it, though a favourite or its address still opens it. A system routine uses system exercises only: a private one, the administrator's own included, fails with rule_violation `unknown` on `<step id>.exerciseId`. Fails with conflict if expectedVersion is not the routine's current version, with not_found if there is no such system routine (a private one can't be edited here), and with conflict and rule_violation as createRoutine does. Administrators only. */
+  "modules.training.editSystemRoutine": {
+    input: {
+      id: string;
+      name: string;
+      description?: string | null;
+      level?: "beginner" | "intermediate" | "advanced" | null;
+      note?: string | null;
+      steps?: ({
+        id: string;
+        kind: "exercise";
+        exerciseId: string;
+        exerciseVersion?: number;
+        copiedFrom?: string;
+        sets: {
+          id: string;
+          kind: "warm_up" | "working";
+          targets: {
+            repetitions?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "count";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "count";
+              };
+              high: {
+                value: number;
+                unit: "count";
+              };
+            } | {
+              kind: "to_failure";
+            };
+            load?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "kg";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "kg";
+              };
+              high: {
+                value: number;
+                unit: "kg";
+              };
+            };
+            assistance?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "kg";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "kg";
+              };
+              high: {
+                value: number;
+                unit: "kg";
+              };
+            };
+            setting?: {
+              kind: "text";
+              text: string;
+            };
+            hold?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "to_failure";
+            };
+            duration?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            };
+            distance?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "m";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "m";
+              };
+              high: {
+                value: number;
+                unit: "m";
+              };
+            };
+            pace?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms-per-km";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms-per-km";
+              };
+              high: {
+                value: number;
+                unit: "ms-per-km";
+              };
+            };
+            "reps-in-reserve"?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "scale:0-10";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "scale:0-10";
+              };
+              high: {
+                value: number;
+                unit: "scale:0-10";
+              };
+            };
+          };
+          recovery: {
+            time: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            } | null;
+            note?: string | null;
+          } | null;
+          note?: string | null;
+        }[];
+        recoveryPer: "step" | "set";
+        recovery: {
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note?: string | null;
+        } | null;
+        note?: string | null;
+      } | {
+        id: string;
+        kind: "warm_up";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note?: string | null;
+      } | {
+        id: string;
+        kind: "cooldown";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note?: string | null;
+      } | {
+        id: string;
+        kind: "rest";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note?: string | null;
+      } | {
+        id: string;
+        kind: "instruction";
+        text?: string | null;
+      } | {
+        id: string;
+        kind: "series";
+        rounds: number;
+        steps: ({
+          id: string;
+          kind: "exercise";
+          exerciseId: string;
+          exerciseVersion?: number;
+          copiedFrom?: string;
+          prescription: {
+            per: "every_round";
+            targets: {
+              repetitions?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "count";
+                };
+                high: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              load?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              assistance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              setting?: {
+                kind: "text";
+                text: string;
+              };
+              hold?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              duration?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              };
+              distance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "m";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "m";
+                };
+                high: {
+                  value: number;
+                  unit: "m";
+                };
+              };
+              pace?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+                high: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              };
+              "reps-in-reserve"?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+                high: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              };
+            };
+          } | {
+            per: "by_round";
+            rounds: {
+              repetitions?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "count";
+                };
+                high: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              load?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              assistance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              setting?: {
+                kind: "text";
+                text: string;
+              };
+              hold?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              duration?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              };
+              distance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "m";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "m";
+                };
+                high: {
+                  value: number;
+                  unit: "m";
+                };
+              };
+              pace?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+                high: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              };
+              "reps-in-reserve"?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+                high: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              };
+            }[];
+          };
+          note?: string | null;
+        } | {
+          id: string;
+          kind: "rest";
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note?: string | null;
+        } | {
+          id: string;
+          kind: "instruction";
+          text?: string | null;
+        })[];
+        recovery: {
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note?: string | null;
+        } | null;
+        note?: string | null;
+      })[];
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      origin: "system" | "private";
+      level: "beginner" | "intermediate" | "advanced" | null;
+      ready: boolean;
+      hasRetiredExercise: boolean;
+      activityCategories: {
+        id: string;
+        name: string;
+        retired: boolean;
+      }[];
+      exerciseCount: number;
+      time: {
+        low: {
+          value: number;
+          unit: "ms";
+        };
+        high: {
+          value: number;
+          unit: "ms";
+        };
+        estimated: boolean;
+      } | null;
+      muscles: {
+        stretches: boolean;
+        primary: {
+          id: string;
+          sets: number;
+        }[];
+        primarySets: {
+          ids: string[];
+          sets: number;
+        }[];
+        secondary: string[];
+        unspecified: string[];
+      };
+      equipment: {
+        needs: {
+          alternatives: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[];
+          neededFor: string[];
+        }[];
+        unspecified: string[];
+      };
+      description: string | null;
+      note: string | null;
+      steps: ({
+        id: string;
+        kind: "exercise";
+        exerciseId: string;
+        meaning: {
+          performanceFields: string[];
+          laterality: "bilateral" | "unilateral" | "alternating";
+          loadBasis: "total" | "per_implement" | null;
+          distanceScale: "short" | "long" | null;
+        };
+        sets: {
+          id: string;
+          kind: "warm_up" | "working";
+          targets: {
+            repetitions?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "count";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "count";
+              };
+              high: {
+                value: number;
+                unit: "count";
+              };
+            } | {
+              kind: "to_failure";
+            };
+            load?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "kg";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "kg";
+              };
+              high: {
+                value: number;
+                unit: "kg";
+              };
+            };
+            assistance?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "kg";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "kg";
+              };
+              high: {
+                value: number;
+                unit: "kg";
+              };
+            };
+            setting?: {
+              kind: "text";
+              text: string;
+            };
+            hold?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "to_failure";
+            };
+            duration?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            };
+            distance?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "m";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "m";
+              };
+              high: {
+                value: number;
+                unit: "m";
+              };
+            };
+            pace?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms-per-km";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms-per-km";
+              };
+              high: {
+                value: number;
+                unit: "ms-per-km";
+              };
+            };
+            "reps-in-reserve"?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "scale:0-10";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "scale:0-10";
+              };
+              high: {
+                value: number;
+                unit: "scale:0-10";
+              };
+            };
+          };
+          recovery: {
+            time: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            } | null;
+            note: string | null;
+          } | null;
+          note: string | null;
+        }[];
+        recoveryPer: "step" | "set";
+        recovery: {
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note: string | null;
+        } | null;
+        note: string | null;
+      } | {
+        id: string;
+        kind: "warm_up";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note: string | null;
+      } | {
+        id: string;
+        kind: "cooldown";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note: string | null;
+      } | {
+        id: string;
+        kind: "rest";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note: string | null;
+      } | {
+        id: string;
+        kind: "instruction";
+        text: string | null;
+      } | {
+        id: string;
+        kind: "series";
+        rounds: number;
+        steps: ({
+          id: string;
+          kind: "exercise";
+          exerciseId: string;
+          meaning: {
+            performanceFields: string[];
+            laterality: "bilateral" | "unilateral" | "alternating";
+            loadBasis: "total" | "per_implement" | null;
+            distanceScale: "short" | "long" | null;
+          };
+          prescription: {
+            per: "every_round";
+            targets: {
+              repetitions?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "count";
+                };
+                high: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              load?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              assistance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              setting?: {
+                kind: "text";
+                text: string;
+              };
+              hold?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              duration?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              };
+              distance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "m";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "m";
+                };
+                high: {
+                  value: number;
+                  unit: "m";
+                };
+              };
+              pace?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+                high: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              };
+              "reps-in-reserve"?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+                high: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              };
+            };
+          } | {
+            per: "by_round";
+            rounds: {
+              repetitions?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "count";
+                };
+                high: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              load?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              assistance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              setting?: {
+                kind: "text";
+                text: string;
+              };
+              hold?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              duration?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              };
+              distance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "m";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "m";
+                };
+                high: {
+                  value: number;
+                  unit: "m";
+                };
+              };
+              pace?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+                high: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              };
+              "reps-in-reserve"?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+                high: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              };
+            }[];
+          };
+          note: string | null;
+        } | {
+          id: string;
+          kind: "rest";
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note: string | null;
+        } | {
+          id: string;
+          kind: "instruction";
+          text: string | null;
+        })[];
+        recovery: {
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note: string | null;
+        } | null;
+        note: string | null;
+      })[];
+      exercises: {
+        id: string;
+        state: "current" | "retired" | "removed";
+        name: string | null;
+        activityCategory: {
+          id: string;
+          name: string;
+          retired: boolean;
+        } | null;
+        activityKind: "strength" | "cardio" | "mobility" | "other" | null;
+        paceBasis: "kilometer-or-mile" | "500-meters" | "100-meters-or-yards";
+        equipmentRequirement: {
+          kind: "unknown";
+        } | {
+          kind: "none";
+        } | {
+          kind: "needs";
+          needs: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[][];
+        };
+        meaning: {
+          performanceFields: string[];
+          laterality: "bilateral" | "unilateral" | "alternating";
+          loadBasis: "total" | "per_implement" | null;
+          distanceScale: "short" | "long" | null;
+        } | null;
+        version: number | null;
+      }[];
+      retiredAt: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
     };
   };
   /** Get the user's available equipment: what they can use, whether they own it or not. Private to the user: only ever their own list. Never set up reads notSetUp with version 0. */
@@ -6725,6 +9422,19 @@ export interface Capabilities {
       }[];
     };
   };
+  /** List the active system routines that use a system exercise, by name, to review them when it changes or is retired: neither changes a routine. Retired ones are left out, and private ones are neither listed nor counted. Unpaged: there are at most 2000 system routines. Fails with not_found if there is no such system exercise. Administrators only. */
+  "modules.training.listRoutinesUsingExercise": {
+    input: {
+      id: string;
+    };
+    output: {
+      items: {
+        id: string;
+        name: string;
+        hasOlderMeaning: boolean;
+      }[];
+    };
+  };
   /** List Wellkin's system exercises in library order, never a user's private ones: as listExercises lists them, with each one's baseline catalogue key (null for one an administrator added). Retired ones only with includeRetired, marked by retiredAt. Unpaged: there are at most 2000 system exercises. Administrators only. */
   "modules.training.listSystemExercises": {
     input: {
@@ -6764,6 +9474,65 @@ export interface Capabilities {
         };
         retiredAt: string | null;
         catalogueKey: string | null;
+      }[];
+    };
+  };
+  /** List Wellkin's system routines as listRoutines orders them, never a user's private ones. Those not ready to use, which users don't find, are listed too, marked by ready. Retired ones only with includeRetired, marked by retiredAt. Unpaged: there are at most 2000 system routines. Administrators only. */
+  "modules.training.listSystemRoutines": {
+    input: {
+      includeRetired?: boolean;
+    };
+    output: {
+      items: {
+        id: string;
+        name: string;
+        origin: "system" | "private";
+        level: "beginner" | "intermediate" | "advanced" | null;
+        ready: boolean;
+        hasRetiredExercise: boolean;
+        activityCategories: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[];
+        exerciseCount: number;
+        time: {
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+          estimated: boolean;
+        } | null;
+        muscles: {
+          stretches: boolean;
+          primary: {
+            id: string;
+            sets: number;
+          }[];
+          primarySets: {
+            ids: string[];
+            sets: number;
+          }[];
+          secondary: string[];
+          unspecified: string[];
+        };
+        equipment: {
+          needs: {
+            alternatives: {
+              id: string;
+              name: string;
+              retired: boolean;
+            }[];
+            neededFor: string[];
+          }[];
+          unspecified: string[];
+        };
+        group: "full_body" | "upper_body" | "lower_body" | "core_and_hips" | "cardio" | "mobility" | "mixed" | "not_ready";
+        retiredAt: string | null;
       }[];
     };
   };
@@ -7743,6 +10512,729 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
+  /** Restore a retired system routine, as it was: every user finds it again if it is ready to use. Restoring one that isn't retired changes nothing. Fails with conflict if expectedVersion is not the routine's current version, and with not_found if there is no such system routine. Administrators only. */
+  "modules.training.restoreSystemRoutine": {
+    input: {
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      origin: "system" | "private";
+      level: "beginner" | "intermediate" | "advanced" | null;
+      ready: boolean;
+      hasRetiredExercise: boolean;
+      activityCategories: {
+        id: string;
+        name: string;
+        retired: boolean;
+      }[];
+      exerciseCount: number;
+      time: {
+        low: {
+          value: number;
+          unit: "ms";
+        };
+        high: {
+          value: number;
+          unit: "ms";
+        };
+        estimated: boolean;
+      } | null;
+      muscles: {
+        stretches: boolean;
+        primary: {
+          id: string;
+          sets: number;
+        }[];
+        primarySets: {
+          ids: string[];
+          sets: number;
+        }[];
+        secondary: string[];
+        unspecified: string[];
+      };
+      equipment: {
+        needs: {
+          alternatives: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[];
+          neededFor: string[];
+        }[];
+        unspecified: string[];
+      };
+      description: string | null;
+      note: string | null;
+      steps: ({
+        id: string;
+        kind: "exercise";
+        exerciseId: string;
+        meaning: {
+          performanceFields: string[];
+          laterality: "bilateral" | "unilateral" | "alternating";
+          loadBasis: "total" | "per_implement" | null;
+          distanceScale: "short" | "long" | null;
+        };
+        sets: {
+          id: string;
+          kind: "warm_up" | "working";
+          targets: {
+            repetitions?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "count";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "count";
+              };
+              high: {
+                value: number;
+                unit: "count";
+              };
+            } | {
+              kind: "to_failure";
+            };
+            load?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "kg";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "kg";
+              };
+              high: {
+                value: number;
+                unit: "kg";
+              };
+            };
+            assistance?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "kg";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "kg";
+              };
+              high: {
+                value: number;
+                unit: "kg";
+              };
+            };
+            setting?: {
+              kind: "text";
+              text: string;
+            };
+            hold?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "to_failure";
+            };
+            duration?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            };
+            distance?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "m";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "m";
+              };
+              high: {
+                value: number;
+                unit: "m";
+              };
+            };
+            pace?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms-per-km";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms-per-km";
+              };
+              high: {
+                value: number;
+                unit: "ms-per-km";
+              };
+            };
+            "reps-in-reserve"?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "scale:0-10";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "scale:0-10";
+              };
+              high: {
+                value: number;
+                unit: "scale:0-10";
+              };
+            };
+          };
+          recovery: {
+            time: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            } | null;
+            note: string | null;
+          } | null;
+          note: string | null;
+        }[];
+        recoveryPer: "step" | "set";
+        recovery: {
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note: string | null;
+        } | null;
+        note: string | null;
+      } | {
+        id: string;
+        kind: "warm_up";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note: string | null;
+      } | {
+        id: string;
+        kind: "cooldown";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note: string | null;
+      } | {
+        id: string;
+        kind: "rest";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note: string | null;
+      } | {
+        id: string;
+        kind: "instruction";
+        text: string | null;
+      } | {
+        id: string;
+        kind: "series";
+        rounds: number;
+        steps: ({
+          id: string;
+          kind: "exercise";
+          exerciseId: string;
+          meaning: {
+            performanceFields: string[];
+            laterality: "bilateral" | "unilateral" | "alternating";
+            loadBasis: "total" | "per_implement" | null;
+            distanceScale: "short" | "long" | null;
+          };
+          prescription: {
+            per: "every_round";
+            targets: {
+              repetitions?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "count";
+                };
+                high: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              load?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              assistance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              setting?: {
+                kind: "text";
+                text: string;
+              };
+              hold?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              duration?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              };
+              distance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "m";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "m";
+                };
+                high: {
+                  value: number;
+                  unit: "m";
+                };
+              };
+              pace?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+                high: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              };
+              "reps-in-reserve"?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+                high: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              };
+            };
+          } | {
+            per: "by_round";
+            rounds: {
+              repetitions?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "count";
+                };
+                high: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              load?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              assistance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              setting?: {
+                kind: "text";
+                text: string;
+              };
+              hold?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              duration?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              };
+              distance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "m";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "m";
+                };
+                high: {
+                  value: number;
+                  unit: "m";
+                };
+              };
+              pace?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+                high: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              };
+              "reps-in-reserve"?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+                high: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              };
+            }[];
+          };
+          note: string | null;
+        } | {
+          id: string;
+          kind: "rest";
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note: string | null;
+        } | {
+          id: string;
+          kind: "instruction";
+          text: string | null;
+        })[];
+        recovery: {
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note: string | null;
+        } | null;
+        note: string | null;
+      })[];
+      exercises: {
+        id: string;
+        state: "current" | "retired" | "removed";
+        name: string | null;
+        activityCategory: {
+          id: string;
+          name: string;
+          retired: boolean;
+        } | null;
+        activityKind: "strength" | "cardio" | "mobility" | "other" | null;
+        paceBasis: "kilometer-or-mile" | "500-meters" | "100-meters-or-yards";
+        equipmentRequirement: {
+          kind: "unknown";
+        } | {
+          kind: "none";
+        } | {
+          kind: "needs";
+          needs: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[][];
+        };
+        meaning: {
+          performanceFields: string[];
+          laterality: "bilateral" | "unilateral" | "alternating";
+          loadBasis: "total" | "per_implement" | null;
+          distanceScale: "short" | "long" | null;
+        } | null;
+        version: number | null;
+      }[];
+      retiredAt: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
   /** Restore a retired activity category, piece of equipment or exercise family, so it is offered for new choices again. Bumps its version; an item not retired is returned unchanged. Fails with not_found if the vocabulary has no such item, and with conflict if expectedVersion is not its current version. Administrators only. */
   "modules.training.restoreVocabularyItem": {
     input: {
@@ -8579,6 +12071,729 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
+  /** Retire a system routine: users no longer find it, but it stays readable by id, marked retired, and stays among the favourites of those who have it there. listSystemRoutines with includeRetired lists it; restore it with restoreSystemRoutine. Routines are never deleted. Retiring a retired routine changes nothing. Fails with conflict if expectedVersion is not the routine's current version, and with not_found if there is no such system routine. Administrators only. */
+  "modules.training.retireSystemRoutine": {
+    input: {
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      origin: "system" | "private";
+      level: "beginner" | "intermediate" | "advanced" | null;
+      ready: boolean;
+      hasRetiredExercise: boolean;
+      activityCategories: {
+        id: string;
+        name: string;
+        retired: boolean;
+      }[];
+      exerciseCount: number;
+      time: {
+        low: {
+          value: number;
+          unit: "ms";
+        };
+        high: {
+          value: number;
+          unit: "ms";
+        };
+        estimated: boolean;
+      } | null;
+      muscles: {
+        stretches: boolean;
+        primary: {
+          id: string;
+          sets: number;
+        }[];
+        primarySets: {
+          ids: string[];
+          sets: number;
+        }[];
+        secondary: string[];
+        unspecified: string[];
+      };
+      equipment: {
+        needs: {
+          alternatives: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[];
+          neededFor: string[];
+        }[];
+        unspecified: string[];
+      };
+      description: string | null;
+      note: string | null;
+      steps: ({
+        id: string;
+        kind: "exercise";
+        exerciseId: string;
+        meaning: {
+          performanceFields: string[];
+          laterality: "bilateral" | "unilateral" | "alternating";
+          loadBasis: "total" | "per_implement" | null;
+          distanceScale: "short" | "long" | null;
+        };
+        sets: {
+          id: string;
+          kind: "warm_up" | "working";
+          targets: {
+            repetitions?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "count";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "count";
+              };
+              high: {
+                value: number;
+                unit: "count";
+              };
+            } | {
+              kind: "to_failure";
+            };
+            load?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "kg";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "kg";
+              };
+              high: {
+                value: number;
+                unit: "kg";
+              };
+            };
+            assistance?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "kg";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "kg";
+              };
+              high: {
+                value: number;
+                unit: "kg";
+              };
+            };
+            setting?: {
+              kind: "text";
+              text: string;
+            };
+            hold?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "to_failure";
+            };
+            duration?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            };
+            distance?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "m";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "m";
+              };
+              high: {
+                value: number;
+                unit: "m";
+              };
+            };
+            pace?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms-per-km";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms-per-km";
+              };
+              high: {
+                value: number;
+                unit: "ms-per-km";
+              };
+            };
+            "reps-in-reserve"?: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "scale:0-10";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "scale:0-10";
+              };
+              high: {
+                value: number;
+                unit: "scale:0-10";
+              };
+            };
+          };
+          recovery: {
+            time: {
+              kind: "fixed";
+              value: {
+                value: number;
+                unit: "ms";
+              };
+            } | {
+              kind: "range";
+              low: {
+                value: number;
+                unit: "ms";
+              };
+              high: {
+                value: number;
+                unit: "ms";
+              };
+            } | null;
+            note: string | null;
+          } | null;
+          note: string | null;
+        }[];
+        recoveryPer: "step" | "set";
+        recovery: {
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note: string | null;
+        } | null;
+        note: string | null;
+      } | {
+        id: string;
+        kind: "warm_up";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note: string | null;
+      } | {
+        id: string;
+        kind: "cooldown";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note: string | null;
+      } | {
+        id: string;
+        kind: "rest";
+        time: {
+          kind: "fixed";
+          value: {
+            value: number;
+            unit: "ms";
+          };
+        } | {
+          kind: "range";
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+        } | null;
+        note: string | null;
+      } | {
+        id: string;
+        kind: "instruction";
+        text: string | null;
+      } | {
+        id: string;
+        kind: "series";
+        rounds: number;
+        steps: ({
+          id: string;
+          kind: "exercise";
+          exerciseId: string;
+          meaning: {
+            performanceFields: string[];
+            laterality: "bilateral" | "unilateral" | "alternating";
+            loadBasis: "total" | "per_implement" | null;
+            distanceScale: "short" | "long" | null;
+          };
+          prescription: {
+            per: "every_round";
+            targets: {
+              repetitions?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "count";
+                };
+                high: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              load?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              assistance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              setting?: {
+                kind: "text";
+                text: string;
+              };
+              hold?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              duration?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              };
+              distance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "m";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "m";
+                };
+                high: {
+                  value: number;
+                  unit: "m";
+                };
+              };
+              pace?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+                high: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              };
+              "reps-in-reserve"?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+                high: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              };
+            };
+          } | {
+            per: "by_round";
+            rounds: {
+              repetitions?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "count";
+                };
+                high: {
+                  value: number;
+                  unit: "count";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              load?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              assistance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "kg";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "kg";
+                };
+                high: {
+                  value: number;
+                  unit: "kg";
+                };
+              };
+              setting?: {
+                kind: "text";
+                text: string;
+              };
+              hold?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "to_failure";
+              };
+              duration?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms";
+                };
+                high: {
+                  value: number;
+                  unit: "ms";
+                };
+              };
+              distance?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "m";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "m";
+                };
+                high: {
+                  value: number;
+                  unit: "m";
+                };
+              };
+              pace?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+                high: {
+                  value: number;
+                  unit: "ms-per-km";
+                };
+              };
+              "reps-in-reserve"?: {
+                kind: "fixed";
+                value: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              } | {
+                kind: "range";
+                low: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+                high: {
+                  value: number;
+                  unit: "scale:0-10";
+                };
+              };
+            }[];
+          };
+          note: string | null;
+        } | {
+          id: string;
+          kind: "rest";
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note: string | null;
+        } | {
+          id: string;
+          kind: "instruction";
+          text: string | null;
+        })[];
+        recovery: {
+          time: {
+            kind: "fixed";
+            value: {
+              value: number;
+              unit: "ms";
+            };
+          } | {
+            kind: "range";
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+          } | null;
+          note: string | null;
+        } | null;
+        note: string | null;
+      })[];
+      exercises: {
+        id: string;
+        state: "current" | "retired" | "removed";
+        name: string | null;
+        activityCategory: {
+          id: string;
+          name: string;
+          retired: boolean;
+        } | null;
+        activityKind: "strength" | "cardio" | "mobility" | "other" | null;
+        paceBasis: "kilometer-or-mile" | "500-meters" | "100-meters-or-yards";
+        equipmentRequirement: {
+          kind: "unknown";
+        } | {
+          kind: "none";
+        } | {
+          kind: "needs";
+          needs: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[][];
+        };
+        meaning: {
+          performanceFields: string[];
+          laterality: "bilateral" | "unilateral" | "alternating";
+          loadBasis: "total" | "per_implement" | null;
+          distanceScale: "short" | "long" | null;
+        } | null;
+        version: number | null;
+      }[];
+      retiredAt: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
   /** Retire an activity category, piece of equipment or exercise family: it stays on every exercise that names it, marked retired, but is no longer offered for new choices. Never deletes it; restoreVocabularyItem undoes it. Bumps its version; an item already retired is returned unchanged. Fails with not_found if the vocabulary has no such item, and with conflict if expectedVersion is not its current version. Administrators only. */
   "modules.training.retireVocabularyItem": {
     input: {
@@ -9196,6 +13411,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/createSystemExercise",
     kind: "command",
   },
+  "modules.training.createSystemRoutine": {
+    path: "/api/capabilities/modules/training/createSystemRoutine",
+    kind: "command",
+  },
   "modules.training.createVocabularyItem": {
     path: "/api/capabilities/modules/training/createVocabularyItem",
     kind: "command",
@@ -9218,6 +13437,10 @@ export const capabilityRoutes = {
   },
   "modules.training.editSystemReferenceLink": {
     path: "/api/capabilities/modules/training/editSystemReferenceLink",
+    kind: "command",
+  },
+  "modules.training.editSystemRoutine": {
+    path: "/api/capabilities/modules/training/editSystemRoutine",
     kind: "command",
   },
   "modules.training.getAvailableEquipment": {
@@ -9272,8 +13495,16 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/listRoutines",
     kind: "query",
   },
+  "modules.training.listRoutinesUsingExercise": {
+    path: "/api/capabilities/modules/training/listRoutinesUsingExercise",
+    kind: "query",
+  },
   "modules.training.listSystemExercises": {
     path: "/api/capabilities/modules/training/listSystemExercises",
+    kind: "query",
+  },
+  "modules.training.listSystemRoutines": {
+    path: "/api/capabilities/modules/training/listSystemRoutines",
     kind: "query",
   },
   "modules.training.listVariations": {
@@ -9328,6 +13559,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/restoreSystemExercise",
     kind: "command",
   },
+  "modules.training.restoreSystemRoutine": {
+    path: "/api/capabilities/modules/training/restoreSystemRoutine",
+    kind: "command",
+  },
   "modules.training.restoreVocabularyItem": {
     path: "/api/capabilities/modules/training/restoreVocabularyItem",
     kind: "command",
@@ -9342,6 +13577,10 @@ export const capabilityRoutes = {
   },
   "modules.training.retireSystemExercise": {
     path: "/api/capabilities/modules/training/retireSystemExercise",
+    kind: "command",
+  },
+  "modules.training.retireSystemRoutine": {
+    path: "/api/capabilities/modules/training/retireSystemRoutine",
     kind: "command",
   },
   "modules.training.retireVocabularyItem": {

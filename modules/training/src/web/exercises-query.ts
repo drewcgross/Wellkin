@@ -1,6 +1,6 @@
 import { keepPreviousData, type QueryClient, queryOptions } from "@tanstack/react-query";
 import { type Capabilities, valueOf, type WellkinClient } from "@wellkin/client";
-import { ROUTINE_KEY, ROUTINES_KEY } from "./routine-keys.ts";
+import { invalidateRoutineLists, ROUTINE_KEY } from "./routine-keys.ts";
 
 /** An exercise as the library lists it. */
 export type ExerciseSummary =
@@ -64,7 +64,7 @@ export const invalidateExercises = (queryClient: QueryClient) =>
     queryClient.invalidateQueries({ queryKey: ["modules.training.listSystemExercises"] }),
     queryClient.invalidateQueries({ queryKey: ["modules.training.getExercise"] }),
     queryClient.invalidateQueries({ queryKey: ["modules.training.listVariations"] }),
-    queryClient.invalidateQueries({ queryKey: ROUTINES_KEY }),
+    invalidateRoutineLists(queryClient),
     queryClient.invalidateQueries({ queryKey: ROUTINE_KEY }),
   ]);
 /** An exercise's variation, as its page lists it. */

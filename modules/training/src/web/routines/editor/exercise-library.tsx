@@ -15,6 +15,7 @@ import type { ExerciseSummary } from "../../exercises-query.ts";
 import { CountOn } from "../../facet-parts.tsx";
 import { FavouriteAnnouncer, FavouriteStar } from "../../favourite-toggle.tsx";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
+import { useRoutineScope } from "../routine-scope.tsx";
 import { AddingTo } from "./adding-to.tsx";
 import { LibraryFilters, type LibraryFiltersProps } from "./library-filters.tsx";
 import { useEditor } from "./editor-context.ts";
@@ -45,9 +46,13 @@ export interface ExerciseLibraryProps {
   headerClassName: string;
 }
 
-/** The exercise library, to add from: where to, a search, and every exercise by activity. */
+/**
+ * The exercise library, to add from: where to, a search, and every exercise by activity. Beside a
+ * system routine it has no favourites.
+ */
 export function ExerciseLibrary({ headerClassName, ...props }: ExerciseLibraryProps) {
   const { view } = props;
+  const { system } = useRoutineScope();
   const search = useRef<HTMLDivElement>(null);
   return (
     <div className="flex flex-col gap-3">
@@ -74,7 +79,7 @@ export function ExerciseLibrary({ headerClassName, ...props }: ExerciseLibraryPr
           />
         )}
       </PageLoad>
-      <FavouriteAnnouncer kind="exercise" />
+      {!system && <FavouriteAnnouncer kind="exercise" />}
     </div>
   );
 }
@@ -178,6 +183,7 @@ function Results({
   onCleared: () => void;
 }) {
   const say = useTrainingText();
+  const { system } = useRoutineScope();
   const results = useResultsText(view);
   const filtersButton = useRef<HTMLButtonElement>(null);
   const top = useKeptScroll(view.scrolledTo);
@@ -188,12 +194,14 @@ function Results({
     <div ref={top} className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-x-2">
-          <PillToggle
-            label={{ key: "modules.training.catalogue.show" } satisfies TrainingText}
-            options={VIEWS}
-            value={view.show}
-            onChange={view.setShow}
-          />
+          {!system && (
+            <PillToggle
+              label={{ key: "modules.training.catalogue.show" } satisfies TrainingText}
+              options={VIEWS}
+              value={view.show}
+              onChange={view.setShow}
+            />
+          )}
           <FiltersButton view={view} isBeside={isBeside} ref={filtersButton} />
         </div>
         {isBeside && view.areFiltersOpen && (
@@ -399,6 +407,7 @@ function Row({
   onAdd: () => void;
 }) {
   const say = useTrainingText();
+  const { system } = useRoutineScope();
   return (
     <li
       className={`flex items-center rounded-md px-2 ${isPreviewed ? "bg-selected/50" : "hover:bg-accent-surface"}`}
@@ -421,7 +430,7 @@ function Row({
           </span>
         )}
       </button>
-      <FavouriteStar kind="exercise" item={exercise} />
+      {!system && <FavouriteStar kind="exercise" item={exercise} />}
       {isReplacing ? (
         <Tooltip text={say({ key: "modules.training.routines.libraryChange.replace" })}>
           <Button

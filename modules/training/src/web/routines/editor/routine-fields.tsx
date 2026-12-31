@@ -6,11 +6,11 @@ import {
   ROUTINE_NAME_MAX,
   RoutineLevel,
 } from "../../../routine/routine-document.ts";
-import { ROUTINES_PATH, routinePath } from "../../paths.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { isTooLong } from "../too-long.ts";
 import { useEditor } from "./editor-context.ts";
 import { ROUTINE_NAME } from "../field-anchor.ts";
+import { useRoutineScope } from "../routine-scope.tsx";
 import { NoteField } from "./note-field.tsx";
 import { tooLong } from "./target-entry.ts";
 
@@ -55,6 +55,7 @@ export function RoutineFields({
 }) {
   const say = useTrainingText();
   const id = useId();
+  const scope = useRoutineScope();
   const { draft, change, width, focusNext } = useEditor();
   // The texts opened to write; emptied again, one stays open.
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
@@ -126,8 +127,15 @@ export function RoutineFields({
         label={{ key: "modules.training.routines.editor.breadcrumb" } satisfies TrainingText}
         trail={[
           saved === null
-            ? { to: ROUTINES_PATH, name: say({ key: "modules.training.name" }) }
-            : { to: routinePath(saved.id), name: saved.name },
+            ? {
+                to: scope.listPath,
+                name: say({
+                  key: scope.system
+                    ? "modules.training.administration.title"
+                    : "modules.training.name",
+                }),
+              }
+            : { to: scope.routinePath(saved.id), name: saved.name },
         ]}
         current={say({
           key:

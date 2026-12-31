@@ -16,6 +16,9 @@ How administrators maintain system routines and groups of routines. They refine 
 * **Not ready:** a system routine that isn't ready (R-10) is hidden from users' catalogue, and marked "Not ready" in administration. A group that holds one is hidden from users as a whole (see Who sees a group). This follows from readiness; nothing is stored, and there is no draft or publishing state. If a routine users already have becomes not ready, a favourite or direct link still opens it.
 * **Becoming not ready:** saving a change that makes a system routine not ready warns first, naming the visible groups it would hide. It never blocks. It asks "Save and hide from users?": "Upper body two won't be ready to use, so users won't find it in their routines.", then, only if there are any, "These groups will be hidden too:" and their names. Its actions are Save and Keep editing.
 
+* **Only a ready routine asks:** saving one that already wasn't ready asks nothing, as users don't find it. A new one asks nothing either; it says "Not ready" in the editor, in the list and on its page.
+* **What isn't there:** a private routine's address in the Training catalogue says "This routine isn't available", the administrator's own included. The page doesn't say "Wellkin routine", as every routine there is one. Equipment is listed as needed, never as missing.
+
 ## Dependencies
 
 * **An exercise's page** in the Training catalogue has a lasting "Used in routines" list: the active system routines that use it, each linking to its administration page. It marks a routine whose adopted meaning differs from the exercise's current one (ADR 0015). There is no filter for changed exercises, and saving an exercise asks nothing extra.
@@ -23,6 +26,8 @@ How administrators maintain system routines and groups of routines. They refine 
 * **Retiring a system routine** lists its groups in the confirmation, each linked, and says which would become hidden from users, because fewer than 2 routines would be left. It never blocks, and never edits or retires a group. It asks "Retire Upper body two?": "Users can't find it any more. Anyone already using it can keep using it.", then the groups, each marked "Will be hidden from users" where that is so.
 * **A routine's page** in the Training catalogue lists the groups it is in, each linked.
 * Nothing about private routines is shown, not even a count.
+
+* **Used in routines, in detail:** a routine on an older meaning says "Uses an older version of this exercise". With none, the page says "No system routine uses this exercise." and the confirmation adds nothing. If the list can't be loaded, both say so with Try again, and Retire stays possible.
 
 ## Groups of routines
 

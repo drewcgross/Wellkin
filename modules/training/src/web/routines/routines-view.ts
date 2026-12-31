@@ -1,13 +1,13 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { NavigationType, type To, useLocation, useNavigate, useNavigationType } from "react-router";
 import { z } from "zod";
-import { ROUTINES_PATH, routinePath } from "../paths.ts";
 import {
   addressWithFilters,
   filtersOfAddress,
   NO_FILTERS,
   type RoutineFilters,
 } from "./routine-filters.ts";
+import { useRoutineScope } from "./routine-scope.tsx";
 
 /** All the routines, only the user's own, or only their favourites: not a filter. */
 export const SHOWS = ["all", "yours", "favourites"] as const;
@@ -51,19 +51,19 @@ const addressOf = (address: string, { show, musclesOf }: Omit<View, "search">): 
   return written === "" ? "" : `?${written}`;
 };
 
-/** The list from its start, narrowed by `filters` alone: a new view, not the one left behind. */
-export const listWith = (filters: Partial<RoutineFilters>): ViewLink => ({
+/** The list at `listPath` from its start, narrowed by `filters` alone: not the one left behind. */
+export const listWith = (listPath: string, filters: Partial<RoutineFilters>): ViewLink => ({
   to: {
-    pathname: ROUTINES_PATH,
+    pathname: listPath,
     search: addressWithFilters("", { ...NO_FILTERS, ...filters }),
   },
   state: { routineSearch: "", routineResults: [] },
 });
 
-/** The list from its start with nothing narrowing it, the primary muscles of routine `id` tinted. */
-export const listFromMusclesOf = (id: string): ViewLink => ({
+/** The same with nothing narrowing it, the primary muscles of routine `id` tinted. */
+export const listFromMusclesOf = (listPath: string, id: string): ViewLink => ({
   to: {
-    pathname: ROUTINES_PATH,
+    pathname: listPath,
     search: addressOf("", { show: "all", filters: NO_FILTERS, musclesOf: id }),
   },
   state: { routineSearch: "", routineResults: [] },
@@ -92,6 +92,7 @@ export interface ViewLink {
  * so two quick changes would otherwise each start from the same view.
  */
 export function useRoutinesView() {
+  const { listPath, routinePath } = useRoutineScope();
   const location = useLocation();
   const navigate = useNavigate();
   const { routineSearch, routineResults } = keptIn(location.state);
@@ -152,7 +153,7 @@ export function useRoutinesView() {
     }),
     /** The list as the user left it. */
     list: {
-      to: { pathname: ROUTINES_PATH, search: location.search },
+      to: { pathname: listPath, search: location.search },
       state: { routineSearch: search, routineResults: [] },
     } satisfies ViewLink,
   };
