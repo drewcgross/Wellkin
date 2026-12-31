@@ -2,11 +2,11 @@
 // saved is kept, and what was sent can be read.
 import type { UnitSystem } from "@wellkin/core";
 import { http } from "msw";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { z } from "zod";
 import { summaryOf } from "../../../../seed.ts";
 import { withMeanings } from "../../../routine/adopted-meaning.ts";
-import { exercisesIn, routineStepsInput } from "../../../routine/routine-document.ts";
+import { exercisesIn, routineStepsInput, StepKind } from "../../../routine/routine-document.ts";
 import { isReady } from "../../../routine/routine-readiness.ts";
 import {
   failure,
@@ -55,6 +55,19 @@ export const newSaves = (): Saves => {
   };
 };
 
+const withoutMeaning = (step: object) =>
+  Object.fromEntries(Object.entries(step).filter(([key]) => key !== "meaning"));
+
+/** The steps `routine` was opened with, as a save sends them when nothing about them changed. */
+export const stepsOf = ({ full }: StoryRoutine) =>
+  routineStepsInput.parse(
+    full.steps.map((step) =>
+      withoutMeaning(
+        step.kind === StepKind.Series ? { ...step, steps: step.steps.map(withoutMeaning) } : step,
+      ),
+    ),
+  );
+
 const idBody = z.object({ id: z.string() });
 
 /** The Training API, faked: `routines` opened, saved and read again, and the boards' library. */
@@ -67,7 +80,7 @@ export function editorApi(
   }: { unitSystem?: UnitSystem; saves?: Saves; library?: readonly Exercise[] } = {},
 ) {
   const kept = new Map(routines.map(({ full }) => [full.id, full]));
-  const save = async (request: Request) => {
+  const store = async (request: Request) => {
     const { expectedVersion, ...sent } = sentRoutine.parse(await request.json());
     saves.all.push({ ...sent, expectedVersion });
     const was = kept.get(sent.id);
@@ -105,8 +118,8 @@ export function editorApi(
       const found = kept.get(idBody.parse(await request.json()).id);
       return found ? ok(found) : failure("not_found", 404);
     }),
-    http.post(CREATE, ({ request }) => save(request)),
-    http.post(EDIT, ({ request }) => save(request)),
+    http.post(CREATE, ({ request }) => store(request)),
+    http.post(EDIT, ({ request }) => store(request)),
     ...routinesApi(routines, unitSystem, having(), { favourites: [], tags: [] }),
   ];
 }
@@ -145,4 +158,10 @@ export async function retype(field: HTMLElement, text: string) {
 export async function chooseIn(trigger: HTMLElement, item: string) {
   await userEvent.click(trigger);
   await userEvent.click(await within(document.body).findByRole("menuitem", { name: item }));
+}
+
+/** Saves the routine, and waits for it to be. */
+export async function save(canvas: Canvas) {
+  await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+  await expect(await canvas.findByText("Routine saved")).toBeVisible();
 }

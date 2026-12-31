@@ -334,6 +334,28 @@ describe("saving a routine", () => {
     }
   });
 
+  test("an edit can't add an exercise its owner can't see", async () => {
+    const { id } = await created([build.exercise(SQUAT, 1)]);
+    const theirs = build.exercise(THEIRS, 1);
+    expect(
+      await invoke("modules.training.editRoutine", {
+        id,
+        expectedVersion: 1,
+        name: "Leg day",
+        steps: adopting([theirs]),
+      }),
+    ).toMatchObject({
+      ok: false,
+      error: {
+        code: "rule_violation",
+        details: { violations: [{ field: `${theirs.id}.exerciseId`, rule: "unknown" }] },
+      },
+    });
+    expect(await invoke("modules.training.getRoutine", { id })).toMatchObject({
+      value: { version: 1, steps: [{ exerciseId: SQUAT }] },
+    });
+  });
+
   test("a retry creates it once; other content under the id conflicts, another user finds nothing", async () => {
     const input = {
       id: ctx.ids.next(),

@@ -1,0 +1,59 @@
+import { randomUUID } from "node:crypto";
+import { expectNoAxeViolations } from "./axe.ts";
+import { expect, test } from "./fixtures.ts";
+
+// A user writes a strength routine of their own, saves it, opens it again and edits it. Routines
+// can't be deleted, so its name is the journey's own.
+test("create a strength routine with warm-up sets and recovery, then edit it", async ({ page }) => {
+  const name = `Squat day ${randomUUID().slice(0, 8)}`;
+  await page.goto("/training/routines");
+  await page.getByRole("link", { name: "New routine" }).click();
+  await page.getByRole("textbox", { name: "Routine name" }).fill(name);
+
+  // Beside an empty routine the library is open already.
+  const library = page.getByRole("complementary", { name: "Exercise library" });
+  await library.getByRole("searchbox", { name: "Search exercises" }).fill("back squat");
+  await library.getByRole("button", { name: "Add Barbell back squat" }).click();
+
+  const squat = page.getByRole("region", { name: "1 Barbell back squat" });
+  await squat.getByRole("textbox", { name: "Sets", exact: true }).fill("3");
+  await squat.getByRole("textbox", { name: "Reps" }).fill("5");
+  await squat.getByRole("textbox", { name: "Load (kg)" }).fill("80");
+  await squat.getByRole("textbox", { name: "Recovery between sets" }).fill("2-3 min");
+  await squat.getByRole("button", { name: "Customize individual sets" }).click();
+  await squat.getByRole("button", { name: "Add warm-up set" }).click();
+  await squat.getByRole("textbox", { name: "Reps, Warm-up 1" }).fill("5");
+  await squat.getByRole("textbox", { name: "Load (kg), Warm-up 1" }).fill("40");
+  await squat.getByRole("textbox", { name: "Recovery after warm-up 1" }).fill("1:00");
+  await expectNoAxeViolations(page);
+
+  // By keyboard: in development the persona button lies over the save bar's corner.
+  await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  await expect(page.getByText("Routine saved")).toBeVisible();
+  await expect(page.getByText("Ready to use")).toBeVisible();
+  await expect(page).toHaveURL(/\/training\/routines\/[0-9a-f-]{36}\/edit$/);
+
+  // On its own page, as it was written.
+  await page.getByRole("link", { name, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+  await page.getByRole("button", { name: "View sets" }).click();
+  const table = page.getByRole("table");
+  await expect(table.getByRole("row", { name: /^Warm-up 1/ })).toContainText("40");
+  await expect(table.getByRole("row", { name: /^Set 1/ })).toContainText(/2\W*–\W*3\smin/);
+
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Routine name" })).toHaveValue(name);
+  await squat.getByRole("button", { name: "Edit sets" }).click();
+  await squat.getByRole("textbox", { name: "Load (kg), Set 3" }).fill("85");
+  await squat.getByRole("button", { name: "Actions for set 1" }).click();
+  await page.getByRole("menuitem", { name: "Remove set" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  await expect(page.getByText("Routine saved")).toBeVisible();
+
+  await page.reload();
+  await expect(squat.getByText("1 warm-up set · 2 working sets")).toBeVisible();
+  await squat.getByRole("button", { name: "Edit sets" }).click();
+  await expect(squat.getByRole("textbox", { name: "Load (kg), Warm-up 1" })).toHaveValue("40");
+  await expect(squat.getByRole("textbox", { name: "Load (kg), Set 1" })).toHaveValue("80");
+  await expect(squat.getByRole("textbox", { name: "Load (kg), Set 2" })).toHaveValue("85");
+});
