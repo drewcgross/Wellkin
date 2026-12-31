@@ -20,7 +20,7 @@ Layout glue per width, from the board source. Spacing is `calc(var(--spacing) * 
 - **Groups**: column gap 4. Group heading as in build-handoff.
 - **Row** `li.wr`: border-top 1px border; grid `74px minmax(0, 1fr) 124px 214px 44px`, column-gap 4, padding `2.5 0 2.5 2`.
   - Col 1: thumbnail pair 35×84, gap 4px.
-  - Col 2: name; activities text-sm muted (only when more than one); muscles text-sm (4 then "+2"; "· some not specified"; mobility "Stretches …"); with Work chosen 600 primary "12 sets for lower back" or 600 "Secondarily works lower back"; mark 600 muted "Yours · Not ready to use" / "Retired" / "Includes a retired exercise".
+  - Col 2: name; activities text-sm muted (only when more than one); muscles text-sm (4 then "+2"; "· some not specified"; mobility "Stretches …"); with Work chosen 600 primary "12 sets for lower back" or 600 "Secondarily works lower back"; mark 600 muted "Yours · Required details missing" / "Retired" / "Includes a retired exercise".
   - Col 3: time, level, text-sm muted. Col 4: equipment status text-sm, disclosure body padding-top 1. Col 5: star.
 - **No routines yet** (52): card padding 6, max-width 560px; h2 text-xl; p margin `1 0 2` "A routine is a list of exercises in order, with sets, times and rest, that you can use again."; New routine link button.
 

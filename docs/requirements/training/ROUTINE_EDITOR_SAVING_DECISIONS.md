@@ -27,7 +27,7 @@ Decided on #336 in place of a list of links, which got out of hand with several 
 * **Each field or step says its own:** a field is red with its message; an empty series, an empty instruction and a removed exercise say what they need.
 * **A step whose sets or rounds are closed** says "Needs fixing" in red when one of them can't be used. Open, it adds nothing.
 * **Save** goes to the first error, opening the sets it is in.
-* **The routine's page** says "Required details missing" to its owner in the same one line. The steps say which, and Edit is where to put them right.
+* **The routine's page** says "Required details missing" to its owner in the same one line. The list uses the same words for its group and on the row. The steps say which, and Edit is where to put them right.
 
 ## Limits
 

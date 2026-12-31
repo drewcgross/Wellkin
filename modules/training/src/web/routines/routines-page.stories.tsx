@@ -44,10 +44,10 @@ export const List = meta.story({
       "Cardio",
       "Mobility",
       "Mixed activities",
-      "Not ready to use",
+      "Required details missing",
     ]);
     const unfinished = list.getByRole("link", { name: "Hill sprints" }).closest("li");
-    await expect(unfinished).toHaveTextContent("Yours · Not ready to use");
+    await expect(unfinished).toHaveTextContent("Yours · Required details missing");
     await expect(
       list.getByRole("link", { name: "Row, lift and run" }).closest("li"),
     ).toHaveTextContent("Cardio and strength");

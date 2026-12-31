@@ -104,7 +104,7 @@ export const Filtered = meta.story({
     const list = await listOf(canvas);
     const panel = await panelOf(canvas);
     const marked = (await list.findByRole("link", { name: SPRING })).closest("li");
-    await expect(marked).toHaveTextContent(`${RETIRED} · Not ready to use`);
+    await expect(marked).toHaveTextContent(`${RETIRED} · Required details missing`);
     const all = rows(list).length;
     await userEvent.click(panel.getByRole("checkbox", { name: RETIRED }));
     await waitFor(() => expect(rows(list)).toHaveLength(2));

@@ -83,7 +83,7 @@ export const RowUnknowns = meta.story({
     await expect(boxing).toHaveTextContent("Some exercises don't say what they need.");
     // Its name, its marks and its star's tooltip, and nothing else.
     await expect(textOf(await rowOf(canvas, "Tuesday routine"))).toBe(
-      "Tuesday routineYours · Not ready to useFavourite",
+      "Tuesday routineYours · Required details missingFavourite",
     );
   },
 });

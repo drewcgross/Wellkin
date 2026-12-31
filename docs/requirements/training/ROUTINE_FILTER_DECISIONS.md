@@ -5,7 +5,7 @@ Part of the [Routine browse decisions](ROUTINE_BROWSE_DECISIONS.md): what the bu
 ## Filters (#341)
 
 * **Combining:** any of one filter's choices, and every filter that is on, with the search and Yours. All are kept in the address except the search. A value the list doesn't offer is ignored.
-* **Fits my equipment** keeps "Fits your equipment" and "No equipment", and a routine with no exercises, which needs nothing: it stays under "Not ready to use", its row claiming no equipment status. The filter is off until chosen, and narrows nothing without listed equipment.
+* **Fits my equipment** keeps "Fits your equipment" and "No equipment", and a routine with no exercises, which needs nothing: it stays under "Required details missing", its row claiming no equipment status. The filter is off until chosen, and narrows nothing without listed equipment.
 * **Equipment that isn't loaded:** with Fits my equipment on, only the results wait for the user's equipment. If it can't load, "Your equipment couldn't be loaded." and Try again take the results' place, and the search, filters and chips stay usable, so the filter can be turned off. It is offered even then.
 * **Hidden for missing data:** "2 hidden because some equipment isn't specified" counts only routines the search and the other filters would show, with nothing known to be missing.
 * **Time** follows the time shown: up to 30 minutes, 30 to 60, over 60. Exactly 30 is "Up to 30 min" and exactly 60 is "30 to 60 min". A range is found under every choice it reaches. "No time estimate" and level "Not specified" are choices of their own.

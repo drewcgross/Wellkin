@@ -87,7 +87,7 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 * **Not-ready Wellkin routines** are left out of the list, but still open from a direct link, marked not ready.
 * **Previous and next** follow the results the routine was opened from, kept in history state with the search, so neither enters the address. The browser's Back retraces one routine at a time; the page's own way back goes to the list as it was left.
 * **The way back** reads "All routines", or "Back to results" after a search, Yours or a filter the list offers, without the boards' count: `docs/coding-standards/frontend.md` keeps computed values out of link labels.
-* **Catalogue groups,** first rule that applies: Not ready to use; without strength, Mobility when that is the only activity, else Cardio; strength with another activity, Mixed activities; two thirds upper body and two thirds lower body, Full body; two thirds upper, Upper body; lower, Lower body; core, or no upper body at all, Core and hips; else Full body. A region's share is the working sets with a primary muscle there, over those naming any primary muscle, so a deadlift counts for lower body and core alike. Each muscle group names its own region. An exercise with no activity category decides nothing by itself. A routine whose exercises name no muscles is Full body.
+* **Catalogue groups,** first rule that applies: Required details missing; without strength, Mobility when that is the only activity, else Cardio; strength with another activity, Mixed activities; two thirds upper body and two thirds lower body, Full body; two thirds upper, Upper body; lower, Lower body; core, or no upper body at all, Core and hips; else Full body. A region's share is the working sets with a primary muscle there, over those naming any primary muscle, so a deadlift counts for lower body and core alike. Each muscle group names its own region. An exercise with no activity category decides nothing by itself. A routine whose exercises name no muscles is Full body.
 * **Activities** are listed in the order the steps first use them ("Cardio and strength").
 * **A value not stated** is a muted `–`, as `COPY_VOICE.md` sets, where the boards draw it in text color.
 * **Under the tabs on a phone** the content starts 24px below the rule, as on every Training page; boards 58–61 draw 16px.
@@ -110,7 +110,7 @@ See [Routine filters](ROUTINE_FILTER_DECISIONS.md).
 ## Favourites and tags (#343)
 
 * **Any routine the user can open** can be a favourite and take tags: Wellkin's or their own, ready or not, retired or not. Both are private: no capability gives them to anyone else, administrators included.
-* **Favourites** shows every one, including a retired routine, marked "Retired", and a Wellkin routine that isn't ready, under "Not ready to use". All, Yours, their counts and previous and next from them leave those out.
+* **Favourites** shows every one, including a retired routine, marked "Retired", and a Wellkin routine that isn't ready, under "Required details missing". All, Yours, their counts and previous and next from them leave those out.
 * **The star** changes at once. If saving fails it goes back, with Core's message and Retry in place of the drawn "Couldn't save that. Try again.".
 * **Unmarking under Favourites** takes the row away at once, and focus moves to the count.
 * **No favourites:** "No favourites yet. Choose the star on a routine to add it."
@@ -124,5 +124,5 @@ See [Routine filters](ROUTINE_FILTER_DECISIONS.md).
 * **On the owner's page** a step says its exercise is retired, updated (naming what changed) or removed, more than one where they apply. Replace opens the editor at that step; changes are reviewed in the editor.
 * **On Wellkin's routine** only "Retired from the library. Make a copy to replace it." shows, as the reader can't edit it.
 * **A change of name or text** raises no notice: only what a target means does (ADR 0015).
-* **A removed exercise** makes a routine not ready, so it lists under "Not ready to use" and its page says "Required details missing", which boards 21 and 24 don't draw. Its targets stay readable.
+* **A removed exercise** makes a routine not ready, so it lists under "Required details missing" and its page says the same, which boards 21 and 24 don't draw. Its targets stay readable.
 * **"Includes a retired exercise"** marks a row, a routine's facts and the filter alike. A removed exercise isn't counted.

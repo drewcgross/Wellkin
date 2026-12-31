@@ -62,7 +62,7 @@ export function RoutineRow({
       ? [say({ key: "modules.training.routines.includesRetired" })]
       : []),
     ...(routine.retiredAt === null ? [] : [say({ key: "modules.training.detail.retired" })]),
-    ...(routine.ready ? [] : [say({ key: "modules.training.routines.notReady" })]),
+    ...(routine.ready ? [] : [say({ key: "modules.training.routines.detailsMissing" })]),
   ];
   const primary = routine.muscles.primary.map(({ id }) => id);
   const sought = involvementIn(routine.muscles, chosen.work).secondary;
