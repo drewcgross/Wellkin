@@ -1,6 +1,6 @@
 import { useText } from "@wellkin/core/web";
 import { Activity, Check, CircleAlert, Clock, Info, type LucideIcon } from "lucide-react";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { EquipmentStatus } from "../../routine/routine-equipment.ts";
 import type { Available } from "../equipment-query.ts";
 import { FavouriteStar } from "../favourite-toggle.tsx";
@@ -27,6 +27,7 @@ export function RoutineHeader({
   support,
   onCopied,
   onFocusLeft,
+  partOf,
 }: {
   routine: Routine;
   headingRef: RefObject<HTMLHeadingElement | null>;
@@ -35,6 +36,8 @@ export function RoutineHeader({
   support: RefObject<HTMLElement | null>;
   onCopied: (made: Made) => void;
   onFocusLeft: () => void;
+  /** Links to the groups of routines it is in, under whose it is. */
+  partOf: ReactNode;
 }) {
   const say = useTrainingText();
   const text = useText();
@@ -72,6 +75,7 @@ export function RoutineHeader({
             {!system && <FavouriteStar kind="routine" item={routine} />}
           </div>
           {byline.length > 0 && <p className="text-text-muted">{byline.join(" · ")}</p>}
+          {partOf}
         </div>
         <RoutineActions routine={routine} onCopied={onCopied} onFocusLeft={onFocusLeft} />
       </div>

@@ -33,13 +33,18 @@ test("search routines, open one, go to the next and come back to the search", as
   await search.fill("body");
   await expect(routineLinks(list)).toHaveText([
     "Bodyweight circuit",
+    "Full body one",
+    "Full body three",
+    "Full body two",
+    "Upper body basics",
     "Upper body superset",
+    "Lower body basics",
     "Lower body strength",
   ]);
 
   await list.getByRole("link", { name: "Upper body superset" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Upper body superset" })).toBeVisible();
-  await expect(page.getByText("2 of 3")).toBeVisible();
+  await expect(page.getByText("6 of 8")).toBeVisible();
   await expect(page.getByText(/^About 20\smin$/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Muscles and equipment" })).toBeVisible();
   await page.getByRole("button", { name: "Sets by muscle" }).click();
@@ -47,15 +52,15 @@ test("search routines, open one, go to the next and come back to the search", as
   await expectNoAxeViolations(page);
 
   await page.getByRole("button", { name: "Next routine" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Lower body strength" })).toBeVisible();
-  await expect(page.getByText("3 of 3")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Lower body basics" })).toBeVisible();
+  await expect(page.getByText("7 of 8")).toBeVisible();
 
   // The browser's Back retraces a routine at a time; the page's own goes to the results.
   await page.goBack();
-  await expect(page.getByText("2 of 3")).toBeVisible();
+  await expect(page.getByText("6 of 8")).toBeVisible();
   await page.getByRole("link", { name: "Back to results" }).click();
   await expect(search).toHaveValue("body");
-  await expect(routineLinks(list)).toHaveCount(3);
+  await expect(routineLinks(list)).toHaveCount(8);
 });
 
 test("filter routines, open one and come back to the filters", async ({ page }) => {
@@ -104,6 +109,39 @@ test("find routines by muscle, by name and from a routine", async ({ page }) => 
   await muscles.getByRole("button", { name: "Avoid these" }).click();
   await expect(list.getByRole("link", { name: "Upper body superset" })).toHaveCount(0);
   await expect(list.getByRole("link", { name: "Hip and shoulder mobility" })).toBeVisible();
+});
+
+test("open a group of routines, go through it and find it from a routine", async ({ page }) => {
+  const list = await openRoutinesAsLena(page);
+  await list.getByRole("link", { name: "Three-day full body" }).click();
+  const group = page.getByRole("article", { name: "Three-day full body" });
+  await expect(group.getByRole("listitem").getByRole("link")).toHaveText([
+    "Full body one",
+    "Full body two",
+    "Full body three",
+  ]);
+  await expectNoAxeViolations(page);
+
+  await group.getByRole("link", { name: "Full body one" }).click();
+  await page.getByRole("button", { name: "Next routine" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Full body two" })).toBeVisible();
+  await expect(page.getByText("2 of 3")).toBeVisible();
+  // The address holds the group, so a reload stays in it.
+  await page.reload();
+  const inGroup = page.getByRole("navigation", { name: "In this group" });
+  await expect(inGroup.getByRole("link", { name: "Full body two" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expectNoAxeViolations(page);
+  await page.getByRole("link", { name: "Three-day full body" }).click();
+  await group.getByRole("link", { name: "All routines" }).click();
+
+  // Found by itself, it says which group it is part of.
+  await list.getByRole("searchbox", { name: "Search routines" }).fill("full body two");
+  await list.getByRole("link", { name: "Full body two" }).click();
+  await page.getByRole("link", { name: "Part of Three-day full body" }).click();
+  await expect(group).toBeVisible();
 });
 
 test.describe("favourites and personal tags", () => {

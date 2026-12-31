@@ -127,6 +127,10 @@ export const Notes = meta.story({
 export const Wellkin = meta.story({
   ...opens("Upper body strength"),
   parameters: { board: "33-wellkin" },
+  play: async ({ canvas }) => {
+    await opened(canvas, "Upper body strength");
+    await expect(canvas.getByRole("link", { name: "Part of Upper and lower split" })).toBeVisible();
+  },
 });
 
 export const PhoneOpen = meta.story({

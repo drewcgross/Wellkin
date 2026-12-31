@@ -20,7 +20,7 @@ export interface PlaceInResults {
  */
 export function usePlaceInResults(
   id: string,
-  { results: opened, linkTo }: RoutinesView,
+  { results: opened, linkTo }: Pick<RoutinesView, "results" | "linkTo">,
   routines: readonly RoutineSummary[],
 ): PlaceInResults | undefined {
   const nameOf = (other: string) => routines.find((routine) => routine.id === other)?.name;

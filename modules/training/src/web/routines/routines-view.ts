@@ -1,9 +1,12 @@
+import type { Destination } from "@wellkin/core/web";
 import { useLayoutEffect, useRef, useState } from "react";
 import { NavigationType, type To, useLocation, useNavigate, useNavigationType } from "react-router";
 import { z } from "zod";
+import type { TrainingText } from "../training-text.ts";
 import {
   addressWithFilters,
   filtersOfAddress,
+  isNarrowed,
   NO_FILTERS,
   type RoutineFilters,
 } from "./routine-filters.ts";
@@ -21,6 +24,18 @@ const SHOW = "show";
  * chosen. It narrows nothing: it is where the user came from.
  */
 const MUSCLES_OF = "muscles-of";
+
+/** The address parameter that keeps the group of routines open, or that a routine is open in. */
+const GROUP = "group";
+
+/** `address` with group `id` open, or none for null. */
+const inGroup = (address: string, id: string | null): string => {
+  const params = new URLSearchParams(address);
+  if (id === null) params.delete(GROUP);
+  else params.set(GROUP, id);
+  const written = params.toString();
+  return written === "" ? "" : `?${written}`;
+};
 
 /** What the view keeps in history state: what the user wrote never enters the address. */
 const kept = z.object({
@@ -133,6 +148,8 @@ export function useRoutinesView() {
     filters,
     /** The id of the routine whose primary muscles are tinted, or null. */
     musclesOf,
+    /** The id of the group of routines open, or that the open routine is read in; else null. */
+    group: new URLSearchParams(location.search).get(GROUP),
     /** The results the open routine came from, in order; empty when it was opened directly. */
     results: routineResults,
     changeSearch: (next: string) => change(() => ({ search: next })),
@@ -146,16 +163,32 @@ export function useRoutinesView() {
     /** Every routine again: no search, no muscles or filters, and All. */
     clear: () => change(() => ({ search: "", show: "all", filters: NO_FILTERS })),
     changeShow: (next: RoutineShow) => change(() => ({ show: next })),
-    /** Opens a routine among `results`, keeping the view. */
-    linkTo: (id: string, results: readonly string[]): ViewLink => ({
-      to: { pathname: routinePath(id), search: location.search },
+    /** Opens a routine among `results`, keeping the view; in group `group` when it is given. */
+    linkTo: (id: string, results: readonly string[], group: string | null = null): ViewLink => ({
+      to: { pathname: routinePath(id), search: inGroup(location.search, group) },
       state: { routineSearch: search, routineResults: [...results] },
+    }),
+    /** Opens a group of routines, keeping the view. */
+    linkToGroup: (id: string): ViewLink => ({
+      to: { pathname: listPath, search: inGroup(location.search, id) },
+      state: { routineSearch: search, routineResults: [] },
     }),
     /** The list as the user left it. */
     list: {
-      to: { pathname: listPath, search: location.search },
+      to: { pathname: listPath, search: inGroup(location.search, null) },
       state: { routineSearch: search, routineResults: [] },
     } satisfies ViewLink,
   };
 }
 export type RoutinesView = ReturnType<typeof useRoutinesView>;
+
+/** The way back from a page to the list as the user left it: "results" once anything narrows it. */
+export const backToList = ({ list, search, show, filters }: RoutinesView): Destination => ({
+  ...list,
+  label: {
+    key:
+      search.trim() !== "" || show !== "all" || isNarrowed(filters)
+        ? "modules.training.routines.backToResults"
+        : "modules.training.routines.backToList",
+  } satisfies TrainingText,
+});

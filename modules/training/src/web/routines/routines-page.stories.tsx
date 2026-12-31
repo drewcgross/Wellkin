@@ -37,6 +37,7 @@ export const List = meta.story({
       "page",
     );
     await expect(list.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
+      "Made to go together",
       "Full body",
       "Upper body",
       "Lower body",

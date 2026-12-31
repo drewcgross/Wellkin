@@ -13,6 +13,7 @@ import { RoutineGroup } from "../../routine/routine-group.ts";
 import type { Available } from "../equipment-query.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { focusIsLost, type ListPlace } from "./list-place.ts";
+import { MadeTogether } from "./made-together.tsx";
 import {
   EQUIPMENT_FAILED,
   EquipmentFailed,
@@ -45,7 +46,7 @@ import {
 import { byInvolvement, NO_MUSCLES } from "./routine-muscle-filter.ts";
 import { RoutineRow } from "./routine-row.tsx";
 import { NOT_READY, useRoutineScope } from "./routine-scope.tsx";
-import type { TaggedRoutine } from "./routines-query.ts";
+import type { RoutineGroupItem, TaggedRoutine } from "./routines-query.ts";
 import type { RoutineShow, RoutinesView } from "./routines-view.ts";
 import { chosenPhrase } from "./summary-text.ts";
 import { useNarrowPage, useOneColumn } from "./use-narrow-page.ts";
@@ -89,6 +90,8 @@ export function RoutineList({
   offered,
   favourites,
   equipment,
+  together,
+  onOpenGroup,
   look: { view, groups: disclosure, facets, choosing, source, place, count },
 }: {
   /** Every routine that could be listed, the retired ones included. */
@@ -103,6 +106,9 @@ export function RoutineList({
     isError: boolean;
     refetch: () => unknown;
   };
+  /** Wellkin's groups of routines, which show while nothing narrows the list. */
+  together: readonly RoutineGroupItem[];
+  onOpenGroup: () => void;
   look: RoutineLook;
 }) {
   const say = useTrainingText();
@@ -309,6 +315,9 @@ export function RoutineList({
             {phone && <NewRoutine {...newRoutine} className="shrink-0" />}
           </div>
           {isFull && phone && <RoutinesFull id={fullId} />}
+          {!isNarrow && show === "all" && (
+            <MadeTogether groups={together} linkTo={view.linkToGroup} onOpen={onOpenGroup} />
+          )}
           {unknown ? (
             failed ? (
               <EquipmentFailed
