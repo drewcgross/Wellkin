@@ -1,9 +1,11 @@
 import {
   LONG_NOTE_MAX,
   NOTE_MAX,
+  PRESCRIPTIONS_MAX,
   ROUTINE_DESCRIPTION_MAX,
   ROUTINE_NAME_MAX,
   StepKind,
+  STEPS_MAX,
 } from "../../../routine/routine-document.ts";
 import { recoveryAfter } from "../../../routine/set-summary.ts";
 import { type ToFinish, toFinish } from "../../../routine/routine-readiness.ts";
@@ -22,9 +24,9 @@ import { everyStep } from "./step-places.ts";
 export interface ToFix {
   kind: "value";
   field: string;
-  /** The step it is in, in a series or not, or null for one of the routine's own texts. */
+  /** The step it is in, in a series or not, or null for the routine's own. */
   step: DraftAny | null;
-  /** Which value: a target field, `time`, `recovery`, `sets`, `rounds`, `text`, `note`, `recovery.note`, or the text's own name. */
+  /** Which value: a target field, `time`, `recovery`, `sets`, `rounds`, `text`, `note`, `recovery.note`, the text's own name, or what there is too much of. */
   part: string;
 }
 
@@ -90,9 +92,21 @@ const TEXT_LIMITS = [
   ["note", LONG_NOTE_MAX],
 ] as const;
 
+/** What a routine holds too much of to be saved, and the most it may. */
+export const HELD_MAX = { tooManySteps: STEPS_MAX, tooManySets: PRESCRIPTIONS_MAX } as const;
+
+/** Too much for one routine, put right from its last step. */
+function tooMuchIn(draft: RoutineDraft, broken: ReadonlyMap<string, RoutineRule>): ToFix[] {
+  const last = draft.steps.at(-1);
+  const isOver = { tooManySteps: draft.steps.length > STEPS_MAX, tooManySets: broken.has("steps") };
+  const part = (["tooManySteps", "tooManySets"] as const).find((each) => isOver[each]);
+  return last && part ? [{ kind: "value", field: last.id, step: null, part }] : [];
+}
+
 /** The values of `draft` that can't be saved, in the order they stand on the page. */
 export function toFix(draft: RoutineDraft): ToFix[] {
-  const fields = [...Object.keys(draft.unusable), ...brokenRules(draft).keys()];
+  const broken = brokenRules(draft);
+  const fields = [...Object.keys(draft.unusable), ...broken.keys()];
   const texts = TEXT_LIMITS.filter(([text, max]) => isTooLong(draft[text], max)).map(
     ([text]): ToFix => ({ kind: "value", field: text, step: null, part: text }),
   );
@@ -107,7 +121,7 @@ export function toFix(draft: RoutineDraft): ToFix[] {
     }
     return [...found.values()];
   });
-  return [...texts, ...inSteps];
+  return [...texts, ...tooMuchIn(draft, broken), ...inSteps];
 }
 
 /** Everything left to do before `draft` is ready to use, the name first. */

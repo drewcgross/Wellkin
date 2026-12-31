@@ -213,18 +213,18 @@ export function useRoutineEditor({
       });
       return { isToReview };
     },
-    onReload: () => void reload(),
+    onReload: (id) => void reload(id),
   });
-  const reload = () =>
+  const reload = (id: string) =>
     orRetry(async () => {
-      if (routine === null) return;
       const latest = await queryClient.fetchQuery({
-        ...routineQuery(client, routine.id),
+        ...routineQuery(client, id),
         staleTime: 0,
       });
       setRoutine(latest);
       setState((was) => ({ ...opened(draftOf(latest)), generation: was.generation + 1 }));
       saving.clearFailure();
+      if (routine === null) onCreated(latest.id);
     });
 
   /** Changes the draft as the user asks: a save that failed is no longer about it. */

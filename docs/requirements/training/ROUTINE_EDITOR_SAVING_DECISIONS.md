@@ -11,3 +11,15 @@ Part of the [Routine editor decisions](ROUTINE_EDITOR_DECISIONS.md): what the fi
 * **Too long,** it says so, is listed as "Shorten the recovery note on Squat", and stops the save.
 * **A closed step** counts these notes with those on its sets.
 * **Moving into a series** leaves them out, as it does the notes on sets, and the dialog counts both.
+
+## Limits
+
+* **Too many steps or sets in a routine** is listed with what is still to fix, as "Remove steps to get down to 100" or "Remove sets to get down to 500". The link goes to the last step, and Save goes there too, sending nothing.
+* **Too many routines** is known only to the server, so the save says it: "You have as many routines as Wellkin can keep, so this one wasn't saved."
+* **No Try again when it can't work:** at that limit, and when an exercise is gone from the library or has changes to review, only Discard is offered. Save returns with the next change to the routine.
+
+## A save whose reply was lost
+
+* **What was typed since is kept.** When the next save finds a newer version, the editor reads it. If it holds what an earlier try sent, that try was stored, and the changes made since are saved over it.
+* **Any other newer version** was made elsewhere, and is never saved over: the user is offered Discard and reload. That holds for a new routine too, which then opens at its own address.
+* An exercise's own version isn't compared: it may have moved on in the library meanwhile.

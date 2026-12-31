@@ -26,6 +26,11 @@ export interface SaveFailure {
    * drops the draft and shows the newer version; until it's chosen the form keeps the draft.
    */
   onReload?: (() => void) | undefined;
+  /**
+   * The save can't work as the form stands: only Discard is offered, until the owner clears the
+   * failure because something changed.
+   */
+  isFinal?: true | undefined;
 }
 
 /**
@@ -76,7 +81,8 @@ export interface SaveBarProps {
  * The foot of a form that edits what is saved, such as a My account tab. Its left says where the
  * form stands: nothing while unchanged, then "Unsaved changes", "Saving changes…", the save's
  * confirmation, or why it failed. Discard and Save sit on its right, enabled only when there is
- * something to discard or save; after a failure Save reads Try again. When the item changed
+ * something to discard or save; after a failure Save reads Try again, or goes when the same save
+ * can't work. When the item changed
  * elsewhere both give way to Discard and reload: Discard alone would drop the draft too, but leave
  * the stale version to save over; once chosen, focus moves to the form's first field, to carry on
  * editing the version now shown. Save submits the form it sits in. A `secondary` action sits at
@@ -187,16 +193,18 @@ export function SaveBar({
             <Button variant="secondary" disabled={!dirty || saving} onClick={onDiscard}>
               {text({ key: "core.actions.discard" })}
             </Button>
-            <Button type="submit" disabled={!dirty || saving}>
-              {saving && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
-              {text({
-                key: saving
-                  ? "core.actions.saving"
-                  : failed
-                    ? "core.actions.tryAgain"
-                    : "core.actions.save",
-              })}
-            </Button>
+            {!failed?.isFinal && (
+              <Button type="submit" disabled={!dirty || saving}>
+                {saving && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
+                {text({
+                  key: saving
+                    ? "core.actions.saving"
+                    : failed
+                      ? "core.actions.tryAgain"
+                      : "core.actions.save",
+                })}
+              </Button>
+            )}
           </>
         )}
       </div>

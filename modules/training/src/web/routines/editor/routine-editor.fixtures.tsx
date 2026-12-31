@@ -80,18 +80,25 @@ export function editorApi(
     saves = newSaves(),
     library = LIBRARY,
     losesFirstReply = false,
+    onStore,
     available = having(...LISTED),
   }: {
     unitSystem?: UnitSystem;
     saves?: Saves;
     library?: readonly Exercise[];
-    /** The first create is stored, but its reply is an error. */
+    /** The first save is stored, but its reply is an error. */
     losesFirstReply?: boolean;
+    /** Given what renames a stored routine, as a save from another device would. */
+    onStore?: (rename: (id: string, name: string) => void) => void;
     /** The equipment the user has listed. */
     available?: Available;
   } = {},
 ) {
   const stored = new Map(routines.map(({ full }) => [full.id, full]));
+  onStore?.((id, name) => {
+    const was = stored.get(id);
+    if (was) stored.set(id, { ...was, name, version: was.version + 1 });
+  });
   const store = async (request: Request) => {
     const { expectedVersion, ...sent } = sentRoutine.parse(await request.json());
     saves.all.push({ ...sent, expectedVersion });
@@ -118,6 +125,7 @@ export function editorApi(
     const saved = {
       ...base,
       ...sent,
+      name: sent.name.trim(),
       steps,
       exercises: [...new Set(exercisesIn(steps).map(({ exerciseId }) => exerciseId))].flatMap(
         (id) => {
@@ -132,7 +140,7 @@ export function editorApi(
       version: (was?.version ?? 0) + 1,
     };
     stored.set(saved.id, saved);
-    return ok(saved);
+    return losesFirstReply && saves.all.length === 1 ? failure("internal", 500) : ok(saved);
   };
   return [
     http.post(LIST_FAVOURITES, () => ok({ exercises: FAVOURITES, routines: [] })),
@@ -146,10 +154,7 @@ export function editorApi(
       const found = stored.get(idBody.parse(await request.json()).id);
       return found ? ok(found) : failure("not_found", 404);
     }),
-    http.post(CREATE, async ({ request }) => {
-      const reply = await store(request);
-      return losesFirstReply && saves.all.length === 1 ? failure("internal", 500) : reply;
-    }),
+    http.post(CREATE, ({ request }) => store(request)),
     http.post(EDIT, ({ request }) => store(request)),
     ...routinesApi(routines, unitSystem, available, { favourites: [], tags: LIBRARY_TAGS }),
   ];

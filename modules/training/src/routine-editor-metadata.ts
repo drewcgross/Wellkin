@@ -132,8 +132,8 @@ export const routineEditorMetadata: {
   "modules.training.routines.editor.fix.recovery.note": exercise,
   "modules.training.routines.editor.fix.note": exercise,
   "modules.training.routines.editor.fix.other": exercise,
+  "modules.training.routines.editor.fix.tooManySteps": max("The most steps", "100"),
+  "modules.training.routines.editor.fix.tooManySets": max("The most sets", "500"),
   "modules.training.routines.editor.failure.exerciseChanged": exercise,
   "modules.training.routines.editor.failure.exerciseGone": exercise,
-  "modules.training.routines.editor.failure.tooManySteps": max("The most steps", "100"),
-  "modules.training.routines.editor.failure.tooManySets": max("The most sets", "500"),
 };

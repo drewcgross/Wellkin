@@ -117,26 +117,6 @@ export const TryAgain = meta.story({
   },
 });
 
-// Stored, but the reply never came: changed before it is sent again, it is still one routine, with
-// the change.
-export const ChangedAfterLostReply = meta.story({
-  args: { at: NEW_ROUTINE_PATH },
-  beforeEach: ({ msw }) => {
-    msw.use(...editorApi([PUSH_UPS], { saves, losesFirstReply: true }));
-  },
-  play: async ({ canvas }) => {
-    await userEvent.type(await nameField(canvas), "Leg day");
-    await press(canvas, "Save");
-    await canvas.findByRole("button", { name: "Try again" });
-    await userEvent.type(await nameField(canvas), " at home");
-    await save(canvas);
-    await expect(new Set(saves.all.map(({ id }) => id)).size).toBe(1);
-    await expect(saves.last()).toMatchObject({ name: "Leg day at home", expectedVersion: 1 });
-    await waitFor(() => expect(address()).toBe(editRoutinePath(saves.last().id)));
-    await expect(await nameField(canvas)).toHaveValue("Leg day at home");
-  },
-});
-
 // A change after a save that failed puts the failure away, so Undo is offered again.
 export const ChangedAfterFailure = meta.story({
   beforeEach: ({ msw }) => {
@@ -280,7 +260,7 @@ export const ExerciseChangedUnderAValue = meta.story({
     await press(canvas, "Save");
     await expect(
       await canvas.findByText(
-        "Goblet squat changed in the library, so nothing was saved. Review its changes, then try again.",
+        "Goblet squat changed in the library, so nothing was saved. Review its changes, then save again.",
       ),
     ).toBeVisible();
     await expect(card.getByRole("textbox", { name: "RIR" })).toHaveValue("2");

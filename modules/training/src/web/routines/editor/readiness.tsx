@@ -2,7 +2,7 @@ import { CircleCheck, Info } from "lucide-react";
 import { StepKind } from "../../../routine/routine-document.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { toFinishText } from "../to-finish-text.ts";
-import { type LeftToDo, leftToDo, type ToFix } from "./draft-readiness.ts";
+import { HELD_MAX, type LeftToDo, leftToDo, type ToFix } from "./draft-readiness.ts";
 import { useEditor } from "./editor-context.ts";
 import { anchorOf } from "./field-anchor.ts";
 import { useStepName } from "./use-place-text.ts";
@@ -29,6 +29,14 @@ const OWN = {
   name: { key: "modules.training.routines.editor.fix.name" },
   description: { key: "modules.training.routines.editor.fix.description" },
   note: { key: "modules.training.routines.editor.fix.routineNote" },
+  tooManySteps: {
+    key: "modules.training.routines.editor.fix.tooManySteps",
+    values: { max: String(HELD_MAX.tooManySteps) },
+  },
+  tooManySets: {
+    key: "modules.training.routines.editor.fix.tooManySets",
+    values: { max: String(HELD_MAX.tooManySets) },
+  },
 } as const satisfies Record<string, TrainingText>;
 const isOwn = (part: string): part is keyof typeof OWN => Object.hasOwn(OWN, part);
 
@@ -76,7 +84,7 @@ export function Readiness({ onOpen }: { onOpen: (field: string) => void }) {
         {left.map((item) => {
           const field = fieldOf(item);
           return (
-            <li key={field}>
+            <li key={item.kind === "value" ? `${field} ${item.part}` : field}>
               <a
                 href={`#${field}`}
                 className="text-primary hover:text-primary-hover inline-flex min-h-11 items-center font-semibold underline-offset-3 hover:underline"

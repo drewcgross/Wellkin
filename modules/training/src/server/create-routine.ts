@@ -1,13 +1,12 @@
 import { CreateOutcome, defineCapability, outcome } from "@wellkin/core/server";
 import { z } from "zod";
+import { holdsRoutine, routineFields } from "../routine/routine-input.ts";
 import { routineOutput } from "./routine-output.ts";
 import { describeRoutine } from "./routine-reads.ts";
 import {
   assertRoomForRoutine,
-  holdsRoutine,
   insertRoutine,
   MAX_PRIVATE_ROUTINES,
-  routineFields,
   routineOfEarlierTry,
   routineToStore,
 } from "./routine-writes.ts";
