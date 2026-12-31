@@ -65,6 +65,16 @@ type RoutineDefinition = Pick<
   "name" | "description" | "level" | "note" | "steps" | "exerciseIds"
 >;
 
+/** What `row` holds that an edit replaces and a copy starts with. */
+export const definitionOfRoutine = (row: RoutineRow): RoutineDefinition => ({
+  name: row.name,
+  description: row.description,
+  level: row.level,
+  note: row.note,
+  steps: row.steps,
+  exerciseIds: row.exerciseIds,
+});
+
 const refuse = (violations: readonly { field: string; rule: string }[]) =>
   new CapabilityError(ErrorCode.RuleViolation, "The routine breaks a rule", { violations });
 

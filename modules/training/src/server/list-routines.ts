@@ -10,10 +10,15 @@ import { routine, routineFavourite } from "./schema.ts";
 export const listRoutines = defineCapability({
   id: "modules.training.listRoutines",
   kind: "query",
-  description: `List the routines the user can use: Wellkin's that are ready to use, and all the user's own, never retired ones; and beside them the user's favourites that are retired (marked by retiredAt) or Wellkin's not ready to use (marked by ready), to show among favourites only. Ordered by catalogue heading (full body, upper body, lower body, core and hips, cardio, mobility, mixed activities, then those that aren't ready), then by name. Unpaged: there are at most ${MAX_SYSTEM_ROUTINES} Wellkin routines and ${MAX_PRIVATE_ROUTINES} of the user's own. Listing a routine never means it is recommended or suitable.`,
-  input: z.strictObject({}),
+  description: `List the routines the user can use: Wellkin's that are ready to use, and all the user's own, never retired ones unless includeRetired asks for the user's own; and beside them the user's favourites that are retired (marked by retiredAt) or Wellkin's not ready to use (marked by ready), to show among favourites only. Ordered by catalogue heading (full body, upper body, lower body, core and hips, cardio, mobility, mixed activities, then those that aren't ready), then by name. Unpaged: there are at most ${MAX_SYSTEM_ROUTINES} Wellkin routines and ${MAX_PRIVATE_ROUTINES} of the user's own. Listing a routine never means it is recommended or suitable.`,
+  input: z.strictObject({
+    includeRetired: z.boolean().optional().meta({
+      description:
+        "Also list the user's own retired routines, marked by retiredAt, to find one to restore. Retired Wellkin routines are listed only as favourites.",
+    }),
+  }),
   output: z.object({ items: z.array(routineSummaryOutput) }),
-  async handler(ctx) {
+  async handler(ctx, { includeRetired = false }) {
     const favourites = ctx.db
       .select({ id: routineFavourite.routineId })
       .from(routineFavourite)
@@ -21,7 +26,11 @@ export const listRoutines = defineCapability({
     const marked = new Set((await favourites).map(({ id }) => id));
     const rows = await visibleRoutines(
       ctx,
-      or(isNull(routine.retiredAt), inArray(routine.id, favourites)),
+      or(
+        isNull(routine.retiredAt),
+        inArray(routine.id, favourites),
+        includeRetired ? eq(routine.ownerId, ctx.userId) : undefined,
+      ),
     );
     const items = await summariesOf(ctx, rows);
     return {
