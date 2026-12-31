@@ -24,7 +24,12 @@ function widthOf(text: string): string {
 /** The width of each column, in a phone's few pixels: what its values need, the aim the rest. */
 function trackOf(
   column: SetColumn,
-  { isTight, isHeldRep, hasPace }: { isTight: boolean; isHeldRep: boolean; hasPace: boolean },
+  {
+    isTight,
+    isRounds,
+    isHeldRep,
+    hasPace,
+  }: { isTight: boolean; isRounds: boolean; isHeldRep: boolean; hasPace: boolean },
   shown: readonly string[],
 ): string {
   // Beside repetitions a time takes a line of its own where it must, so both can be narrow.
@@ -40,8 +45,10 @@ function trackOf(
   }
   if (column.field === "pace") return "minmax(0, 1.4fr)";
   if (column.field === "reps-in-reserve") return `minmax(32px, max(36px, ${needed}))`;
+  // Rounds leave room to keep the heading clear of the next.
+  const least = isTight ? 44 : isRounds ? 72 : 64;
   return column.field === "load" || column.field === "assistance"
-    ? `minmax(44px, max(${isTight ? 44 : 64}px, ${needed}))`
+    ? `minmax(44px, max(${least}px, ${needed}))`
     : "minmax(68px, 1fr)";
 }
 
@@ -121,7 +128,7 @@ export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) 
   const context = contextOf(editor, step);
   const hasColumn = (field: TargetField) =>
     columns.some((column) => column.kind === "field" && column.field === field);
-  const shape = { isTight, isHeldRep: hasColumn("hold"), hasPace: hasColumn("pace") };
+  const shape = { isTight, isRounds, isHeldRep: hasColumn("hold"), hasPace: hasColumn("pace") };
   /** What the column's cells hold; nothing for one of sets that aim at different things. */
   const shownIn = (column: SetColumn): string[] => {
     const field = column.kind === "aim" ? sets.aimField : column.field;
