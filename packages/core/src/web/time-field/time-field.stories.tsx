@@ -309,6 +309,46 @@ export const TextKeptByTheForm = meta.story({
   },
 });
 
+// Changed by the form later, such as by copying another field's text, it shows at once.
+export const TextChangedByTheForm = meta.story({
+  args: { value: seconds(90) },
+  render: function Render(args) {
+    const [text, setText] = useState<string | undefined>();
+    return (
+      <>
+        <TimeField
+          {...args}
+          defaultInvalidText={text}
+          onInvalidChange={(next) => setText(next ?? undefined)}
+        />
+        <button type="button" onClick={() => setText("abc")}>
+          Copy
+        </button>
+        <button type="button" onClick={() => setText(undefined)}>
+          Clear
+        </button>
+      </>
+    );
+  },
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole("textbox");
+    const press = (name: string) => userEvent.click(canvas.getByRole("button", { name }));
+    await press("Copy");
+    await expect(input).toHaveValue("abc");
+    await expect(input).toBeInvalid();
+    await press("Clear");
+    await expect(input).toHaveValue("1:30");
+    await expect(input).not.toBeInvalid();
+
+    // Typed back to the same time, the form is told its text is gone.
+    await press("Copy");
+    await enter(input, "1:30");
+    await expect(input).not.toBeInvalid();
+    await press("Copy");
+    await expect(input).toHaveValue("abc");
+  },
+});
+
 /** The width of `chars` tabular digits in `input`'s font. */
 function charsWidth(input: HTMLElement, chars: number): number {
   const probe = document.createElement("span");
