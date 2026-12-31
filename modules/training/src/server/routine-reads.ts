@@ -3,6 +3,7 @@ import type { CapabilityContext } from "@wellkin/core/server";
 import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { activityKindOf } from "../routine/activity-kind.ts";
 import { paceBasisOf } from "../routine/pace-basis.ts";
+import { exercisesIn } from "../routine/routine-document.ts";
 import { groupOf, RoutineGroup } from "../routine/routine-group.ts";
 import { isReady } from "../routine/routine-readiness.ts";
 import { ExerciseOrigin } from "../vocabulary/exercise-terms.ts";
@@ -59,8 +60,6 @@ interface UsedExercise extends RoutineExercise {
 
 interface UsedExercises {
   byId: ReadonlyMap<string, UsedExercise>;
-  /** Activity category ids in the categories' own order. */
-  categoryOrder: readonly string[];
 }
 
 const removed = (id: string): UsedExercise => ({
@@ -76,13 +75,10 @@ const removed = (id: string): UsedExercise => ({
 /** The exercises `rows` use, as they are now, whatever became of them since. */
 async function exercisesOf(ctx: EitherScope, rows: readonly RoutineRow[]): Promise<UsedExercises> {
   const ids = [...new Set(rows.flatMap(({ exerciseIds }) => exerciseIds))];
-  if (ids.length === 0) return { byId: new Map(), categoryOrder: [] };
+  if (ids.length === 0) return { byId: new Map() };
   // One after another: the reads share the capability's transaction. The vocabularies are small.
   const used = await ctx.db.select().from(exercise).where(inArray(exercise.id, ids));
-  const categories = await ctx.db
-    .select()
-    .from(activityCategory)
-    .orderBy(activityCategory.position);
+  const categories = await ctx.db.select().from(activityCategory);
   const families = await ctx.db.select({ id: family.id, key: family.catalogueKey }).from(family);
   const items = await ctx.db
     .select({ id: equipment.id, key: equipment.catalogueKey })
@@ -113,21 +109,25 @@ async function exercisesOf(ctx: EitherScope, rows: readonly RoutineRow[]): Promi
   const found = new Map(used.map((row) => [row.id, describe(row)]));
   return {
     byId: new Map(ids.map((id) => [id, found.get(id) ?? removed(id)])),
-    categoryOrder: categories.map(({ id }) => id),
   };
 }
 
 const originOf = (row: RoutineRow) =>
   row.ownerId === null ? ExerciseOrigin.System : ExerciseOrigin.Private;
 
-function summaryOf(row: RoutineRow, exercises: UsedExercises): RoutineSummary {
-  const ready = isReady(row);
+/** The activity categories of `row`'s exercises, in the order its steps first use them. */
+function activitiesOf(row: RoutineRow, exercises: UsedExercises): VocabularyItem[] {
   const activities = new Map(
-    row.exerciseIds.flatMap((id) => {
+    exercisesIn(row.steps).flatMap(({ exerciseId: id }) => {
       const activity = exercises.byId.get(id)?.activityCategory;
       return activity ? [[activity.id, activity] as const] : [];
     }),
   );
+  return [...activities.values()];
+}
+
+function summaryOf(row: RoutineRow, exercises: UsedExercises): RoutineSummary {
+  const ready = isReady(row);
   return {
     id: row.id,
     name: row.name,
@@ -135,7 +135,7 @@ function summaryOf(row: RoutineRow, exercises: UsedExercises): RoutineSummary {
     level: row.level,
     ready,
     group: groupOf({ steps: row.steps, ready }, (id) => exercises.byId.get(id)),
-    activityCategories: exercises.categoryOrder.flatMap((id) => activities.get(id) ?? []),
+    activityCategories: activitiesOf(row, exercises),
   };
 }
 
@@ -159,17 +159,20 @@ export async function summariesOf(
 
 /** `row` in full, with the exercises it uses as they are now. */
 export async function describeRoutine(ctx: EitherScope, row: RoutineRow): Promise<Routine> {
-  const { byId } = await exercisesOf(ctx, [row]);
+  const exercises = await exercisesOf(ctx, [row]);
   return {
     id: row.id,
     name: row.name,
     origin: originOf(row),
     level: row.level,
     ready: isReady(row),
+    activityCategories: activitiesOf(row, exercises),
     description: row.description,
     note: row.note,
     steps: row.steps,
-    exercises: [...byId.values()].map(({ primaryMuscleGroups: _muscles, ...used }) => used),
+    exercises: [...exercises.byId.values()].map(
+      ({ primaryMuscleGroups: _muscles, ...used }) => used,
+    ),
     retiredAt: row.retiredAt?.toISOString() ?? null,
     version: row.version,
     createdAt: row.createdAt.toISOString(),

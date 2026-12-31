@@ -68,6 +68,20 @@ const time = (id: string, name: string, maxHours: number): PerformanceField => (
   display: { dimension: Dimension.Time, precision: { ms: SECOND_MS } },
 });
 
+/** How a distance is shown and entered, by the exercise's distance scale. */
+export const DISTANCE_DISPLAY = {
+  [DistanceScale.Short]: {
+    dimension: Dimension.Length,
+    precision: { m: 1, yd: 1 },
+    displayUnits: { metric: "m", imperial: "yd" },
+  },
+  [DistanceScale.Long]: {
+    dimension: Dimension.Length,
+    precision: { km: 0.01, mi: 0.01 },
+    displayUnits: { metric: "km", imperial: "mi" },
+  },
+} as const satisfies Readonly<Record<DistanceScale, DisplaySpec>>;
+
 /**
  * Every performance field, in catalogue order: the order an exercise's fields are always shown
  * in. Load and Assistance are as labelled on the implement, never summed with bodyweight; Setting
@@ -98,18 +112,7 @@ export const PERFORMANCE_FIELDS = [
     canonicalUnit: "m",
     whole: false,
     limits: { min: 0, max: 1_000_000 },
-    display: {
-      [DistanceScale.Short]: {
-        dimension: Dimension.Length,
-        precision: { m: 1, yd: 1 },
-        displayUnits: { metric: "m", imperial: "yd" },
-      },
-      [DistanceScale.Long]: {
-        dimension: Dimension.Length,
-        precision: { km: 0.01, mi: 0.01 },
-        displayUnits: { metric: "km", imperial: "mi" },
-      },
-    },
+    display: DISTANCE_DISPLAY,
   },
   {
     id: "reps-in-reserve",

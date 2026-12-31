@@ -1925,6 +1925,11 @@ export interface Capabilities {
       origin: "system" | "private";
       level: "beginner" | "intermediate" | "advanced" | null;
       ready: boolean;
+      activityCategories: {
+        id: string;
+        name: string;
+        retired: boolean;
+      }[];
       description: string | null;
       note: string | null;
       steps: ({
@@ -3382,6 +3387,11 @@ export interface Capabilities {
       origin: "system" | "private";
       level: "beginner" | "intermediate" | "advanced" | null;
       ready: boolean;
+      activityCategories: {
+        id: string;
+        name: string;
+        retired: boolean;
+      }[];
       description: string | null;
       note: string | null;
       steps: ({
@@ -4278,6 +4288,11 @@ export interface Capabilities {
       origin: "system" | "private";
       level: "beginner" | "intermediate" | "advanced" | null;
       ready: boolean;
+      activityCategories: {
+        id: string;
+        name: string;
+        retired: boolean;
+      }[];
       description: string | null;
       note: string | null;
       steps: ({
@@ -4940,6 +4955,11 @@ export interface Capabilities {
       origin: "system" | "private";
       level: "beginner" | "intermediate" | "advanced" | null;
       ready: boolean;
+      activityCategories: {
+        id: string;
+        name: string;
+        retired: boolean;
+      }[];
       description: string | null;
       note: string | null;
       steps: ({
@@ -5685,12 +5705,12 @@ export interface Capabilities {
         origin: "system" | "private";
         level: "beginner" | "intermediate" | "advanced" | null;
         ready: boolean;
-        group: "full_body" | "upper_body" | "lower_body" | "core_and_hips" | "cardio" | "mobility" | "mixed" | "not_ready";
         activityCategories: {
           id: string;
           name: string;
           retired: boolean;
         }[];
+        group: "full_body" | "upper_body" | "lower_body" | "core_and_hips" | "cardio" | "mobility" | "mixed" | "not_ready";
       }[];
     };
   };

@@ -16549,20 +16549,6 @@
                                 "type": "boolean",
                                 "description": "Ready to use: named, with an exercise, no empty series or instruction."
                               },
-                              "group": {
-                                "type": "string",
-                                "enum": [
-                                  "full_body",
-                                  "upper_body",
-                                  "lower_body",
-                                  "core_and_hips",
-                                  "cardio",
-                                  "mobility",
-                                  "mixed",
-                                  "not_ready"
-                                ],
-                                "description": "The catalogue heading it is listed under, worked out from its exercises."
-                              },
                               "activityCategories": {
                                 "type": "array",
                                 "items": {
@@ -16586,7 +16572,21 @@
                                     "retired"
                                   ]
                                 },
-                                "description": "The activity categories of its exercises, in the categories' order."
+                                "description": "The activity categories of its exercises, in the order the steps first use them."
+                              },
+                              "group": {
+                                "type": "string",
+                                "enum": [
+                                  "full_body",
+                                  "upper_body",
+                                  "lower_body",
+                                  "core_and_hips",
+                                  "cardio",
+                                  "mobility",
+                                  "mixed",
+                                  "not_ready"
+                                ],
+                                "description": "The catalogue heading it is listed under, worked out from its exercises."
                               }
                             },
                             "required": [
@@ -16595,8 +16595,8 @@
                               "origin",
                               "level",
                               "ready",
-                              "group",
-                              "activityCategories"
+                              "activityCategories",
+                              "group"
                             ]
                           }
                         }
@@ -16719,6 +16719,31 @@
                         "ready": {
                           "type": "boolean",
                           "description": "Ready to use: named, with an exercise, no empty series or instruction."
+                        },
+                        "activityCategories": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "retired": {
+                                "type": "boolean",
+                                "description": "Retired: kept where used, not offered for new use."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "retired"
+                            ]
+                          },
+                          "description": "The activity categories of its exercises, in the order the steps first use them."
                         },
                         "description": {
                           "type": [
@@ -20488,6 +20513,7 @@
                         "origin",
                         "level",
                         "ready",
+                        "activityCategories",
                         "description",
                         "note",
                         "steps",
@@ -20619,6 +20645,31 @@
                           "type": "boolean",
                           "description": "Ready to use: named, with an exercise, no empty series or instruction."
                         },
+                        "activityCategories": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "retired": {
+                                "type": "boolean",
+                                "description": "Retired: kept where used, not offered for new use."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "retired"
+                            ]
+                          },
+                          "description": "The activity categories of its exercises, in the order the steps first use them."
+                        },
                         "description": {
                           "type": [
                             "string",
@@ -24387,6 +24438,7 @@
                         "origin",
                         "level",
                         "ready",
+                        "activityCategories",
                         "description",
                         "note",
                         "steps",
@@ -28100,6 +28152,31 @@
                           "type": "boolean",
                           "description": "Ready to use: named, with an exercise, no empty series or instruction."
                         },
+                        "activityCategories": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "retired": {
+                                "type": "boolean",
+                                "description": "Retired: kept where used, not offered for new use."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "retired"
+                            ]
+                          },
+                          "description": "The activity categories of its exercises, in the order the steps first use them."
+                        },
                         "description": {
                           "type": [
                             "string",
@@ -31868,6 +31945,7 @@
                         "origin",
                         "level",
                         "ready",
+                        "activityCategories",
                         "description",
                         "note",
                         "steps",
@@ -35587,6 +35665,31 @@
                           "type": "boolean",
                           "description": "Ready to use: named, with an exercise, no empty series or instruction."
                         },
+                        "activityCategories": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "retired": {
+                                "type": "boolean",
+                                "description": "Retired: kept where used, not offered for new use."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "retired"
+                            ]
+                          },
+                          "description": "The activity categories of its exercises, in the order the steps first use them."
+                        },
                         "description": {
                           "type": [
                             "string",
@@ -39355,6 +39458,7 @@
                         "origin",
                         "level",
                         "ready",
+                        "activityCategories",
                         "description",
                         "note",
                         "steps",

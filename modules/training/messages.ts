@@ -6,6 +6,7 @@ import { administrationMessages } from "./src/administration-messages.ts";
 import { equipmentMessages } from "./src/equipment-messages.ts";
 import { referenceLinkMessages } from "./src/reference-link-messages.ts";
 import { referenceImageMessages } from "./src/reference-image-messages.ts";
+import { routineMessages } from "./src/routine-messages.ts";
 
 export const trainingMessages = {
   "modules.training.name": "Training",
@@ -81,6 +82,7 @@ export const trainingMessages = {
   ...equipmentMessages,
   ...referenceLinkMessages,
   ...referenceImageMessages,
+  ...routineMessages,
 } as const;
 
 export type TrainingMessages = typeof trainingMessages;

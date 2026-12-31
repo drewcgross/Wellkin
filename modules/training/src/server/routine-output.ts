@@ -43,6 +43,9 @@ const summaryFields = {
   ready: z.boolean().meta({
     description: "Ready to use: named, with an exercise, no empty series or instruction.",
   }),
+  activityCategories: z.array(vocabularyItemOutput).meta({
+    description: "The activity categories of its exercises, in the order the steps first use them.",
+  }),
 };
 
 /** A routine as the catalogue lists it. */
@@ -50,9 +53,6 @@ export const routineSummaryOutput = z.object({
   ...summaryFields,
   group: z.enum(RoutineGroup).meta({
     description: "The catalogue heading it is listed under, worked out from its exercises.",
-  }),
-  activityCategories: z.array(vocabularyItemOutput).meta({
-    description: "The activity categories of its exercises, in the categories' order.",
   }),
 });
 export type RoutineSummary = z.infer<typeof routineSummaryOutput>;
