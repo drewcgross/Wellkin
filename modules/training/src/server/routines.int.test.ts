@@ -1,0 +1,168 @@
+import { createTestContext } from "@wellkin/core/testing";
+import { beforeAll, describe, expect, test } from "vitest";
+import { z } from "zod";
+import { trainingServer } from "../../server.ts";
+import { reps, stepBuilder, type StepInput } from "../seed/routine-steps.ts";
+import { writeSeedExercises } from "../seed/write-exercises.ts";
+import { deleteSeedRoutine, writeSeedRoutines } from "../seed/write-routines.ts";
+import { baselineId } from "./import-baseline.ts";
+import { routineOutput, routineSummaryOutput } from "./routine-output.ts";
+
+const ctx = await createTestContext({ modules: [trainingServer] });
+const me = await ctx.createUser();
+const someoneElse = await ctx.createUser();
+const now = new Date("2026-02-01T08:00:00Z");
+const build = stepBuilder(() => ctx.ids.next());
+
+const exercise = (name: string, activity: string | null, primary: string[]) => ({
+  id: ctx.ids.next(),
+  // A private one may state no activity.
+  ownerId: activity === null ? me.id : null,
+  name,
+  activity,
+  muscleGroups: { primary, secondary: ["triceps"] },
+  equipment: { kind: "none" } as const,
+  performanceFields: ["repetitions"],
+});
+const press = exercise("Press", "strength", ["chest"]);
+const squat = exercise("Squat", "strength", ["quadriceps", "glutes"]);
+const crunch = exercise("Crunch", "strength", ["abdominals"]);
+const jog = exercise("Jog", "cardio", ["calves"]);
+const stretch = exercise("Stretch", "mobility", ["hamstrings"]);
+const drill = exercise("Drill", null, ["chest"]);
+
+const step = ({ id }: { id: string }, sets = 3): StepInput =>
+  build.exercise(id, sets, { repetitions: reps(5) });
+
+const invoke = (id: string, input: object, userId = me.id) =>
+  ctx.dispatcher.invoke(id, input, ctx.as.user(userId));
+async function list(userId = me.id) {
+  const result = await invoke("modules.training.listRoutines", {}, userId);
+  if (!result.ok) throw new Error(result.error.message);
+  return z.object({ items: z.array(routineSummaryOutput) }).parse(result.value).items;
+}
+const seed = (routines: { name: string; ownerId: string | null; steps: StepInput[] }[]) => {
+  const rows = routines.map((routine) => ({ ...routine, id: ctx.ids.next() }));
+  return ctx.seed((tx) => writeSeedRoutines(tx, rows, now)).then(() => rows.map(({ id }) => id));
+};
+
+beforeAll(() =>
+  ctx.seed((tx) => writeSeedExercises(tx, [press, squat, crunch, jog, stretch, drill], now)),
+);
+
+const mine = (name: string, steps: StepInput[]) => ({ name, ownerId: me.id, steps });
+
+describe("listing routines", () => {
+  test("groups them by what their exercises work, in the catalogue's order, then by name", async () => {
+    await seed([
+      mine("Not ready", []),
+      mine("Mixed", [step(press), step(jog)]),
+      mine("Mobility", [step(stretch)]),
+      mine("Cardio", [step(jog), step(stretch)]),
+      mine("Core", [step(crunch)]),
+      // None are upper body, though fewer than two thirds are core or lower.
+      mine("Core and legs", [step(crunch), step(squat)]),
+      mine("Lower", [step(squat, 4), step(press, 2)]),
+      mine("Upper b", [step(press, 4), step(squat, 2)]),
+      // Six rounds of a series count six sets.
+      mine("Upper a", [build.series(6, [build.member(press.id)]), step(squat, 3)]),
+      mine("Full", [step(press), step(squat)]),
+      // Warm-up sets don't count, so this is all lower body.
+      mine("Lower with warm-up", [
+        build.exerciseBySet(press.id, [build.set({}, { warmUp: true })]),
+        step(squat, 1),
+      ]),
+      mine("No activity stated", [step(drill)]),
+    ]);
+    expect((await list()).map(({ name, group }) => [group, name])).toEqual([
+      ["full_body", "Full"],
+      ["upper_body", "No activity stated"],
+      ["upper_body", "Upper a"],
+      ["upper_body", "Upper b"],
+      ["lower_body", "Lower"],
+      ["lower_body", "Lower with warm-up"],
+      ["core_and_hips", "Core"],
+      ["core_and_hips", "Core and legs"],
+      ["cardio", "Cardio"],
+      ["mobility", "Mobility"],
+      ["mixed", "Mixed"],
+      ["not_ready", "Not ready"],
+    ]);
+    const mixed = (await list()).find(({ name }) => name === "Mixed");
+    expect(mixed?.activityCategories.map(({ name }) => name)).toEqual(["Strength", "Cardio"]);
+  });
+
+  test("shows Wellkin's to everyone and a private one only to its owner", async () => {
+    await seed([
+      { name: "Wellkin press", ownerId: null, steps: [step(press)] },
+      { name: "Their press", ownerId: someoneElse.id, steps: [step(press)] },
+    ]);
+    const names = (await list()).map(({ name }) => name);
+    expect(names).toContain("Wellkin press");
+    expect(names).not.toContain("Their press");
+    expect((await list(someoneElse.id)).map(({ name, origin }) => [name, origin])).toEqual([
+      ["Their press", "private"],
+      ["Wellkin press", "system"],
+    ]);
+  });
+});
+
+describe("opening a routine", () => {
+  test("a Wellkin routine that isn't ready is left out of the list, but opens by its link", async () => {
+    const [id = ""] = await seed([{ name: "Half built", ownerId: null, steps: [] }]);
+    expect((await list()).map(({ name }) => name)).not.toContain("Half built");
+    expect(await invoke("modules.training.getRoutine", { id })).toMatchObject({
+      ok: true,
+      value: { name: "Half built", origin: "system", ready: false },
+    });
+  });
+
+  test("another user's, a removed one and one that never was are all not found", async () => {
+    const [theirs = "", removed = ""] = await seed([
+      { name: "Theirs", ownerId: someoneElse.id, steps: [] },
+      { name: "Removed", ownerId: me.id, steps: [] },
+    ]);
+    await ctx.seed((tx) => deleteSeedRoutine(tx, removed, now));
+    for (const id of [theirs, removed, ctx.ids.next()]) {
+      expect(await invoke("modules.training.getRoutine", { id })).toMatchObject({
+        ok: false,
+        error: { code: "not_found" },
+      });
+    }
+    expect(
+      await invoke("modules.training.editRoutine", {
+        id: theirs,
+        name: "Mine now",
+        expectedVersion: 1,
+      }),
+    ).toMatchObject({ ok: false, error: { code: "not_found" } });
+  });
+
+  test("says what distance each exercise's pace is per, from what it is and not its name", async () => {
+    const swim = {
+      ...exercise("Laps", "cardio", []),
+      familyId: baselineId("family", "swimming"),
+      performanceFields: ["distance"],
+    };
+    const row = {
+      ...exercise("Erg", "cardio", []),
+      equipment: { kind: "needs", needs: [[baselineId("equipment", "rowing-machine")]] } as const,
+      performanceFields: ["distance"],
+    };
+    await ctx.seed((tx) => writeSeedExercises(tx, [swim, row], now));
+    const [id = ""] = await seed([
+      {
+        name: "Paces",
+        ownerId: me.id,
+        steps: [swim, row, jog].map((used) => build.exercise(used.id, 1)),
+      },
+    ]);
+    const opened = await invoke("modules.training.getRoutine", { id });
+    const { exercises } = routineOutput.parse(opened.ok ? opened.value : null);
+    expect(exercises.map(({ name, paceBasis }) => [name, paceBasis])).toEqual([
+      ["Laps", "100-meters-or-yards"],
+      ["Erg", "500-meters"],
+      ["Jog", "kilometer-or-mile"],
+    ]);
+  });
+});

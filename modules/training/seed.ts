@@ -4,6 +4,8 @@
 import type { Capabilities } from "@wellkin/client";
 import { LOAD_FIELD } from "./src/vocabulary/performance-fields.ts";
 
+export * from "./src/seed/routine-steps.ts";
+
 type Exercise = Capabilities["modules.training.getExercise"]["output"];
 type ExerciseSummary = Capabilities["modules.training.listExercises"]["output"]["items"][number];
 type Item = { id: string; name: string; retired: boolean };

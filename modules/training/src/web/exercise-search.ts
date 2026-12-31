@@ -14,19 +14,27 @@ const folded = (value: string) =>
     .toLocaleLowerCase();
 
 /**
- * The exercises `search` keeps, in their order: each word of the search, in any order, must be in
- * the name or an alternate name, so a familiar name finds the exercise under its library name.
+ * Whether an item's `names` match `search`: each word of the search, in any order, must be in one
+ * of them. An empty search matches everything.
+ */
+export function nameMatcher(search: string): (names: readonly string[]) => boolean {
+  const words = folded(search).split(/\s+/).filter(Boolean);
+  return (names) => {
+    const haystack = folded(names.join(" "));
+    return words.every((word) => haystack.includes(word));
+  };
+}
+
+/**
+ * The exercises `search` keeps, in their order, by name and alternate names, so a familiar name
+ * finds the exercise under its library name.
  */
 export function searchExercises<T extends Searchable>(
   exercises: readonly T[],
   search: string,
 ): T[] {
-  const words = folded(search).split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [...exercises];
-  return exercises.filter((exercise) => {
-    const haystack = folded([exercise.name, ...exercise.alternateNames].join(" "));
-    return words.every((word) => haystack.includes(word));
-  });
+  const matches = nameMatcher(search);
+  return exercises.filter(({ name, alternateNames }) => matches([name, ...alternateNames]));
 }
 
 /**

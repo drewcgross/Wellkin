@@ -18,6 +18,7 @@ import {
   editExercisePath,
   exercisePath,
   NEW_EXERCISE_PATH,
+  routinePath,
   TRAINING_PATH,
 } from "./src/web/paths.ts";
 
@@ -59,6 +60,12 @@ export const trainingWeb: WebModule = {
           path: editExercisePath(":exercise"),
           lazy: async () => ({
             Component: (await import("./src/web/edit-exercise-page.tsx")).EditExercisePage,
+          }),
+        },
+        {
+          path: routinePath(":routine?"),
+          lazy: async () => ({
+            Component: (await import("./src/web/routines/routines-page.tsx")).RoutinesPage,
           }),
         },
         {

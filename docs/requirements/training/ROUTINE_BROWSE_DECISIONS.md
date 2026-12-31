@@ -80,3 +80,13 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 * **Personal tags** are one set shared by exercises and routines. Each screen's filter lists only the tags used there. They can be separated later if that proves wrong.
 * **Own page:** `UI_COMPOSITION.md` gains "an item opens on its own page" as a variation of List and detail, so a routine's page stops being an exception. It gains the catalogue row rule under Composition above too. Both change with the build that ships them.
 * **Core components** replace the prototype's local result count, tag and no match, and Core's look wins over the boards. The filter side panel stays local to Training.
+
+## Browse and view (#339)
+
+* **Not-ready Wellkin routines** are left out of the list, but still open from a direct link, marked not ready.
+* **Previous and next** follow the results the routine was opened from, kept in history state with the search, so neither enters the address. The browser's Back retraces one routine at a time; the page's own way back goes to the list as it was left.
+* **The way back** reads "All routines", or "Back to results" after a search or Yours, without the boards' count: `docs/coding-standards/frontend.md` keeps computed values out of link labels.
+* **Catalogue groups,** first rule that applies: Not ready to use; without strength, Mobility when that is the only activity, else Cardio; strength with another activity, Mixed activities; two thirds of the working sets in one region, Upper body or Lower body; two thirds core, or no upper body at all, Core and hips; else Full body. An exercise with no activity category decides nothing by itself. A routine whose exercises name no muscles is Full body.
+* **Activities** are listed in the order the steps first use them ("Cardio and strength").
+* **A value not stated** is a muted `–`, as `COPY_VOICE.md` sets, where the boards draw it in text color.
+* **Under the tabs on a phone** the content starts 24px below the rule, as on every Training page; boards 58–61 draw 16px.

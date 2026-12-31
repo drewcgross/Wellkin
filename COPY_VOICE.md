@@ -63,7 +63,9 @@ Tabs read: Overview / Measurements / History / Groups.
 - **Available equipment**: "Your equipment", the tab and the way to it from the list; "Equipment you can use", its checklist; "Fits my equipment", the list's toggle, and "Fits your equipment" on an exercise. It helps find exercises: never say an exercise suits, is safe for, or is recommended to the user.
 - **Reference image**: under "References", after the links; "image" in its controls ("Add an image", "Remove image 2"). Never "photo", "media" or "attachment".
 
-Tabs read: Exercises / Your equipment.
+- **Routine**: "Wellkin routine" or "Your routine" under its name; "Yours" marks the user's own in the list. "Not ready to use" is the state, never "draft" or "incomplete".
+
+Tabs read: Exercises / Routines / Your equipment.
 
 ## Dates
 

@@ -1,0 +1,142 @@
+// The Routines tab in stories: its routes in the app frame's space, and the Training API faked.
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ClientProvider, createClient } from "@wellkin/client";
+import { coreCatalogue, createTextRenderer, type UnitSystem } from "@wellkin/core";
+import { TextProvider } from "@wellkin/core/web";
+import { http } from "msw";
+import { createMemoryRouter, type InitialEntry, RouterProvider } from "react-router";
+import type { within } from "storybook/test";
+import { z } from "zod";
+import { StoryFormats } from "../../../../../.storybook/date-time-formats.ts";
+import { withLeaveGuards } from "../../../../../.storybook/leave-guards.tsx";
+import { trainingMessages } from "../../../messages.ts";
+import { failure, ok } from "../exercises-page.fixtures.tsx";
+import { ROUTINES_PATH, routinePath } from "../paths.ts";
+import { TrainingLayout } from "../training-layout.tsx";
+import { OWN_ROUTINES } from "./own-routines.fixtures.ts";
+import { byGroup } from "./routine-listing.ts";
+import { RoutinesPage } from "./routines-page.tsx";
+import type { StoryRoutine } from "./story-routine.fixtures.ts";
+import { WELLKIN_ROUTINES } from "./wellkin-routines.fixtures.ts";
+
+const API = "/api/capabilities";
+export const LIST = `${API}/modules/training/listRoutines`;
+export const GET = `${API}/modules/training/getRoutine`;
+const PREFS = `${API}/core/prefs/get`;
+
+const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...trainingMessages } });
+
+/** By name, as the server lists the ones under a heading. */
+export const ROUTINES: readonly StoryRoutine[] = [...OWN_ROUTINES, ...WELLKIN_ROUTINES].toSorted(
+  (a, b) => a.full.name.localeCompare(b.full.name, "en-US"),
+);
+
+/** The story routine called `name`. */
+export function routineNamed(name: string): StoryRoutine {
+  const found = ROUTINES.find(({ full }) => full.name === name);
+  if (!found) throw new Error(`No story routine is called ${name}`);
+  return found;
+}
+
+/** The page of the routine called `name`, opened directly. */
+export const pageOf = (name: string): string => routinePath(routineNamed(name).full.id);
+
+/** The page of the routine called `name`, opened from the whole list. */
+export const fromList = (name: string): InitialEntry => ({
+  pathname: pageOf(name),
+  state: {
+    routineResults: byGroup(ROUTINES.map(({ summary }) => summary)).flatMap(({ items }) =>
+      items.map(({ id }) => id),
+    ),
+  },
+});
+
+/** The page of the routine called `name`, opened from a search that found `results`. */
+export const fromResults = (name: string, results: readonly string[]): InitialEntry => ({
+  pathname: pageOf(name),
+  state: {
+    routineSearch: "day",
+    routineResults: results.map((result) => routineNamed(result).full.id),
+  },
+});
+
+/** The page in the app frame's space, as the boards draw it: beside the rail, but not on a phone. */
+export function RoutedRoutines({ entries = [ROUTINES_PATH] }: { entries?: InitialEntry[] }) {
+  const router = createMemoryRouter(
+    withLeaveGuards([
+      {
+        path: "/training",
+        Component: TrainingLayout,
+        children: [{ path: "/training/routines/:routine?", Component: RoutinesPage }],
+      },
+    ]),
+    { initialEntries: entries },
+  );
+  return (
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ClientProvider client={createClient()}>
+        <TextProvider render={renderText}>
+          <div className="flex">
+            <div className="border-border bg-surface hidden w-24 shrink-0 border-r sm:block" />
+            <main className="min-w-0 flex-1">
+              <div className="max-w-360 p-4 sm:p-8">
+                <RouterProvider router={router} />
+              </div>
+            </main>
+          </div>
+        </TextProvider>
+      </ClientProvider>
+    </QueryClientProvider>
+  );
+}
+
+const getBody = z.object({ id: z.string() });
+
+/** The Training API, faked: `routines` listed and opened by id, for a user of `unitSystem`. */
+export const routinesApi = (
+  routines: readonly StoryRoutine[] = ROUTINES,
+  unitSystem: UnitSystem = "metric",
+) => [
+  http.post(LIST, () => ok({ items: routines.map(({ summary }) => summary) })),
+  http.post(GET, async ({ request }) => {
+    const { id } = getBody.parse(await request.json());
+    const found = routines.find(({ full }) => full.id === id);
+    return found ? ok(found.full) : failure("not_found", 404);
+  }),
+  http.post(PREFS, () =>
+    ok({
+      unitSystem,
+      timeZone: "UTC",
+      ...StoryFormats.Default,
+      version: 1,
+    }),
+  ),
+];
+
+const size = (width: number, height: number) => ({
+  name: String(width),
+  styles: { width: `${width}px`, height: `${height}px` },
+});
+
+/** The approved boards' widths. */
+export const FRAME = {
+  layout: "fullscreen",
+  viewport: {
+    options: {
+      w320: size(320, 700),
+      w390: size(390, 844),
+      w820: size(820, 1180),
+      w1440: size(1440, 900),
+    },
+  },
+} as const;
+export const PHONE = { viewport: { value: "w390" } } as const;
+export const DESKTOP = { viewport: { value: "w1440" } } as const;
+
+type Canvas = ReturnType<typeof within>;
+
+/** Waits for the routine called `name` to have opened. */
+export const opened = (canvas: Canvas, name: string) =>
+  canvas.findByRole("heading", { level: 2, name });

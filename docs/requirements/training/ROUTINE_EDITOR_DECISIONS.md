@@ -67,3 +67,13 @@ The prototype is left as it is. The full implementation follows these instead of
 
 * **Review changes** replaces the boards' "Got it" on an updated exercise, which never showed what changed (R-9). It opens a dialog with before and now for each changed attribute, and the targets affected. **Use current** adopts the current meaning, by the rules in #294: targets on a field the exercise no longer records are listed there and removed, other numbers stay as they are, and new fields are offered empty. **Cancel** changes nothing and stores nothing, so the quiet notice stays. The dialog isn't drawn: it is built from the guide and signed off on screenshots.
 * **Replace** on a retired exercise keeps the sets, their notes and every target that means the same for the new exercise, and drops the rest, with Undo. A target means the same when the new exercise records its field, with the same load basis for load, the same distance scale for distance, and the same laterality for repetitions, hold, duration and distance. The step adopts the new exercise's current meaning, and the user adjusts it from there.
+
+## Stored and shown (#339)
+
+* **Series label**, exactly: two exercises with nothing between them are Intervals when both are cardio, else Superset. Anything else is Series.
+* **Recovery** is never shown after the last set or round, whatever is stored there.
+* **Distance or duration, never both**, holds for every exercise step, set and round, not only cardio. The server refuses it.
+* **Distance in a series** reads in meters in both unit systems (a track repeat, "400 m"); elsewhere it follows the exercise and the user's units. Pace still follows the user's units.
+* **Pace basis** comes from the exercise's catalogue family and equipment: per 500 m for rowing, per 100 m or 100 yd for swimming, else per km or mile.
+* **Estimates** follow the units of the distance they stand beside or for, so one in meters or yards is a whole number. On the routine's page they show under a step's summary and under each exercise of a series, not in the open table of sets. A pace, distance or duration of zero estimates nothing.
+* **Limits:** 1,000 routines a user, 2,000 of Wellkin's; 100 steps, 30 steps in a series, 50 sets a step, 100 rounds, 500 sets and rounds with their own targets in a routine; notes 500 characters, the routine's note and an instruction 2,000.
