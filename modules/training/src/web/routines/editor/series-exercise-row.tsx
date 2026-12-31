@@ -1,6 +1,5 @@
 import { Button, FieldLine } from "@wellkin/core/web";
-import { useId, useState } from "react";
-import { NOTE_MAX } from "../../../routine/routine-document.ts";
+import { useId } from "react";
 import { useTrainingText } from "../../training-text.ts";
 import { EachSide } from "../step-parts.tsx";
 import { ClosedRounds } from "./closed-sets.tsx";
@@ -8,13 +7,14 @@ import type { DraftExercise } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import { exerciseAt, inStep } from "./editor-state.ts";
 import { GoBy } from "./go-by.tsx";
-import { NoteField } from "./note-field.tsx";
+import { StepNoteField } from "./note-field.tsx";
 import { editRounds, editRoundsField, Rounds, useRoomInSeries } from "./rounds.tsx";
 import { Aim } from "./set-aim.ts";
 import { SharedEstimate, SharedTargets } from "./shared-targets.tsx";
 import { StepMenu } from "./step-menu.tsx";
 import { AimSelect, setAim } from "./target-fields.tsx";
 import { hasNotices } from "./step-news.ts";
+import { addNote, isNoteShown } from "./step-notes.ts";
 import { StepNotices } from "./step-notices.tsx";
 import { areSetsOwn, noteField } from "./unusable-text.ts";
 
@@ -26,7 +26,6 @@ export function SeriesExerciseRow({ id, label }: { id: string; label: string }) 
   const say = useTrainingText();
   const nameId = useId();
   const editor = useEditor();
-  const [isNoteOpen, setNoteOpen] = useState(false);
   const { ref, hasRoom } = useRoomInSeries<HTMLLIElement>();
   const step = exerciseAt(editor.draft, id);
   if (step === undefined) return null;
@@ -37,7 +36,8 @@ export function SeriesExerciseRow({ id, label }: { id: string; label: string }) 
   // A notice stands between the name and what it is about.
   const isInline = isWide && hasRoom && !isByRound && !hasNotices(editor.view, step);
   const isMarked = editor.marked === id;
-  const hasNote = step.note !== null || isNoteOpen;
+  const note = noteField(id);
+  const hasNote = isNoteShown(editor, note, step.note);
   // On the narrowest phones it goes under the rounds, or it would break the name.
   const isTight = editor.width === "tight";
   const editButton = isByRound && !isOpen && (
@@ -85,17 +85,7 @@ export function SeriesExerciseRow({ id, label }: { id: string; label: string }) 
           </div>
           <div className={`flex shrink-0 items-center ${isInline ? "" : "-mt-2.5"}`}>
             {!isTight && editButton}
-            <StepMenu
-              step={step}
-              onAddNote={
-                hasNote
-                  ? undefined
-                  : () => {
-                      setNoteOpen(true);
-                      editor.focusNext(noteField(id));
-                    }
-              }
-            />
+            <StepMenu step={step} onAddNote={hasNote ? undefined : () => addNote(editor, note)} />
           </div>
         </div>
         <div
@@ -118,19 +108,14 @@ export function SeriesExerciseRow({ id, label }: { id: string; label: string }) 
           {hasNote && (
             // With the fields beside the name, nothing else keeps it off them.
             <div className={isInline ? "first:mt-2" : undefined}>
-              <NoteField
-                name={noteField(id)}
+              <StepNoteField
+                name={note}
                 label={{ key: "modules.training.routines.editor.exerciseNote" }}
                 labelHidden
-                value={step.note ?? ""}
-                max={NOTE_MAX}
-                onChange={(note) => {
-                  // Emptied, it stays open to be written again.
-                  setNoteOpen(true);
-                  editor.change(
-                    inStep(id, (current) => ({ ...current, note: note === "" ? null : note })),
-                  );
-                }}
+                note={step.note}
+                onChange={(written) =>
+                  editor.change(inStep(id, (current) => ({ ...current, note: written })))
+                }
               />
             </div>
           )}

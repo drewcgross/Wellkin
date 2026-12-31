@@ -1,7 +1,7 @@
-import { FieldLine, FieldLook, UnitPosition } from "@wellkin/core/web";
+import { FieldLine, FieldLook } from "@wellkin/core/web";
 import { recoveryBetweenSets } from "../../../routine/set-summary.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
-import { DraftField } from "./draft-field.tsx";
+import { DraftCountField } from "./draft-count-field.tsx";
 import type { DraftExercise } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
@@ -14,7 +14,7 @@ import { SharedEstimate, SharedTargets } from "./shared-targets.tsx";
 import { AimSelect } from "./target-fields.tsx";
 import { setsEntry } from "./target-entry.ts";
 import { isNoteShown } from "./step-notes.ts";
-import { keepText, recoveryNoteField, setsField } from "./unusable-text.ts";
+import { recoveryNoteField, setsField } from "./unusable-text.ts";
 
 /**
  * Sets that are all the same, edited together: how many, what each aims at, and the recovery.
@@ -25,7 +25,6 @@ export function SharedSets({ step }: { step: DraftExercise }) {
   const editor = useEditor();
   const [first] = step.sets;
   if (first === undefined) return null;
-  const name = setsField(step);
   const count = step.sets.length;
   const isEffort = isOneEffort(step);
   const between = recoveryBetweenSets(step);
@@ -36,28 +35,15 @@ export function SharedSets({ step }: { step: DraftExercise }) {
       <FieldLine isLabelled={isEffort}>
         {!isEffort && (
           <>
-            <DraftField
-              name={name}
+            <DraftCountField
+              name={setsField(step)}
               label={{ key: "modules.training.routines.sets" } satisfies TrainingText}
-              labelHidden
               unit={say({ key: "modules.training.routines.editor.sets", values: { count } })}
-              unitPosition={UnitPosition.Outside}
-              unitInLabel={false}
-              chars="value"
-              inputMode="numeric"
-              shown={String(count)}
-              invalidText={editor.draft.unusable[name]}
+              count={count}
               read={setsEntry.read}
-              onValue={(wanted) =>
-                editor.change((draft) =>
-                  keepText(
-                    inStep(step.id, (current) => resize(current, wanted, editor.nextId))(draft),
-                    name,
-                    null,
-                  ),
-                )
+              change={(wanted) =>
+                inStep(step.id, (current) => resize(current, wanted, editor.nextId))
               }
-              onUnusable={(typed) => editor.change((draft) => keepText(draft, name, typed))}
             />
             {!onlyGoesBy(step.meaning.performanceFields) && (
               <AimSelect

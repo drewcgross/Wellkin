@@ -5,30 +5,24 @@ import {
   formatPace,
   PaceField,
   Select,
-  TimeField,
   TimeKind,
 } from "@wellkin/core/web";
 import { useId } from "react";
 import { ActivityKind } from "../../../routine/activity-kind.ts";
-import { PACE_LIMITS, TIME_LIMITS } from "../../../routine/routine-rules.ts";
+import { distanceDisplay } from "../../../routine/distance-display.ts";
+import { PACE_LIMITS } from "../../../routine/routine-rules.ts";
 import type { TargetField } from "../../../routine/targets.ts";
-import { HOUR_MS, performanceFieldOf } from "../../../vocabulary/performance-fields.ts";
+import { performanceFieldOf } from "../../../vocabulary/performance-fields.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { type TargetContext, targetCell } from "../target-text.ts";
 import { DraftField } from "./draft-field.tsx";
+import { DraftTimeField } from "./draft-time-field.tsx";
 import type { DraftExercise, DraftSet, DraftTargets } from "./draft-steps.ts";
 import { contextOf, type Editor, isInSeries, useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
 import { Aim, aimOf, aimsFor, fieldsFor, withAim } from "./set-aim.ts";
 import { changeTargets, withTarget } from "./set-operations.ts";
-import {
-  paceTargetOf,
-  paceValueOf,
-  targetEntry,
-  timeTargetOf,
-  timeValueOf,
-  type TypedField,
-} from "./target-entry.ts";
+import { paceTargetOf, paceValueOf, targetEntry, type TypedField } from "./target-entry.ts";
 import { aimField, chosenAim, keepText, targetFieldName } from "./unusable-text.ts";
 
 // The controls for what a set aims at: one target's field, and the choice of aim. Each edits one
@@ -75,20 +69,11 @@ export const shownFields = (editor: Editor, step: DraftExercise, set: DraftSet):
       editor.view.exerciseOf(step.exerciseId)?.activityKind !== ActivityKind.Strength,
   );
 
-/** Applies `change` to the set's targets, and forgets text its field couldn't use. */
-const applyTo = (
-  editor: Editor,
+/** Applies `change` to the set's targets. */
+const withTargets = (
   { step, set, every }: SetControl,
-  field: TargetField,
   change: (targets: DraftTargets) => DraftTargets,
-) =>
-  editor.change((draft) =>
-    keepText(
-      inStep(step.id, (current) => changeTargets(current, every ? null : set.id, change))(draft),
-      targetFieldName(set.id, field),
-      null,
-    ),
-  );
+) => inStep(step.id, (current) => changeTargets(current, every ? null : set.id, change));
 
 type TargetFieldProps = SetControl & {
   field: TargetField;
@@ -118,16 +103,10 @@ export function TargetFieldControl({
   const context = contextOf(editor, step);
   const name = targetFieldName(set.id, field);
   const invalidText = editor.draft.unusable[name];
-  const isBroken = editor.broken.has(name);
-  const timed = {
-    ...shared,
-    unitPosition,
-    name,
-    label,
-    labelHidden,
-    defaultInvalidText: invalidText,
-    onInvalidChange: (text: string | null) => editor.change((draft) => keepText(draft, name, text)),
-  };
+  const timed = { ...shared, unitPosition, name, label, labelHidden };
+  const apply = (change: (targets: DraftTargets) => DraftTargets) =>
+    editor.change((draft) => keepText(withTargets(control, change)(draft), name, null));
+  const keep = (text: string | null) => editor.change((draft) => keepText(draft, name, text));
   if (field === "pace") {
     const { paceBasis, unitSystem } = context;
     return (
@@ -137,28 +116,21 @@ export function TargetFieldControl({
         basis={paceBasis}
         unitSystem={unitSystem}
         value={paceValueOf(set.targets.pace)}
-        onChange={(pace) =>
-          applyTo(editor, control, field, (targets) =>
-            withTarget(targets, "pace", paceTargetOf(pace)),
-          )
-        }
-        error={isBroken ? notAPace(context) : undefined}
+        onChange={(pace) => apply((targets) => withTarget(targets, "pace", paceTargetOf(pace)))}
+        defaultInvalidText={invalidText}
+        onInvalidChange={keep}
+        error={editor.broken.has(name) ? notAPace(context) : undefined}
       />
     );
   }
   if (field === "hold" || field === "duration") {
     return (
-      <TimeField
+      <DraftTimeField
         {...timed}
-        key={`${editor.generation}`}
         kind={timeKindOf(field, isInSeries(editor.draft, step))}
-        value={timeValueOf(set.targets[field])}
-        onChange={(time) =>
-          applyTo(editor, control, field, (targets) =>
-            withTarget(targets, field, timeTargetOf(time)),
-          )
-        }
-        error={isBroken ? tooLongATime(longest(field)) : undefined}
+        time={set.targets[field]}
+        change={(time) => withTargets(control, (targets) => withTarget(targets, field, time))}
+        longestMs={longest(field)}
       />
     );
   }
@@ -176,11 +148,13 @@ export function TargetFieldControl({
       labelHidden={labelHidden}
       inputMode={INPUT_MODE[field]}
       placeholder={field === "setting" ? undefined : "–"}
-      shown={field === "distance" ? withoutUnit(shown, entry.unit) : shown}
+      shown={
+        field === "distance" ? withoutUnit(shown, distanceDisplay(context, context).symbol) : shown
+      }
       invalidText={invalidText}
       read={entry.read}
-      onValue={(change) => applyTo(editor, control, field, change)}
-      onUnusable={(typed) => editor.change((draft) => keepText(draft, name, typed))}
+      onValue={apply}
+      onUnusable={keep}
     />
   );
 }
@@ -208,14 +182,14 @@ const INPUT_MODE = {
 const plain = (text: string | null) =>
   (text ?? "").replaceAll("\u2060", "").replaceAll("\u00a0", " ");
 
-const withoutUnit = (text: string, unit = "") =>
+const withoutUnit = (text: string, unit: string) =>
   text.endsWith(unit) ? text.slice(0, text.length - unit.length).trim() : text;
 
-/** The longest a time target may be, in hours. */
+/** The longest a time target may be, in ms. */
 function longest(field: TimedField) {
   const found = performanceFieldOf(field);
   if (found === undefined || !("limits" in found)) throw new Error(`${field} has limits`);
-  return found.limits.max / HOUR_MS;
+  return found.limits.max;
 }
 
 /** Says the fastest and slowest a pace may be, in the unit it is shown in. */
@@ -230,15 +204,6 @@ const notAPace = ({ paceBasis, unitSystem, text }: TargetContext): TrainingText 
     values: { limits: formatPace(pace, paceDisplay(paceBasis, unitSystem), text) },
   };
 };
-
-/** The longest a rest, recovery, warm-up or cooldown may be. */
-export const LONGEST_HOURS = TIME_LIMITS.max / HOUR_MS;
-
-/** Says the longest a time may be, in hours. */
-export const tooLongATime = (hours: number): TrainingText => ({
-  key: "modules.training.routines.editor.invalid.time",
-  values: { max: String(hours) },
-});
 
 /** Characters in the longest choice, To failure. */
 const LONGEST = 10;
