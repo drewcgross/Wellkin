@@ -6,7 +6,7 @@ import type { Targets } from "../../routine/targets.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { useBreakText } from "./break-text.ts";
 import { SetTable } from "./set-table.tsx";
-import { EachSide, EstimateLine, ExerciseName, StepNote } from "./step-parts.tsx";
+import { EachSide, EstimateLine, ExerciseName, NotListed, StepNote } from "./step-parts.tsx";
 import type { StepView } from "./step-view.ts";
 import { type TargetContext, targetsText, unbroken } from "./target-text.ts";
 
@@ -52,6 +52,7 @@ export function ExerciseStep({
               </h4>
               <EachSide meaning={step.meaning} tone="muted" />
             </div>
+            <NotListed needs={view.notListedOf(step.exerciseId)} />
             {own && (
               <span className="text-text-muted text-sm">
                 {([SetKind.WarmUp, SetKind.Working] as const)

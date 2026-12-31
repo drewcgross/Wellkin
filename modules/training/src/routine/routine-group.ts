@@ -1,6 +1,7 @@
 import { muscleGroupOf } from "../vocabulary/muscle-groups.ts";
 import { ActivityKind } from "./activity-kind.ts";
-import { exercisesIn, type RoutineStep, SetKind, StepKind } from "./routine-document.ts";
+import type { RoutineStep } from "./routine-document.ts";
+import { isMobilityOnly, type MusclesOfExercise, workingSets } from "./routine-muscles.ts";
 
 // The headings the routine catalogue lists routines under, worked out from their exercises (#296).
 
@@ -16,27 +17,6 @@ export const RoutineGroup = {
   NotReady: "not_ready",
 } as const;
 export type RoutineGroup = (typeof RoutineGroup)[keyof typeof RoutineGroup];
-
-/** What an exercise says that decides its routine's heading. */
-export interface GroupedExercise {
-  /** Null when it states no activity category, or was removed. */
-  activityKind: ActivityKind | null;
-  primaryMuscleGroups: readonly string[];
-}
-
-/** Each use of an exercise with its working sets: a series counts one a round, warm-ups none. */
-export const workingSets = (
-  steps: readonly RoutineStep[],
-): { exerciseId: string; sets: number }[] =>
-  steps.flatMap((step) => {
-    if (step.kind === StepKind.Exercise) {
-      const sets = step.sets.filter(({ kind }) => kind === SetKind.Working).length;
-      return [{ exerciseId: step.exerciseId, sets }];
-    }
-    return step.kind === StepKind.Series
-      ? exercisesIn([step]).map(({ exerciseId }) => ({ exerciseId, sets: step.rounds }))
-      : [];
-  });
 
 type Region = "upper" | "core" | "lower";
 
@@ -55,7 +35,7 @@ const regionOf = (id: string): Region =>
  */
 export function groupOf(
   routine: { steps: readonly RoutineStep[]; ready: boolean },
-  exerciseOf: (id: string) => GroupedExercise | undefined,
+  exerciseOf: (id: string) => MusclesOfExercise | undefined,
 ): RoutineGroup {
   if (!routine.ready) return RoutineGroup.NotReady;
   const used = workingSets(routine.steps).map(({ exerciseId, sets }) => ({
@@ -64,15 +44,13 @@ export function groupOf(
   }));
   const kinds = new Set(used.flatMap(({ exercise }) => exercise?.activityKind ?? []));
   if (kinds.size > 0 && !kinds.has(ActivityKind.Strength)) {
-    return kinds.size === 1 && kinds.has(ActivityKind.Mobility)
-      ? RoutineGroup.Mobility
-      : RoutineGroup.Cardio;
+    return isMobilityOnly(kinds) ? RoutineGroup.Mobility : RoutineGroup.Cardio;
   }
   if (kinds.size > 1) return RoutineGroup.Mixed;
 
   const count = { upper: 0, core: 0, lower: 0 };
   for (const { sets, exercise } of used) {
-    const known = (exercise?.primaryMuscleGroups ?? []).filter((id) => muscleGroupOf(id));
+    const known = (exercise?.muscleGroups.primary ?? []).filter((id) => muscleGroupOf(id));
     for (const region of new Set(known.map(regionOf))) count[region] += sets;
   }
   const total = count.upper + count.core + count.lower;

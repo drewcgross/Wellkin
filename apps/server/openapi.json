@@ -16574,6 +16574,175 @@
                                 },
                                 "description": "The activity categories of its exercises, in the order the steps first use them."
                               },
+                              "exerciseCount": {
+                                "type": "integer",
+                                "description": "How many different exercises it uses."
+                              },
+                              "time": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "low": {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "ms"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "unit"
+                                    ]
+                                  },
+                                  "high": {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "ms"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "unit"
+                                    ]
+                                  },
+                                  "estimated": {
+                                    "type": "boolean",
+                                    "description": "Whether any part is worked out, from repetitions, failure or a pace, rather than a set time."
+                                  }
+                                },
+                                "required": [
+                                  "low",
+                                  "high",
+                                  "estimated"
+                                ],
+                                "description": "How long it takes, shortest and longest, unrounded. Null when an exercise, warm-up, cooldown or rest has no time to count."
+                              },
+                              "muscles": {
+                                "type": "object",
+                                "properties": {
+                                  "stretches": {
+                                    "type": "boolean",
+                                    "description": "Whether it holds mobility exercises only: its primary muscles are stretched."
+                                  },
+                                  "primary": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "sets": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "sets"
+                                      ]
+                                    },
+                                    "description": "Muscle group ids primary for any exercise, with the working sets that work them as primary: most first. It describes the content, and never recommends."
+                                  },
+                                  "secondary": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "description": "Muscle group ids secondary for some exercise and primary for none."
+                                  },
+                                  "unspecified": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "description": "The exercises with no muscle information: unknown, not none."
+                                  }
+                                },
+                                "required": [
+                                  "stretches",
+                                  "primary",
+                                  "secondary",
+                                  "unspecified"
+                                ]
+                              },
+                              "equipment": {
+                                "type": "object",
+                                "properties": {
+                                  "needs": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "alternatives": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              },
+                                              "retired": {
+                                                "type": "boolean",
+                                                "description": "Retired: kept where used, not offered for new use."
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "name",
+                                              "retired"
+                                            ]
+                                          },
+                                          "description": "Any one of them will do."
+                                        },
+                                        "neededFor": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          },
+                                          "description": "The exercises that need it."
+                                        }
+                                      },
+                                      "required": [
+                                        "alternatives",
+                                        "neededFor"
+                                      ]
+                                    }
+                                  },
+                                  "unspecified": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "description": "The exercises that don't say what they need: unknown, not none."
+                                  }
+                                },
+                                "required": [
+                                  "needs",
+                                  "unspecified"
+                                ]
+                              },
                               "group": {
                                 "type": "string",
                                 "enum": [
@@ -16596,6 +16765,10 @@
                               "level",
                               "ready",
                               "activityCategories",
+                              "exerciseCount",
+                              "time",
+                              "muscles",
+                              "equipment",
                               "group"
                             ]
                           }
@@ -16744,6 +16917,175 @@
                             ]
                           },
                           "description": "The activity categories of its exercises, in the order the steps first use them."
+                        },
+                        "exerciseCount": {
+                          "type": "integer",
+                          "description": "How many different exercises it uses."
+                        },
+                        "time": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "low": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ms"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "unit"
+                              ]
+                            },
+                            "high": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ms"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "unit"
+                              ]
+                            },
+                            "estimated": {
+                              "type": "boolean",
+                              "description": "Whether any part is worked out, from repetitions, failure or a pace, rather than a set time."
+                            }
+                          },
+                          "required": [
+                            "low",
+                            "high",
+                            "estimated"
+                          ],
+                          "description": "How long it takes, shortest and longest, unrounded. Null when an exercise, warm-up, cooldown or rest has no time to count."
+                        },
+                        "muscles": {
+                          "type": "object",
+                          "properties": {
+                            "stretches": {
+                              "type": "boolean",
+                              "description": "Whether it holds mobility exercises only: its primary muscles are stretched."
+                            },
+                            "primary": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "sets": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "sets"
+                                ]
+                              },
+                              "description": "Muscle group ids primary for any exercise, with the working sets that work them as primary: most first. It describes the content, and never recommends."
+                            },
+                            "secondary": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "Muscle group ids secondary for some exercise and primary for none."
+                            },
+                            "unspecified": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises with no muscle information: unknown, not none."
+                            }
+                          },
+                          "required": [
+                            "stretches",
+                            "primary",
+                            "secondary",
+                            "unspecified"
+                          ]
+                        },
+                        "equipment": {
+                          "type": "object",
+                          "properties": {
+                            "needs": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "alternatives": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "retired": {
+                                          "type": "boolean",
+                                          "description": "Retired: kept where used, not offered for new use."
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "name",
+                                        "retired"
+                                      ]
+                                    },
+                                    "description": "Any one of them will do."
+                                  },
+                                  "neededFor": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "description": "The exercises that need it."
+                                  }
+                                },
+                                "required": [
+                                  "alternatives",
+                                  "neededFor"
+                                ]
+                              }
+                            },
+                            "unspecified": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises that don't say what they need: unknown, not none."
+                            }
+                          },
+                          "required": [
+                            "needs",
+                            "unspecified"
+                          ]
                         },
                         "description": {
                           "type": [
@@ -20474,6 +20816,82 @@
                                   "100-meters-or-yards"
                                 ],
                                 "description": "The distance its pace is shown per."
+                              },
+                              "equipmentRequirement": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "unknown"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "none"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "needs"
+                                        ]
+                                      },
+                                      "needs": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              },
+                                              "retired": {
+                                                "type": "boolean",
+                                                "description": "Retired: kept where used, not offered for new use."
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "name",
+                                              "retired"
+                                            ]
+                                          }
+                                        },
+                                        "description": "Every need must be met; a need is met by any one of its equipment alternatives."
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "needs"
+                                    ]
+                                  }
+                                ],
+                                "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
                               }
                             },
                             "required": [
@@ -20482,7 +20900,8 @@
                               "name",
                               "activityCategory",
                               "activityKind",
-                              "paceBasis"
+                              "paceBasis",
+                              "equipmentRequirement"
                             ]
                           },
                           "description": "Each exercise the steps name, once, as it is now."
@@ -20514,6 +20933,10 @@
                         "level",
                         "ready",
                         "activityCategories",
+                        "exerciseCount",
+                        "time",
+                        "muscles",
+                        "equipment",
                         "description",
                         "note",
                         "steps",
@@ -20670,6 +21093,175 @@
                           },
                           "description": "The activity categories of its exercises, in the order the steps first use them."
                         },
+                        "exerciseCount": {
+                          "type": "integer",
+                          "description": "How many different exercises it uses."
+                        },
+                        "time": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "low": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ms"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "unit"
+                              ]
+                            },
+                            "high": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ms"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "unit"
+                              ]
+                            },
+                            "estimated": {
+                              "type": "boolean",
+                              "description": "Whether any part is worked out, from repetitions, failure or a pace, rather than a set time."
+                            }
+                          },
+                          "required": [
+                            "low",
+                            "high",
+                            "estimated"
+                          ],
+                          "description": "How long it takes, shortest and longest, unrounded. Null when an exercise, warm-up, cooldown or rest has no time to count."
+                        },
+                        "muscles": {
+                          "type": "object",
+                          "properties": {
+                            "stretches": {
+                              "type": "boolean",
+                              "description": "Whether it holds mobility exercises only: its primary muscles are stretched."
+                            },
+                            "primary": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "sets": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "sets"
+                                ]
+                              },
+                              "description": "Muscle group ids primary for any exercise, with the working sets that work them as primary: most first. It describes the content, and never recommends."
+                            },
+                            "secondary": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "Muscle group ids secondary for some exercise and primary for none."
+                            },
+                            "unspecified": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises with no muscle information: unknown, not none."
+                            }
+                          },
+                          "required": [
+                            "stretches",
+                            "primary",
+                            "secondary",
+                            "unspecified"
+                          ]
+                        },
+                        "equipment": {
+                          "type": "object",
+                          "properties": {
+                            "needs": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "alternatives": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "retired": {
+                                          "type": "boolean",
+                                          "description": "Retired: kept where used, not offered for new use."
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "name",
+                                        "retired"
+                                      ]
+                                    },
+                                    "description": "Any one of them will do."
+                                  },
+                                  "neededFor": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "description": "The exercises that need it."
+                                  }
+                                },
+                                "required": [
+                                  "alternatives",
+                                  "neededFor"
+                                ]
+                              }
+                            },
+                            "unspecified": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises that don't say what they need: unknown, not none."
+                            }
+                          },
+                          "required": [
+                            "needs",
+                            "unspecified"
+                          ]
+                        },
                         "description": {
                           "type": [
                             "string",
@@ -24399,6 +24991,82 @@
                                   "100-meters-or-yards"
                                 ],
                                 "description": "The distance its pace is shown per."
+                              },
+                              "equipmentRequirement": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "unknown"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "none"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "needs"
+                                        ]
+                                      },
+                                      "needs": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              },
+                                              "retired": {
+                                                "type": "boolean",
+                                                "description": "Retired: kept where used, not offered for new use."
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "name",
+                                              "retired"
+                                            ]
+                                          }
+                                        },
+                                        "description": "Every need must be met; a need is met by any one of its equipment alternatives."
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "needs"
+                                    ]
+                                  }
+                                ],
+                                "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
                               }
                             },
                             "required": [
@@ -24407,7 +25075,8 @@
                               "name",
                               "activityCategory",
                               "activityKind",
-                              "paceBasis"
+                              "paceBasis",
+                              "equipmentRequirement"
                             ]
                           },
                           "description": "Each exercise the steps name, once, as it is now."
@@ -24439,6 +25108,10 @@
                         "level",
                         "ready",
                         "activityCategories",
+                        "exerciseCount",
+                        "time",
+                        "muscles",
+                        "equipment",
                         "description",
                         "note",
                         "steps",
@@ -28177,6 +28850,175 @@
                           },
                           "description": "The activity categories of its exercises, in the order the steps first use them."
                         },
+                        "exerciseCount": {
+                          "type": "integer",
+                          "description": "How many different exercises it uses."
+                        },
+                        "time": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "low": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ms"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "unit"
+                              ]
+                            },
+                            "high": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ms"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "unit"
+                              ]
+                            },
+                            "estimated": {
+                              "type": "boolean",
+                              "description": "Whether any part is worked out, from repetitions, failure or a pace, rather than a set time."
+                            }
+                          },
+                          "required": [
+                            "low",
+                            "high",
+                            "estimated"
+                          ],
+                          "description": "How long it takes, shortest and longest, unrounded. Null when an exercise, warm-up, cooldown or rest has no time to count."
+                        },
+                        "muscles": {
+                          "type": "object",
+                          "properties": {
+                            "stretches": {
+                              "type": "boolean",
+                              "description": "Whether it holds mobility exercises only: its primary muscles are stretched."
+                            },
+                            "primary": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "sets": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "sets"
+                                ]
+                              },
+                              "description": "Muscle group ids primary for any exercise, with the working sets that work them as primary: most first. It describes the content, and never recommends."
+                            },
+                            "secondary": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "Muscle group ids secondary for some exercise and primary for none."
+                            },
+                            "unspecified": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises with no muscle information: unknown, not none."
+                            }
+                          },
+                          "required": [
+                            "stretches",
+                            "primary",
+                            "secondary",
+                            "unspecified"
+                          ]
+                        },
+                        "equipment": {
+                          "type": "object",
+                          "properties": {
+                            "needs": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "alternatives": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "retired": {
+                                          "type": "boolean",
+                                          "description": "Retired: kept where used, not offered for new use."
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "name",
+                                        "retired"
+                                      ]
+                                    },
+                                    "description": "Any one of them will do."
+                                  },
+                                  "neededFor": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "description": "The exercises that need it."
+                                  }
+                                },
+                                "required": [
+                                  "alternatives",
+                                  "neededFor"
+                                ]
+                              }
+                            },
+                            "unspecified": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises that don't say what they need: unknown, not none."
+                            }
+                          },
+                          "required": [
+                            "needs",
+                            "unspecified"
+                          ]
+                        },
                         "description": {
                           "type": [
                             "string",
@@ -31906,6 +32748,82 @@
                                   "100-meters-or-yards"
                                 ],
                                 "description": "The distance its pace is shown per."
+                              },
+                              "equipmentRequirement": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "unknown"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "none"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "needs"
+                                        ]
+                                      },
+                                      "needs": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              },
+                                              "retired": {
+                                                "type": "boolean",
+                                                "description": "Retired: kept where used, not offered for new use."
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "name",
+                                              "retired"
+                                            ]
+                                          }
+                                        },
+                                        "description": "Every need must be met; a need is met by any one of its equipment alternatives."
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "needs"
+                                    ]
+                                  }
+                                ],
+                                "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
                               }
                             },
                             "required": [
@@ -31914,7 +32832,8 @@
                               "name",
                               "activityCategory",
                               "activityKind",
-                              "paceBasis"
+                              "paceBasis",
+                              "equipmentRequirement"
                             ]
                           },
                           "description": "Each exercise the steps name, once, as it is now."
@@ -31946,6 +32865,10 @@
                         "level",
                         "ready",
                         "activityCategories",
+                        "exerciseCount",
+                        "time",
+                        "muscles",
+                        "equipment",
                         "description",
                         "note",
                         "steps",
@@ -35690,6 +36613,175 @@
                           },
                           "description": "The activity categories of its exercises, in the order the steps first use them."
                         },
+                        "exerciseCount": {
+                          "type": "integer",
+                          "description": "How many different exercises it uses."
+                        },
+                        "time": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "low": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ms"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "unit"
+                              ]
+                            },
+                            "high": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ms"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "unit"
+                              ]
+                            },
+                            "estimated": {
+                              "type": "boolean",
+                              "description": "Whether any part is worked out, from repetitions, failure or a pace, rather than a set time."
+                            }
+                          },
+                          "required": [
+                            "low",
+                            "high",
+                            "estimated"
+                          ],
+                          "description": "How long it takes, shortest and longest, unrounded. Null when an exercise, warm-up, cooldown or rest has no time to count."
+                        },
+                        "muscles": {
+                          "type": "object",
+                          "properties": {
+                            "stretches": {
+                              "type": "boolean",
+                              "description": "Whether it holds mobility exercises only: its primary muscles are stretched."
+                            },
+                            "primary": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "sets": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "sets"
+                                ]
+                              },
+                              "description": "Muscle group ids primary for any exercise, with the working sets that work them as primary: most first. It describes the content, and never recommends."
+                            },
+                            "secondary": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "Muscle group ids secondary for some exercise and primary for none."
+                            },
+                            "unspecified": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises with no muscle information: unknown, not none."
+                            }
+                          },
+                          "required": [
+                            "stretches",
+                            "primary",
+                            "secondary",
+                            "unspecified"
+                          ]
+                        },
+                        "equipment": {
+                          "type": "object",
+                          "properties": {
+                            "needs": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "alternatives": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "retired": {
+                                          "type": "boolean",
+                                          "description": "Retired: kept where used, not offered for new use."
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "name",
+                                        "retired"
+                                      ]
+                                    },
+                                    "description": "Any one of them will do."
+                                  },
+                                  "neededFor": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "description": "The exercises that need it."
+                                  }
+                                },
+                                "required": [
+                                  "alternatives",
+                                  "neededFor"
+                                ]
+                              }
+                            },
+                            "unspecified": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises that don't say what they need: unknown, not none."
+                            }
+                          },
+                          "required": [
+                            "needs",
+                            "unspecified"
+                          ]
+                        },
                         "description": {
                           "type": [
                             "string",
@@ -39419,6 +40511,82 @@
                                   "100-meters-or-yards"
                                 ],
                                 "description": "The distance its pace is shown per."
+                              },
+                              "equipmentRequirement": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "unknown"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "none"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "needs"
+                                        ]
+                                      },
+                                      "needs": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              },
+                                              "retired": {
+                                                "type": "boolean",
+                                                "description": "Retired: kept where used, not offered for new use."
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "name",
+                                              "retired"
+                                            ]
+                                          }
+                                        },
+                                        "description": "Every need must be met; a need is met by any one of its equipment alternatives."
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "needs"
+                                    ]
+                                  }
+                                ],
+                                "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
                               }
                             },
                             "required": [
@@ -39427,7 +40595,8 @@
                               "name",
                               "activityCategory",
                               "activityKind",
-                              "paceBasis"
+                              "paceBasis",
+                              "equipmentRequirement"
                             ]
                           },
                           "description": "Each exercise the steps name, once, as it is now."
@@ -39459,6 +40628,10 @@
                         "level",
                         "ready",
                         "activityCategories",
+                        "exerciseCount",
+                        "time",
+                        "muscles",
+                        "equipment",
                         "description",
                         "note",
                         "steps",

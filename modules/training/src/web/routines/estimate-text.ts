@@ -42,7 +42,8 @@ const wholeSeconds = ({ value }: Quantity<"ms">): Quantity<"ms"> => ({
   unit: "ms",
 });
 
-function hoursText(ms: number, context: TargetContext): string {
+/** A length of time in hours and minutes, to the nearest minute: "1 h 15 min". */
+export function hoursText(ms: number, context: Pick<TargetContext, "text">): string {
   const say = sayOf(context);
   const total = Math.round(ms / SECOND_MS / HOUR_MINUTES);
   const hours = String(Math.floor(total / HOUR_MINUTES));

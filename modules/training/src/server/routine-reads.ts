@@ -4,10 +4,12 @@ import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { activityKindOf } from "../routine/activity-kind.ts";
 import { paceBasisOf } from "../routine/pace-basis.ts";
 import { exercisesIn } from "../routine/routine-document.ts";
+import { type FactsOfExercise, factsOf } from "../routine/routine-facts.ts";
 import { groupOf, RoutineGroup } from "../routine/routine-group.ts";
 import { isReady } from "../routine/routine-readiness.ts";
-import { ExerciseOrigin } from "../vocabulary/exercise-terms.ts";
-import type { VocabularyItem } from "./exercise-output.ts";
+import { ExerciseOrigin, RequirementKind } from "../vocabulary/exercise-terms.ts";
+import type { Requirement, VocabularyItem } from "./exercise-output.ts";
+import { muscleGroupsOf, requirementOf, vocabularyItem } from "./exercise-reads.ts";
 import {
   ExerciseState,
   type Routine,
@@ -54,13 +56,11 @@ export async function findVisibleRoutine(ctx: User, id: string): Promise<Routine
   return row;
 }
 
-interface UsedExercise extends RoutineExercise {
-  primaryMuscleGroups: readonly string[];
+interface UsedExercise extends RoutineExercise, FactsOfExercise<VocabularyItem> {
+  equipmentRequirement: Requirement;
 }
 
-interface UsedExercises {
-  byId: ReadonlyMap<string, UsedExercise>;
-}
+type UsedExercises = ReadonlyMap<string, UsedExercise>;
 
 const removed = (id: string): UsedExercise => ({
   id,
@@ -69,47 +69,43 @@ const removed = (id: string): UsedExercise => ({
   activityCategory: null,
   activityKind: null,
   paceBasis: paceBasisOf({ familyKey: null, equipmentKeys: [] }),
-  primaryMuscleGroups: [],
+  equipmentRequirement: { kind: RequirementKind.Unknown },
+  muscleGroups: { primary: [], secondary: [] },
 });
 
 /** The exercises `rows` use, as they are now, whatever became of them since. */
 async function exercisesOf(ctx: EitherScope, rows: readonly RoutineRow[]): Promise<UsedExercises> {
   const ids = [...new Set(rows.flatMap(({ exerciseIds }) => exerciseIds))];
-  if (ids.length === 0) return { byId: new Map() };
+  if (ids.length === 0) return new Map();
   // One after another: the reads share the capability's transaction. The vocabularies are small.
   const used = await ctx.db.select().from(exercise).where(inArray(exercise.id, ids));
   const categories = await ctx.db.select().from(activityCategory);
   const families = await ctx.db.select({ id: family.id, key: family.catalogueKey }).from(family);
-  const items = await ctx.db
-    .select({ id: equipment.id, key: equipment.catalogueKey })
-    .from(equipment);
+  const items = await ctx.db.select().from(equipment);
   const categoryById = new Map(categories.map((row) => [row.id, row]));
   const familyKeys = new Map(families.map(({ id, key }) => [id, key]));
-  const equipmentKeys = new Map(items.map(({ id, key }) => [id, key]));
+  const equipmentKeys = new Map(items.map((row) => [row.id, row.catalogueKey]));
+  const equipmentById = new Map(items.map((row) => [row.id, vocabularyItem(row)]));
 
   const describe = (row: ExerciseRow): UsedExercise => {
     if (row.deletedAt !== null) return removed(row.id);
     const category = categoryById.get(row.activityCategoryId ?? "");
-    const activity: VocabularyItem | null = category
-      ? { id: category.id, name: category.name, retired: category.retiredAt !== null }
-      : null;
     return {
       id: row.id,
       state: row.retiredAt === null ? ExerciseState.Current : ExerciseState.Retired,
       name: row.name,
-      activityCategory: activity,
+      activityCategory: category ? vocabularyItem(category) : null,
       activityKind: category ? activityKindOf(category.catalogueKey) : null,
       paceBasis: paceBasisOf({
         familyKey: familyKeys.get(row.familyId ?? "") ?? null,
         equipmentKeys: (row.equipmentNeeds ?? []).flat().map((id) => equipmentKeys.get(id) ?? null),
       }),
-      primaryMuscleGroups: row.primaryMuscleGroups,
+      equipmentRequirement: requirementOf(row, { equipment: equipmentById }),
+      muscleGroups: muscleGroupsOf(row),
     };
   };
   const found = new Map(used.map((row) => [row.id, describe(row)]));
-  return {
-    byId: new Map(ids.map((id) => [id, found.get(id) ?? removed(id)])),
-  };
+  return new Map(ids.map((id) => [id, found.get(id) ?? removed(id)]));
 }
 
 const originOf = (row: RoutineRow) =>
@@ -119,24 +115,28 @@ const originOf = (row: RoutineRow) =>
 function activitiesOf(row: RoutineRow, exercises: UsedExercises): VocabularyItem[] {
   const activities = new Map(
     exercisesIn(row.steps).flatMap(({ exerciseId: id }) => {
-      const activity = exercises.byId.get(id)?.activityCategory;
+      const activity = exercises.get(id)?.activityCategory;
       return activity ? [[activity.id, activity] as const] : [];
     }),
   );
   return [...activities.values()];
 }
 
+/** What the list and the routine's own page both show. */
+const sharedBy = (row: RoutineRow, exercises: UsedExercises) => ({
+  id: row.id,
+  name: row.name,
+  origin: originOf(row),
+  level: row.level,
+  ready: isReady(row),
+  activityCategories: activitiesOf(row, exercises),
+  ...factsOf(row.steps, (id) => exercises.get(id)),
+});
+
 function summaryOf(row: RoutineRow, exercises: UsedExercises): RoutineSummary {
-  const ready = isReady(row);
-  return {
-    id: row.id,
-    name: row.name,
-    origin: originOf(row),
-    level: row.level,
-    ready,
-    group: groupOf({ steps: row.steps, ready }, (id) => exercises.byId.get(id)),
-    activityCategories: activitiesOf(row, exercises),
-  };
+  const shared = sharedBy(row, exercises);
+  const { ready } = shared;
+  return { ...shared, group: groupOf({ steps: row.steps, ready }, (id) => exercises.get(id)) };
 }
 
 const GROUP_ORDER = Object.values(RoutineGroup);
@@ -161,18 +161,11 @@ export async function summariesOf(
 export async function describeRoutine(ctx: EitherScope, row: RoutineRow): Promise<Routine> {
   const exercises = await exercisesOf(ctx, [row]);
   return {
-    id: row.id,
-    name: row.name,
-    origin: originOf(row),
-    level: row.level,
-    ready: isReady(row),
-    activityCategories: activitiesOf(row, exercises),
+    ...sharedBy(row, exercises),
     description: row.description,
     note: row.note,
     steps: row.steps,
-    exercises: [...exercises.byId.values()].map(
-      ({ primaryMuscleGroups: _muscles, ...used }) => used,
-    ),
+    exercises: [...exercises.values()].map(({ muscleGroups: _muscles, ...used }) => used),
     retiredAt: row.retiredAt?.toISOString() ?? null,
     version: row.version,
     createdAt: row.createdAt.toISOString(),

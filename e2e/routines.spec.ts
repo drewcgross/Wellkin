@@ -34,6 +34,10 @@ test("search routines, open one, go to the next and come back to the search", as
   await list.getByRole("link", { name: "Upper body superset" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Upper body superset" })).toBeVisible();
   await expect(page.getByText("2 of 3")).toBeVisible();
+  await expect(page.getByText(/^About 20\smin$/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Muscles and equipment" })).toBeVisible();
+  await page.getByRole("button", { name: "Sets by muscle" }).click();
+  await expect(page.getByRole("button", { name: "Hide sets by muscle" })).toBeVisible();
   await expectNoAxeViolations(page);
 
   await page.getByRole("button", { name: "Next routine" }).click();

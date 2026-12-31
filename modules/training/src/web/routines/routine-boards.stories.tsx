@@ -91,6 +91,14 @@ export const Mixed = meta.story({
   ...opens("Row, lift and run"),
   parameters: { board: "09-mixed" },
 });
+export const Partial = meta.story({
+  ...opens("Boxing and core"),
+  parameters: { board: "23-partial" },
+});
+export const MissingKit = meta.story({
+  ...opens("Machines and curls"),
+  parameters: { board: "27-missing-kit" },
+});
 export const Hike = meta.story({
   ...opens("Saturday long hike"),
   parameters: { board: "10-hike" },
@@ -136,6 +144,21 @@ export const PhoneMobility = meta.story({
   ...opens("Hip and shoulder mobility"),
   globals: PHONE,
   parameters: { board: "12-phone-mobility" },
+});
+export const PhoneMixed = meta.story({
+  ...opens("Row, lift and run"),
+  globals: PHONE,
+  parameters: { board: "13-phone-mixed" },
+});
+export const PhonePartial = meta.story({
+  ...opens("Boxing and core"),
+  globals: PHONE,
+  parameters: { board: "26-phone-partial" },
+});
+export const PhoneMissingKit = meta.story({
+  ...opens("Machines and curls"),
+  globals: PHONE,
+  parameters: { board: "30-phone-missing-kit" },
 });
 export const PhoneHike = meta.story({
   ...opens("Saturday long hike"),

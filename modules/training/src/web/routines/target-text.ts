@@ -92,7 +92,7 @@ function cellValue(targets: Targets, field: TargetField, context: TargetContext)
 type Descriptor = DescriptorOf<TrainingMessages>;
 type Say = (descriptor: Descriptor) => string;
 export const sayOf =
-  ({ text }: TargetContext): Say =>
+  ({ text }: Pick<TargetContext, "text">): Say =>
   (descriptor) =>
     text(descriptor);
 
@@ -176,7 +176,7 @@ const timeOf = <Q extends Quantity>({ low, high }: Amount<Q>) =>
   high === null ? low : { low, high };
 
 /** From `low` to `high`, as they read, or the one when both read the same. */
-export const rangeOf = (low: string, high: string, context: TargetContext) =>
+export const rangeOf = (low: string, high: string, context: Pick<TargetContext, "text">) =>
   low === high ? low : rangeText(low, high, sayOf(context));
 
 const rangeText = (low: string, high: string, say: Say) =>

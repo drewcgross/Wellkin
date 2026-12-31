@@ -1,0 +1,207 @@
+import { Button, TextLink } from "@wellkin/core/web";
+import { type Ref, useState } from "react";
+import { isMissing } from "../../routine/routine-equipment.ts";
+import type { Available } from "../equipment-query.ts";
+import { MuscleFigure, Swatch } from "../muscle-figure.tsx";
+import { EQUIPMENT_PATH } from "../paths.ts";
+import { useTrainingText } from "../training-text.ts";
+import { exercisesText, listOf } from "./activities-text.ts";
+import type { Routine } from "./routines-query.ts";
+import { muscleName, needNote, needText } from "./summary-text.ts";
+
+/**
+ * The muscles a routine works and the equipment it needs, beside its steps or after them. Both
+ * are worked out from its exercises, and what an exercise doesn't say is said to be missing.
+ */
+export function RoutineSupport({
+  routine,
+  available,
+  ref,
+}: {
+  routine: Routine;
+  available: Available | undefined;
+  ref: Ref<HTMLElement>;
+}) {
+  const say = useTrainingText();
+  const nameOf = (id: string) =>
+    routine.exercises.find((exercise) => exercise.id === id)?.name ??
+    say({ key: "modules.training.routines.exercise.removed" });
+  return (
+    <section
+      // Takes focus from the header's way to it.
+      ref={ref}
+      tabIndex={-1}
+      aria-labelledby="routine-support"
+      className="card flex scroll-mt-4 flex-col gap-3 p-4 outline-none sm:p-5 xl:w-86 xl:shrink-0"
+    >
+      <h3 id="routine-support" className="text-lg">
+        {say({ key: "modules.training.routines.support" })}
+      </h3>
+      <div className="flex flex-col gap-3 sm:max-xl:grid sm:max-xl:grid-cols-2 sm:max-xl:gap-8">
+        <Muscles routine={routine} nameOf={nameOf} />
+        <Equipment equipment={routine.equipment} available={available} nameOf={nameOf} />
+      </div>
+    </section>
+  );
+}
+
+type NameOf = (exerciseId: string) => string;
+
+function Muscles({
+  routine: { muscles, exerciseCount },
+  nameOf,
+}: {
+  routine: Routine;
+  nameOf: NameOf;
+}) {
+  const say = useTrainingText();
+  const { stretches, secondary, unspecified } = muscles;
+  const primary = muscles.primary.map(({ id }) => id);
+  if (primary.length + secondary.length === 0) {
+    return (
+      <p className="text-text-muted">
+        {say({ key: "modules.training.variations.musclesUnspecified" })}
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex justify-center gap-5" aria-hidden>
+        <MuscleFigure side="front" worked={{ primary, secondary }} size="routine" />
+        <MuscleFigure side="back" worked={{ primary, secondary }} size="routine" />
+      </div>
+      <Worked
+        kind="primary"
+        label={say({
+          key: stretches
+            ? "modules.training.routines.support.stretches"
+            : "modules.training.muscles.primary",
+        })}
+        ids={primary}
+      />
+      <Worked
+        kind="secondary"
+        label={say({ key: "modules.training.muscles.secondary" })}
+        ids={secondary}
+      />
+      {unspecified.length > 0 && (
+        <p className="text-text-muted text-sm">
+          {say({
+            key: "modules.training.routines.support.musclesUnspecified",
+            values: {
+              unspecified: unspecified.length,
+              total: String(exerciseCount),
+              exercises: exercisesText(unspecified.map(nameOf)),
+            },
+          })}
+        </p>
+      )}
+      {/* A stretch isn't counted in sets worked. */}
+      {!stretches && primary.length > 0 && <SetsByMuscle primary={muscles.primary} />}
+    </div>
+  );
+}
+
+/** One line of the figure's legend, its muscles listed: what the figure says to a screen reader. */
+function Worked({
+  kind,
+  label,
+  ids,
+}: {
+  kind: "primary" | "secondary";
+  label: string;
+  ids: readonly string[];
+}) {
+  if (ids.length === 0) return null;
+  return (
+    <div className="flex gap-2">
+      <span className="pt-1.25">
+        <Swatch kind={kind} />
+      </span>
+      <div className="min-w-0">
+        <p className="font-semibold">{label}</p>
+        <p className="text-sm">{listOf(ids.map(muscleName))}</p>
+      </div>
+    </div>
+  );
+}
+
+function SetsByMuscle({ primary }: { primary: Routine["muscles"]["primary"] }) {
+  const say = useTrainingText();
+  const [open, setOpen] = useState(false);
+  const counted = primary.filter(({ sets }) => sets > 0);
+  if (counted.length === 0) return null;
+  return (
+    <div className="flex flex-col items-start">
+      <Button variant="link" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {say({
+          key: open
+            ? "modules.training.routines.support.hideSets"
+            : "modules.training.routines.support.sets",
+        })}
+      </Button>
+      {open && (
+        <ul className="w-full pb-2 text-sm">
+          {counted.map(({ id, sets }) => (
+            <li key={id} className="flex justify-between gap-2 py-0.5">
+              <span className="font-semibold">{muscleName(id)}</span>
+              <span className="text-text-muted tabular-nums">
+                {say({ key: "modules.training.routines.sets.total", values: { count: sets } })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** What the routine needs, each once, and how the user's equipment meets it where that is known. */
+function Equipment({
+  equipment: { needs, unspecified },
+  available,
+  nameOf,
+}: {
+  equipment: Routine["equipment"];
+  available: Available | undefined;
+  nameOf: NameOf;
+}) {
+  const say = useTrainingText();
+  const notSetUp = available?.kind === "notSetUp" && needs.length > 0;
+  const missing = available !== undefined && needs.some((need) => isMissing(need, available));
+  return (
+    <dl className="border-border border-t pt-3 sm:max-xl:border-t-0 sm:max-xl:pt-0">
+      <dt className="text-text-muted text-sm">
+        {say({ key: "modules.training.detail.equipment" })}
+      </dt>
+      {needs.map((need) => {
+        const note = needNote(need, available, nameOf, say);
+        return (
+          <dd key={need.alternatives.map(({ id }) => id).join()} className="pt-1">
+            <span className="font-semibold">{needText(need, say)}</span>
+            {note !== null && <span className="text-text-muted block text-sm">{note}</span>}
+          </dd>
+        );
+      })}
+      {needs.length === 0 && unspecified.length === 0 && (
+        <dd className="pt-1 font-semibold">{say({ key: "modules.training.equipment.none" })}</dd>
+      )}
+      {unspecified.length > 0 && (
+        <dd className="pt-1 text-sm">
+          {say({ key: "modules.training.routines.equipment.someUnspecified" })}
+        </dd>
+      )}
+      {(missing || notSetUp) && (
+        <dd>
+          <TextLink to={EQUIPMENT_PATH}>
+            {say({
+              key: missing
+                ? "modules.training.routines.equipment.update"
+                : "modules.training.catalogue.listEquipment",
+            })}
+          </TextLink>
+        </dd>
+      )}
+    </dl>
+  );
+}

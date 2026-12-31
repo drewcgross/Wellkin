@@ -1,10 +1,11 @@
 import { delay, http } from "msw";
-import { expect, userEvent } from "storybook/test";
+import { expect } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { hoverForShot } from "../../../../../.storybook/shoot-hover.ts";
 import { failure } from "../exercises-page.fixtures.tsx";
 import {
   DESKTOP,
+  focusByKeyboard,
   FRAME,
   fromList,
   GET,
@@ -29,13 +30,6 @@ const meta = preview.meta({
 });
 
 type Canvas = Parameters<typeof opened>[0];
-
-/** Moves the keyboard's focus to `element`, so that its focus ring shows. */
-async function focusByKeyboard(element: HTMLElement) {
-  await userEvent.tab();
-  element.focus();
-  await expect(element).toHaveFocus();
-}
 
 export const RoutineLoading = meta.story({
   beforeEach: ({ msw }) => {

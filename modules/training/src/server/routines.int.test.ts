@@ -2,8 +2,8 @@ import { createTestContext } from "@wellkin/core/testing";
 import { beforeAll, describe, expect, test } from "vitest";
 import { z } from "zod";
 import { trainingServer } from "../../server.ts";
-import { reps, stepBuilder, type StepInput } from "../seed/routine-steps.ts";
-import { writeSeedExercises } from "../seed/write-exercises.ts";
+import { minutes, reps, seconds, stepBuilder, type StepInput } from "../seed/routine-steps.ts";
+import { deleteSeedExercise, writeSeedExercises } from "../seed/write-exercises.ts";
 import { deleteSeedRoutine, writeSeedRoutines } from "../seed/write-routines.ts";
 import { baselineId } from "./import-baseline.ts";
 import { routineOutput, routineSummaryOutput } from "./routine-output.ts";
@@ -164,5 +164,91 @@ describe("opening a routine", () => {
       ["Erg", "500-meters"],
       ["Jog", "kilometer-or-mile"],
     ]);
+  });
+});
+
+const named = (id: string, name: string) => ({ id, name, retired: false });
+
+describe("what a routine says about itself", () => {
+  const bar = baselineId("equipment", "barbell");
+  const bench = baselineId("equipment", "bench");
+  const adjustable = baselineId("equipment", "adjustable-bench");
+  const benchPress = {
+    ...exercise("Bench press", "strength", ["chest", "triceps"]),
+    muscleGroups: { primary: ["chest", "triceps"], secondary: ["shoulders"] },
+    equipment: { kind: "needs", needs: [[bar], [bench, adjustable]] } as const,
+  };
+  const twist = {
+    ...exercise("Twist", "strength", []),
+    // Only a user's own may leave its equipment unsaid.
+    ownerId: me.id,
+    muscleGroups: { primary: [], secondary: [] },
+    equipment: { kind: "unknown" } as const,
+  };
+  const equipmentNeeds = [
+    { alternatives: [named(bar, "Barbell")], neededFor: [benchPress.id] },
+    {
+      alternatives: [named(bench, "Bench"), named(adjustable, "Adjustable bench")],
+      neededFor: [benchPress.id],
+    },
+  ];
+  const facts = {
+    exerciseCount: 2,
+    // 5 min, then 3 sets of 40 s with 2 breaks of 60 s, then 2 rounds of 25 s.
+    time: {
+      low: { value: 590_000, unit: "ms" },
+      high: { value: 590_000, unit: "ms" },
+      estimated: true,
+    },
+    muscles: {
+      stretches: false,
+      primary: [
+        { id: "chest", sets: 3 },
+        { id: "triceps", sets: 3 },
+      ],
+      secondary: ["shoulders"],
+      unspecified: [twist.id],
+    },
+    equipment: { needs: equipmentNeeds, unspecified: [twist.id] },
+  };
+
+  beforeAll(() => ctx.seed((tx) => writeSeedExercises(tx, [benchPress, twist], now)));
+
+  const steps = () => [
+    build.warmUp(minutes(5)),
+    build.exercise(benchPress.id, 3, { repetitions: reps(8) }, { recovery: seconds(60) }),
+    build.series(2, [build.member(twist.id, { repetitions: reps(5) })]),
+  ];
+
+  test("its time, muscles and equipment come with the list and with the routine alike", async () => {
+    const [id = ""] = await seed([mine("Facts", steps())]);
+    expect((await list()).find(({ name }) => name === "Facts")).toMatchObject(facts);
+    expect(await invoke("modules.training.getRoutine", { id })).toMatchObject({
+      ok: true,
+      value: {
+        ...facts,
+        exercises: [
+          {
+            name: "Bench press",
+            equipmentRequirement: {
+              kind: "needs",
+              needs: equipmentNeeds.map(({ alternatives }) => alternatives),
+            },
+          },
+          { name: "Twist", equipmentRequirement: { kind: "unknown" } },
+        ],
+      },
+    });
+  });
+
+  test("an exercise removed since says nothing: unknown, never none", async () => {
+    const gone = exercise("Gone", "strength", ["chest"]);
+    await ctx.seed((tx) => writeSeedExercises(tx, [gone], now));
+    await seed([mine("With a removed exercise", [step(gone)])]);
+    await ctx.seed((tx) => deleteSeedExercise(tx, gone.id, now));
+    expect((await list()).find(({ name }) => name === "With a removed exercise")).toMatchObject({
+      muscles: { primary: [], secondary: [], unspecified: [gone.id] },
+      equipment: { needs: [], unspecified: [gone.id] },
+    });
   });
 });

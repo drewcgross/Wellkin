@@ -6,6 +6,7 @@ import {
   ResultsCount,
   SearchField,
 } from "@wellkin/core/web";
+import { useAvailableEquipment } from "../equipment-query.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import type { ListPlace } from "./list-place.ts";
 import { byGroup, findRoutines } from "./routine-listing.ts";
@@ -35,6 +36,7 @@ export function RoutineList({
   place: ListPlace;
 }) {
   const say = useTrainingText();
+  const available = useAvailableEquipment();
   if (routines.length === 0) return <NoRoutines />;
   const { search, show, changeSearch, changeShow, clear, linkTo } = view;
   const groups = byGroup(findRoutines(routines, { search, show }));
@@ -43,53 +45,57 @@ export function RoutineList({
   const countOf = (count: number) =>
     say({ key: "modules.training.routines.count", values: { count } });
   return (
-    <section
-      ref={place.list}
-      aria-label={say({ key: "modules.training.routines" })}
-      className="card flex max-w-224 flex-col gap-3 p-3 sm:p-5"
-    >
-      <div role="search" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-        <div className="sm:flex-1 xl:w-75 xl:flex-none">
-          <SearchField
-            label={{ key: "modules.training.routines.search" } satisfies TrainingText}
-            value={search}
-            onChange={changeSearch}
+    <div className="@container max-w-224">
+      <section
+        ref={place.list}
+        aria-label={say({ key: "modules.training.routines" })}
+        className="card flex flex-col gap-3 p-3 sm:p-5"
+      >
+        <div role="search" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+          <div className="sm:flex-1 xl:w-75 xl:flex-none">
+            <SearchField
+              label={{ key: "modules.training.routines.search" } satisfies TrainingText}
+              value={search}
+              onChange={changeSearch}
+            />
+          </div>
+          <PillToggle
+            label={{ key: "modules.training.routines.show" } satisfies TrainingText}
+            options={SHOW}
+            value={show}
+            onChange={changeShow}
           />
         </div>
-        <PillToggle
-          label={{ key: "modules.training.routines.show" } satisfies TrainingText}
-          options={SHOW}
-          value={show}
-          onChange={changeShow}
-        />
-      </div>
-      <ResultsCount>{countOf(results.length)}</ResultsCount>
-      {results.length > 0 ? (
-        <GroupedList
-          disclosure={disclosure}
-          groups={groups.map(({ group, items }) => ({
-            key: group,
-            heading: say({ key: `modules.training.routines.group.${group}` }),
-            count: items.length,
-            countLabel: countOf(items.length),
-            children: items.map((routine) => (
-              <RoutineRow
-                key={routine.id}
-                routine={routine}
-                link={linkTo(routine.id, results)}
-                markYours={show === "all"}
-              />
-            )),
-          }))}
-        />
-      ) : show === "yours" && search.trim() === "" ? (
-        <p className="text-text-muted px-1">
-          {say({ key: "modules.training.routines.noneYours" })}
-        </p>
-      ) : (
-        <NoMatch message={say({ key: "modules.training.routines.noMatch" })} onClear={clear} />
-      )}
-    </section>
+        <ResultsCount>{countOf(results.length)}</ResultsCount>
+        {results.length > 0 ? (
+          <GroupedList
+            disclosure={disclosure}
+            ruled
+            groups={groups.map(({ group, items }) => ({
+              key: group,
+              heading: say({ key: `modules.training.routines.group.${group}` }),
+              count: items.length,
+              countLabel: countOf(items.length),
+              children: items.map((routine) => (
+                <RoutineRow
+                  key={routine.id}
+                  routine={routine}
+                  link={linkTo(routine.id, results)}
+                  markYours={show === "all"}
+                  available={available}
+                />
+              )),
+            }))}
+          />
+        ) : show === "yours" && search.trim() === "" ? (
+          <p className="text-text-muted px-1">
+            {say({ key: "modules.training.routines.noneYours" })}
+          </p>
+        ) : (
+          <NoMatch message={say({ key: "modules.training.routines.noMatch" })} onClear={clear} />
+        )}
+      </section>
+    </div>
   );
 }
 

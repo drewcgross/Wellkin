@@ -10,7 +10,15 @@ import { seriesShapeOf } from "../../routine/series-shape.ts";
 import type { Targets } from "../../routine/targets.ts";
 import { useTrainingText } from "../training-text.ts";
 import { useBreakText } from "./break-text.ts";
-import { EachSide, EstimateLine, ExerciseName, NotStated, SPACE, StepNote } from "./step-parts.tsx";
+import {
+  EachSide,
+  EstimateLine,
+  ExerciseName,
+  NotListed,
+  NotStated,
+  SPACE,
+  StepNote,
+} from "./step-parts.tsx";
 import type { StepView } from "./step-view.ts";
 import { SUPPORTING_ICON, SupportingValue } from "./supporting-step.tsx";
 import { targetsText } from "./target-text.ts";
@@ -155,11 +163,14 @@ function Member({ step, label, view }: { step: SeriesExercise; label: string; vi
       <div className="flex flex-col gap-x-3 gap-y-1 sm:flex-row sm:items-baseline sm:justify-between">
         <div className="flex min-w-0 gap-2">
           <span className="text-accent-border w-6 shrink-0 font-semibold">{label}</span>
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <h5 className="min-w-0 text-base leading-[1.35] font-bold break-words text-inherit">
-              <ExerciseName exercise={view.exerciseOf(step.exerciseId)} />
-            </h5>
-            <EachSide meaning={step.meaning} tone="brand" />
+          <div className="flex min-w-0 flex-col">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h5 className="min-w-0 text-base leading-[1.35] font-bold break-words text-inherit">
+                <ExerciseName exercise={view.exerciseOf(step.exerciseId)} />
+              </h5>
+              <EachSide meaning={step.meaning} tone="brand" />
+            </div>
+            <NotListed needs={view.notListedOf(step.exerciseId)} />
           </div>
         </div>
         <div className="pl-8 tabular-nums sm:max-w-1/2 sm:shrink-0 sm:pl-0 sm:text-right">

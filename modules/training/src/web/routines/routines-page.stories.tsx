@@ -36,6 +36,7 @@ const names = (list: Canvas) =>
 
 // Every routine under its heading, in the headings' order, the user's unfinished ones last.
 export const List = meta.story({
+  parameters: { board: "43-main" },
   play: async ({ canvas }) => {
     const list = await listOf(canvas);
     await expect(canvas.getByRole("link", { name: "Routines" })).toHaveAttribute(
@@ -62,6 +63,7 @@ export const List = meta.story({
 
 export const PhoneList = meta.story({
   globals: PHONE,
+  parameters: { board: "44-phone" },
   play: async ({ canvas }) => {
     await expect((await listOf(canvas)).getByRole("status")).toBeVisible();
   },

@@ -43,7 +43,12 @@ interface Vocabularies {
   equipment: ReadonlyMap<string, VocabularyItem>;
 }
 
-const item = (row: { id: string; name: string; retiredAt: Date | null }): VocabularyItem => ({
+/** A vocabulary row as an exercise names it. */
+export const vocabularyItem = (row: {
+  id: string;
+  name: string;
+  retiredAt: Date | null;
+}): VocabularyItem => ({
   id: row.id,
   name: row.name,
   retired: row.retiredAt !== null,
@@ -71,10 +76,10 @@ export async function vocabulariesOf(
   ]);
   return {
     activities: new Map(
-      activities.map((row) => [row.id, { ...item(row), position: row.position }]),
+      activities.map((row) => [row.id, { ...vocabularyItem(row), position: row.position }]),
     ),
-    families: new Map(families.map((row) => [row.id, item(row)])),
-    equipment: new Map(equipmentItems.map((row) => [row.id, item(row)])),
+    families: new Map(families.map((row) => [row.id, vocabularyItem(row)])),
+    equipment: new Map(equipmentItems.map((row) => [row.id, vocabularyItem(row)])),
   };
 }
 
@@ -85,7 +90,17 @@ function lookUp<T>(map: ReadonlyMap<string, T>, id: string): T {
   return found;
 }
 
-function requirementOf(row: ExerciseRow, vocabularies: Vocabularies): Requirement {
+/** The muscle groups `row` works; both empty when it doesn't say. */
+export const muscleGroupsOf = (row: ExerciseRow) => ({
+  primary: row.primaryMuscleGroups,
+  secondary: row.secondaryMuscleGroups,
+});
+
+/** What `row` needs, its equipment named from `vocabularies`. */
+export function requirementOf(
+  row: ExerciseRow,
+  vocabularies: Pick<Vocabularies, "equipment">,
+): Requirement {
   if (row.equipmentRequirement !== RequirementKind.Needs) return { kind: row.equipmentRequirement };
   return {
     kind: RequirementKind.Needs,
@@ -111,7 +126,7 @@ export function summaryOf(row: ExerciseRow, vocabularies: Vocabularies): Exercis
     activityCategory: activityOf(row, vocabularies),
     equipmentRequirement: requirementOf(row, vocabularies),
     family: row.familyId === null ? null : lookUp(vocabularies.families, row.familyId),
-    muscleGroups: { primary: row.primaryMuscleGroups, secondary: row.secondaryMuscleGroups },
+    muscleGroups: muscleGroupsOf(row),
     retiredAt: row.retiredAt?.toISOString() ?? null,
   };
 }
