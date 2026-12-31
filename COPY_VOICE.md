@@ -65,7 +65,7 @@ Tabs read: Overview / Measurements / History / Groups.
 
 - **Routine**: "Wellkin routine" or "Your routine" under its name; "Yours" marks the user's own in the list. "Not ready to use" is the state, never "draft" or "incomplete".
 - **Routine equipment**: "Fits your equipment", "Additional equipment needed", "Equipment not fully specified", "No equipment", and "Equipment needed" while the user has listed none. What is missing reads "Not in your equipment" on the routine and "You haven't listed: rowing machine" on a step: a fact about the user's list, never that they can't do it.
-- **Time estimate**: "About 35 min", or "No time estimate"; a routine timed throughout drops "About".
+- **Time estimate**: "About 35 min", or "No time estimate"; a routine timed throughout reads as Lengths of time has it, without "About".
 - **Sets by muscle**: the control and its list. Muscles nobody recorded are "not specified", never "none"; a mobility routine "Stretches" its muscles.
 
 Tabs read: Exercises / Routines / Your equipment.

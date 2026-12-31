@@ -13,6 +13,9 @@ export const phraseOf = (names: readonly string[]): string => LIST.format(names.
 export const listOf = (names: readonly string[]): string =>
   LIST.format(names.map((name, index) => (index === 0 ? name : lowerFirst(name))));
 
+/** Exercise names as one phrase, each as written: it may hold a proper name, or be the user's. */
+export const exercisesText = (names: readonly string[]): string => LIST.format(names);
+
 /** Activity categories as one phrase: "Cardio and strength". */
 export const activitiesText = (activities: readonly { name: string }[]): string =>
   listOf(activities.map(({ name }) => name));

@@ -42,9 +42,9 @@ describe("what a routine needs", () => {
     ]);
   });
 
-  test("a need that a stricter one always meets isn't listed beside it", () => {
+  test("a need that a stricter one always meets isn't listed, nor its exercise named", () => {
     expect(needed(needs("dumbbells/kettlebells"), needs("dumbbells"))).toEqual([
-      ["dumbbells", ["exercise 1", "exercise 2"]],
+      ["dumbbells", ["exercise 2"]],
     ]);
   });
 

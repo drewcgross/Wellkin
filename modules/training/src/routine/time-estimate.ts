@@ -144,9 +144,9 @@ export function timeOf(steps: readonly RoutineStep[]): RoutineTime | null {
 const rounded = (ms: number) =>
   Math.max(ESTIMATE_STEP, Math.round(ms / MINUTE_MS / ESTIMATE_STEP) * ESTIMATE_STEP);
 
-/** A routine's time as every screen shows it, in whole minutes. */
+/** A routine's time as every screen shows it, in minutes. */
 export interface ShownTime {
-  /** "About": the minutes are an estimate's, rounded to the nearest 5. */
+  /** "About": the minutes are an estimate's, rounded to the nearest 5. Set times are exact. */
   about: boolean;
   low: number;
   /** The same as `low` unless a range is shown. */
@@ -154,16 +154,12 @@ export interface ShownTime {
 }
 
 /**
- * `time` as it is shown: set times to the minute; an estimate as its midpoint to the nearest 5
+ * `time` as it is shown: set times exactly; an estimate as its midpoint to the nearest 5
  * minutes, or as a range when its rounded ends are far enough apart.
  */
 export function shownTime({ low, high, estimated }: RoutineTime): ShownTime {
   if (!estimated) {
-    return {
-      about: false,
-      low: Math.round(low.value / MINUTE_MS),
-      high: Math.round(high.value / MINUTE_MS),
-    };
+    return { about: false, low: low.value / MINUTE_MS, high: high.value / MINUTE_MS };
   }
   const [from, to] = [rounded(low.value), rounded(high.value)];
   if (to - from >= WIDE) return { about: true, low: from, high: to };

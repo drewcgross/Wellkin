@@ -195,8 +195,9 @@ describe("the time as it is shown", () => {
     },
   );
 
-  test("set times are shown to the minute, not rounded to 5", () => {
+  test("set times are shown exactly, not rounded to 5", () => {
     expect(shown(34, 34, false)).toEqual({ about: false, low: 34, high: 34 });
     expect(shown(35, 45, false)).toEqual({ about: false, low: 35, high: 45 });
+    expect(shown(0.25, 1.5, false)).toEqual({ about: false, low: 0.25, high: 1.5 });
   });
 });

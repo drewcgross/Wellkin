@@ -1,4 +1,4 @@
-import { createTextRenderer } from "@wellkin/core";
+import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { describe, expect, test } from "vitest";
 import { trainingMessages } from "../../../messages.ts";
 import type { AvailableEquipment } from "../../equipment-fit.ts";
@@ -10,7 +10,7 @@ import { equipmentDetail, musclesLine, shownStatus, STATUS_TEXT } from "./summar
 import { timeText } from "./time-text.ts";
 import { WELLKIN_ROUTINES } from "./wellkin-routines.fixtures.ts";
 
-const render = createTextRenderer({ bundled: trainingMessages });
+const render = createTextRenderer({ bundled: { ...coreCatalogue, ...trainingMessages } });
 const say = (descriptor: TrainingText) => render(descriptor);
 const listed: AvailableEquipment = { kind: "items", items: LISTED.map(({ id }) => ({ id })) };
 /** Without the marks that hold a value on one line. */
@@ -97,13 +97,13 @@ test("muscles that are all secondary are said to be", () => {
   expect(musclesLine(muscles, 4, say)).toBe("Secondary: calves");
 });
 
-const aboutMinutes = (low: number, high: number) =>
+const minutesText = (low: number, high: number, estimated: boolean) =>
   plain(
     timeText(
       {
         low: { value: low * 60_000, unit: "ms" },
         high: { value: high * 60_000, unit: "ms" },
-        estimated: true,
+        estimated,
       },
       { text: render },
     ),
@@ -116,7 +116,20 @@ describe("a time past an hour", () => {
     [55, 65, "About 55 min–1 h 5 min"],
     [70, 80, "About 1 h 10 min–1 h 20 min"],
   ])("from %d to %d minutes", (low, high, text) => {
-    expect(aboutMinutes(low, high)).toBe(text);
+    expect(minutesText(low, high, true)).toBe(text);
+  });
+});
+
+describe("a time its steps set", () => {
+  test.each([
+    [0.25, 0.25, "0:15"],
+    [0.25, 0.75, "0:15–0:45"],
+    [1, 1, "1 min"],
+    [1.5, 2, "1:30–2:00"],
+    [34.5, 34.5, "34:30"],
+    [75, 75, "75 min"],
+  ])("from %d to %d minutes", (low, high, text) => {
+    expect(minutesText(low, high, false)).toBe(text);
   });
 });
 

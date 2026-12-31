@@ -120,16 +120,25 @@ export const EquipmentFailed = meta.story({
   play: ({ canvas }) => claimsNothing(canvas),
 });
 
-export const PageUnknownEquipment = meta.story({
+// The page lists what the routine needs, but says nothing of what the user has.
+const saysOnlyNeeds = async (canvas: Canvas) => {
+  const card = await support(canvas);
+  await expect(card.getByText("Leg press machine")).toBeVisible();
+  await expect(canvas.queryByText(/in your equipment|fits|needed|haven't listed/i)).toBeNull();
+};
+export const PageEquipmentLoading = meta.story({
+  args: { entries: [pageOf("Machines and curls")] },
+  beforeEach: ({ msw }) => {
+    msw.use(http.post(GET_EQUIPMENT, () => delay("infinite")));
+  },
+  play: ({ canvas }) => saysOnlyNeeds(canvas),
+});
+export const PageEquipmentFailed = meta.story({
   args: { entries: [pageOf("Machines and curls")] },
   beforeEach: ({ msw }) => {
     msw.use(http.post(GET_EQUIPMENT, () => failure("internal", 500)));
   },
-  play: async ({ canvas }) => {
-    const card = await support(canvas);
-    await expect(card.getByText("Leg press machine")).toBeVisible();
-    await expect(canvas.queryByText(/in your equipment|fits|needed|haven't listed/i)).toBeNull();
-  },
+  play: ({ canvas }) => saysOnlyNeeds(canvas),
 });
 
 const statusButton = async (canvas: Canvas) =>
@@ -187,7 +196,7 @@ export const PageMissingEquipment = meta.story({
     await expect(canvas.getAllByText(/^You haven't listed/)).toHaveLength(2);
     const card = await support(canvas);
     await expect(card.getByText("Leg press machine").closest("dd")).toHaveTextContent(
-      "Not in your equipment. Needed for leg press.",
+      "Not in your equipment. Needed for Leg press.",
     );
     await expect(card.getByRole("link", { name: "Update your equipment" })).toHaveAttribute(
       "href",
@@ -210,6 +219,11 @@ export const PageNoEquipmentHeld = meta.story({
       ),
     ).toBeVisible();
     await expect(canvas.getByText("You haven't listed: barbell")).toBeVisible();
+    // The squat takes a rack too, so it isn't said to need the stand.
+    const card = await support(canvas);
+    await expect(card.getByText("Adjustable squat stand").closest("dd")).toHaveTextContent(
+      /Needed for Barbell bench press\.$/,
+    );
   },
 });
 

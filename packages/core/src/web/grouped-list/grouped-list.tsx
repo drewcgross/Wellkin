@@ -61,6 +61,11 @@ export interface GroupedListProps {
   groups: readonly ListGroup[];
   /** Makes each group's heading a disclosure that opens and closes it (`useGroupDisclosure`). */
   disclosure?: GroupDisclosure | undefined;
+  /**
+   * The items are ruled rows from the `sm` breakpoint up, so there they touch: a row's hover fill
+   * reaches the next rule.
+   */
+  ruled?: boolean | undefined;
 }
 
 /**
@@ -68,12 +73,18 @@ export interface GroupedListProps {
  * items beside it, not in it; more space between groups than within one; no surface or rule
  * between them. With a disclosure, each heading opens and closes its group behind a chevron.
  */
-export function GroupedList({ groups, disclosure }: GroupedListProps) {
+export function GroupedList({ groups, disclosure, ruled = false }: GroupedListProps) {
   const id = useId();
   return (
     <div className="flex flex-col gap-6">
       {groups.map((group) => (
-        <Group key={group.key} id={`${id}-${group.key}`} group={group} disclosure={disclosure} />
+        <Group
+          key={group.key}
+          id={`${id}-${group.key}`}
+          group={group}
+          disclosure={disclosure}
+          ruled={ruled}
+        />
       ))}
     </div>
   );
@@ -83,10 +94,12 @@ function Group({
   id,
   group: { key, heading, count, countLabel, children },
   disclosure,
+  ruled,
 }: {
   id: string;
   group: ListGroup;
   disclosure: GroupDisclosure | undefined;
+  ruled: boolean;
 }) {
   const text = useText();
   const open = disclosure?.isOpen(key) ?? true;
@@ -123,7 +136,11 @@ function Group({
           </span>
         </span>
       </div>
-      <ul id={`${id}-items`} hidden={!open} className="flex flex-col gap-1">
+      <ul
+        id={`${id}-items`}
+        hidden={!open}
+        className={`flex flex-col gap-1 ${ruled ? "sm:gap-0" : ""}`}
+      >
         {children}
       </ul>
     </section>

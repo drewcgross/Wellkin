@@ -70,6 +70,7 @@ export function RoutineList({
         {results.length > 0 ? (
           <GroupedList
             disclosure={disclosure}
+            ruled
             groups={groups.map(({ group, items }) => ({
               key: group,
               heading: say({ key: `modules.training.routines.group.${group}` }),

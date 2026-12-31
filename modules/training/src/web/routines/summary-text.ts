@@ -8,7 +8,7 @@ import {
 import type { RoutineMuscles } from "../../routine/routine-muscles.ts";
 import { MUSCLE_GROUPS } from "../../vocabulary/muscle-groups.ts";
 import type { TrainingText } from "../training-text.ts";
-import { listOf, lowerFirst, phraseOf } from "./activities-text.ts";
+import { exercisesText, listOf, lowerFirst, phraseOf } from "./activities-text.ts";
 import type { RoutineSummary } from "./routines-query.ts";
 
 // What a routine says about its muscles and equipment, in words.
@@ -130,7 +130,7 @@ export function needNote(
   if (isMissing(need, available)) {
     return say({
       key: "modules.training.routines.equipment.missingFor",
-      values: { exercises: phraseOf(need.neededFor.map(nameOf)) },
+      values: { exercises: exercisesText(need.neededFor.map(nameOf)) },
     });
   }
   const held = heldOf(need, available);

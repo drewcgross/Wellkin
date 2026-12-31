@@ -93,9 +93,11 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 
 ## Summaries (#340)
 
-* **One hour and over** reads in hours ("About 1 h 10 min"), except a range that starts under an hour and ends at one, which stays in minutes ("About 50–60 min", as drawn).
+* **Set times** read as `COPY_VOICE.md`, Lengths of time, has them: "0:45", "34:30", "75 min". Only an estimate is rounded.
+* **An estimate of an hour or over** reads in hours ("About 1 h 10 min"), except a range that starts under an hour and ends at one, which stays in minutes ("About 50–60 min", as drawn).
 * **Equipment status waits for the user's equipment.** Until it loads, or if it can't, no fit is claimed: a status that depends on it is left blank.
 * **Only secondary muscles known:** the row reads "Secondary: …" and has no figure, as the row's figure shows primary muscles only.
 * **Sets by muscle** leaves out a muscle with no working sets.
 * **Alternatives** read "Bench or adjustable bench", and "A, B or C" for three or more, as drawn.
-* **Names inside a sentence** start in lower case, as drawn ("Needed for indoor rowing"), unless they start with an acronym.
+* **Exercise names** keep their capitals inside a sentence ("Needed for Indoor rowing"), where the boards draw lower case: a name may hold a proper name, or be the user's own. Muscles, equipment and activities start in lower case there, as drawn, unless they start with an acronym.
+* **"Needed for"** names only the exercises that can't be done without the item. When only the stricter of two needs is listed, an exercise that also takes something else isn't named under it.

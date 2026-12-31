@@ -10,7 +10,10 @@ interface Item {
 /** One thing a routine needs, met by any of its alternatives. */
 export interface RoutineNeed<Equipment extends Item = Item> {
   alternatives: Equipment[];
-  /** The ids of the exercises that need it, in the order first used. */
+  /**
+   * The ids of the exercises that can't be done without it, in the order first used: not one that
+   * takes another item too, though a need it shares may be why that need isn't listed.
+   */
   neededFor: string[];
 }
 
@@ -51,7 +54,11 @@ export function equipmentOf<Equipment extends Item>(
     needs: strictest.map((alternatives) => ({
       alternatives: [...alternatives],
       neededFor: exercises
-        .filter((exercise) => needsOf(exercise).some((need) => alwaysMeets(alternatives, need)))
+        .filter((exercise) =>
+          needsOf(exercise).some(
+            (need) => alwaysMeets(alternatives, need) && alwaysMeets(need, alternatives),
+          ),
+        )
         .map(({ id }) => id),
     })),
     unspecified: exercises.flatMap(({ id, equipmentRequirement }) =>
