@@ -223,3 +223,45 @@ export const ErrorsInSetsSmall = meta.story({
   globals: { viewport: { value: "w320" } },
   play: async ({ canvas }) => errorsInSets(canvas),
 });
+
+/** Types text no field can use in both, on one line: their messages stand clear of each other. */
+async function bothRead(card: Canvas, load: string, reserve: string) {
+  for (const name of [reserve, load]) {
+    const input = field(card, name);
+    await userEvent.clear(input);
+    await userEvent.type(input, "x");
+    await userEvent.tab();
+    await expect(input).toBeInvalid();
+  }
+  await settled();
+  const [first, second] = [load, reserve].map((name) => {
+    const input = field(card, name);
+    const message = document.getElementById(input.getAttribute("aria-describedby") ?? "");
+    if (message === null) throw new Error(`${name} has no message`);
+    return { input: input.getBoundingClientRect(), message: message.getBoundingClientRect() };
+  });
+  if (first === undefined || second === undefined) throw new Error("A message is missing");
+  // In the order of their fields, whichever was wrong first, and under them both.
+  await expect(first.message.top).toBeGreaterThanOrEqual(first.input.bottom);
+  await expect(second.message.top).toBeGreaterThanOrEqual(first.message.bottom);
+  await expect(first.message.left).toBeCloseTo(second.message.left, 0);
+}
+
+const errorsSideBySide = async (canvas: Canvas) => {
+  const squat = await cardOf(canvas, "2 Barbell back squat");
+  await userEvent.click(squat.getByRole("button", { name: "Customize individual sets" }));
+  await bothRead(squat, "Load (kg), Set 2", "RIR, Set 2");
+  const bench = await memberOf(canvas, "1a Barbell bench press");
+  await chooseIn(actionsOf(canvas, "Barbell bench press"), "Edit rounds");
+  await bothRead(bench, "Load (kg), Round 2", "RIR, Round 2");
+};
+
+export const ErrorsSideBySide = meta.story({
+  globals: PHONE,
+  play: async ({ canvas }) => errorsSideBySide(canvas),
+});
+
+export const ErrorsSideBySideSmall = meta.story({
+  globals: { viewport: { value: "w320" } },
+  play: async ({ canvas }) => errorsSideBySide(canvas),
+});
