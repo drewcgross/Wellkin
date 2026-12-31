@@ -116,16 +116,16 @@ function CopiedNotice({ onDismiss }: { onDismiss: () => void }) {
   const say = useTrainingText();
   const text = useText();
   return (
-    <div className="bg-accent-surface mb-3 flex items-center gap-2 rounded-xl py-2 ps-4 pe-2">
+    <div className="bg-accent-surface mb-3 flex items-center gap-2 rounded-xl py-2 ps-4 pe-2 max-sm:mb-6">
       <Check aria-hidden className="size-5 shrink-0" />
       <p className="flex-1">{say({ key: "modules.training.routines.copied" })}</p>
       <button
         type="button"
         aria-label={text({ key: "core.actions.dismiss" })}
-        className="text-text-muted hover:text-text inline-flex size-11 shrink-0 items-center justify-center rounded-lg"
+        className="hover:bg-selected inline-flex size-11 shrink-0 items-center justify-center rounded-lg"
         onClick={onDismiss}
       >
-        <X aria-hidden className="size-5" />
+        <X aria-hidden className="size-4" />
       </button>
     </div>
   );

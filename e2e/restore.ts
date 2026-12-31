@@ -147,13 +147,16 @@ interface TrainingState {
   equipment: Map<string, number>;
   /** The persona's live exercises' ids. */
   ownExercises: Set<string>;
+  /** The persona's live routines' ids. */
+  ownRoutines: Set<string>;
 }
 
 async function trainingState(admin: Invoke, user: Invoke): Promise<TrainingState> {
-  const [system, { equipment }, library] = await Promise.all([
+  const [system, { equipment }, library, routines] = await Promise.all([
     admin("modules.training.listSystemExercises", {}),
     admin("modules.training.listVocabularies", {}),
     user("modules.training.listExercises", {}),
+    user("modules.training.listRoutines", {}),
   ]);
   const own = library.items.filter(({ origin }) => origin === "private");
   return {
@@ -162,6 +165,9 @@ async function trainingState(admin: Invoke, user: Invoke): Promise<TrainingState
       equipment.filter(({ retired }) => !retired).map(({ id, version }) => [id, version]),
     ),
     ownExercises: new Set(own.map(({ id }) => id)),
+    ownRoutines: new Set(
+      routines.items.filter(({ origin }) => origin === "private").map(({ id }) => id),
+    ),
   };
 }
 
@@ -169,7 +175,7 @@ async function trainingState(admin: Invoke, user: Invoke): Promise<TrainingState
 const added = (before: ReadonlySet<string>, now: ReadonlySet<string>) =>
   [...now].filter((id) => !before.has(id));
 
-// Exercises and equipment can't be deleted, so what a journey added is retired: then no list a
+// Exercises, equipment and routines can't be deleted, so what a journey added is retired: then no list a
 // journey counts shows it.
 async function restoreTraining(admin: Invoke, user: Invoke, before: TrainingState) {
   const now = await trainingState(admin, user);
@@ -189,11 +195,15 @@ async function restoreTraining(admin: Invoke, user: Invoke, before: TrainingStat
     const { version } = await user("modules.training.getExercise", { id });
     await user("modules.training.retireExercise", { id, expectedVersion: version });
   }
+  for (const id of added(before.ownRoutines, now.ownRoutines)) {
+    const { version } = await user("modules.training.getRoutine", { id });
+    await user("modules.training.retireRoutine", { id, expectedVersion: version });
+  }
 }
 
 /**
  * Retires, after each test in the file, the system exercises and equipment it added and the
- * exercises `persona` made or copied.
+ * exercises and routines `persona` made or copied.
  */
 export function restoreTrainingAfterEach(persona: PersonaKey): void {
   let before: TrainingState;
