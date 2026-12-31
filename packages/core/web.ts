@@ -116,6 +116,7 @@ export type { PageHeaderProps } from "./src/web/page-header/page-header.tsx";
 export { SaveBar, saveFailure } from "./src/web/save-bar/save-bar.tsx";
 export type { SaveBarProps, SaveBarUndo, SaveFailure } from "./src/web/save-bar/save-bar.tsx";
 export { Select } from "./src/web/select/select.tsx";
+export type { SelectProps } from "./src/web/select/select.tsx";
 export { ControlWidth } from "./src/web/form-field/control-width.ts";
 export { Field, FieldGrid, FieldRow } from "./src/web/settings/field-layout.tsx";
 export type { FieldControl, FieldProps } from "./src/web/settings/field-layout.tsx";

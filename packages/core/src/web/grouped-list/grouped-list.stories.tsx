@@ -9,13 +9,24 @@ const WEEKS = [
   { key: "last", heading: "Last week", nights: ["Friday"] },
 ] as const;
 
+const isThisWeek = (key: string) => key === "this";
+
 /** Nights grouped by week, as a module composes the list: its own groups, items and counts. */
-function NightsByWeek({ collapsible = false }: { collapsible?: boolean }) {
+function NightsByWeek({
+  collapsible = false,
+  inPanel = false,
+  search = "",
+}: {
+  collapsible?: boolean;
+  inPanel?: boolean;
+  search?: string;
+}) {
   const text = useText();
-  const disclosure = useGroupDisclosure("");
+  const disclosure = useGroupDisclosure(search, inPanel ? isThisWeek : undefined);
   return (
     <nav aria-label="Nights" className="card max-w-sm p-3">
       <GroupedList
+        inPanel={inPanel}
         disclosure={collapsible ? disclosure : undefined}
         groups={WEEKS.map(({ key, heading, nights }) => ({
           key,
@@ -63,5 +74,36 @@ export const Collapsible = meta.story({
     await expect(thisWeek).toHaveAttribute("aria-expanded", "false");
     await expect(canvas.queryByText("Monday")).not.toBeVisible();
     await expect(canvas.getByText("Friday")).toBeVisible();
+  },
+});
+
+/** In a panel: a rule above each group, h3 headings whose whole line opens them, the first open. */
+export const InPanel = meta.story({
+  args: { collapsible: true, inPanel: true },
+  play: async ({ canvas }) => {
+    const lastWeek = canvas.getByRole("button", { name: "Last week" });
+    await expect(canvas.getByRole("heading", { level: 3, name: "Last week" })).toBeVisible();
+    await expect(canvas.getByText("Monday")).toBeVisible();
+    await expect(lastWeek).toHaveAttribute("aria-expanded", "false");
+
+    // Far from the heading's words, on its line.
+    const { left, top, width, height } = lastWeek.getBoundingClientRect();
+    const at = document.elementFromPoint(left + width + 100, top + height / 2);
+    await expect(at).toBe(lastWeek);
+    await userEvent.click(lastWeek);
+    await expect(canvas.getByText("Friday")).toBeVisible();
+  },
+});
+
+/** A search opens every group, those closed at first too. */
+export const InPanelSearched = meta.story({
+  args: { collapsible: true, inPanel: true, search: "fri" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Last week" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Last week" }));
+    await expect(canvas.queryByText("Friday")).not.toBeVisible();
   },
 });
