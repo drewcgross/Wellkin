@@ -1,6 +1,6 @@
-import { keepsMeaning, records } from "../../../routine/changed-meaning.ts";
+import { keepsMeaning } from "../../../routine/changed-meaning.ts";
 import { exercisesIn } from "../../../routine/routine-document.ts";
-import { TARGET_FIELDS, type TargetField } from "../../../routine/targets.ts";
+import { isRecorded, TARGET_FIELDS, type TargetField } from "../../../routine/targets.ts";
 import type { DraftExercise, DraftTargets } from "./draft-steps.ts";
 import { exerciseAt, inStep } from "./editor-state.ts";
 import type { RoutineDraft } from "./routine-draft.ts";
@@ -17,7 +17,7 @@ import { targetFieldName, withoutLostFields } from "./unusable-text.ts";
  */
 const stays = (field: TargetField, step: DraftExercise, exercise: AdoptedExercise): boolean =>
   step.exerciseId === exercise.id
-    ? records(exercise, field)
+    ? isRecorded(field, exercise.performanceFields)
     : keepsMeaning(field, step.meaning, exercise);
 
 /** `draft` with `exercise`, as it is now, in the step `stepId`, in a series or not. */

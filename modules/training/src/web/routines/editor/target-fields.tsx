@@ -10,9 +10,9 @@ import {
 } from "@wellkin/core/web";
 import { useId } from "react";
 import { ActivityKind } from "../../../routine/activity-kind.ts";
-import { PACE_LIMITS } from "../../../routine/routine-rules.ts";
+import { PACE_LIMITS, TIME_LIMITS } from "../../../routine/routine-rules.ts";
 import type { TargetField } from "../../../routine/targets.ts";
-import { performanceFieldOf } from "../../../vocabulary/performance-fields.ts";
+import { HOUR_MS, performanceFieldOf } from "../../../vocabulary/performance-fields.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { type TargetContext, targetCell } from "../target-text.ts";
 import { DraftField } from "./draft-field.tsx";
@@ -42,8 +42,6 @@ interface SetControl {
 
 /** The targets whose field takes a time. */
 type TimedField = "hold" | "duration";
-
-const HOUR_MS = 3_600_000;
 
 export const TARGET_LABEL = {
   repetitions: { key: "modules.training.routines.column.repetitions" },
@@ -234,7 +232,7 @@ const notAPace = ({ paceBasis, unitSystem, text }: TargetContext): TrainingText 
 };
 
 /** The longest a rest, recovery, warm-up or cooldown may be. */
-export const LONGEST_HOURS = 24;
+export const LONGEST_HOURS = TIME_LIMITS.max / HOUR_MS;
 
 /** Says the longest a time may be, in hours. */
 export const tooLongATime = (hours: number): TrainingText => ({

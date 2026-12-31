@@ -1,4 +1,4 @@
-import type { EntryMetadata, ParameterMetadata } from "@wellkin/core";
+import { type EntryMetadata, type ParameterMetadata, Presentation } from "@wellkin/core";
 import type { routineEditorMessages } from "./routine-editor-messages.ts";
 
 const runtime = (description: string) => ({ runtime: { description } }) as const;
@@ -29,7 +29,7 @@ const search = values({
 export const routineEditorMetadata: {
   readonly [Key in keyof typeof routineEditorMessages]?: EntryMetadata;
 } = {
-  "modules.training.routines.editor.breadcrumb": { presentation: "screen-reader-text" },
+  "modules.training.routines.editor.breadcrumb": { presentation: Presentation.ScreenReaderText },
   "modules.training.routines.editor.page.named": values({
     name: { description: "The routine's name, in a sentence", sample: "Leg day" },
   }),

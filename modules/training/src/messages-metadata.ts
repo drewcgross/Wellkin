@@ -11,7 +11,7 @@ import { routineLibraryChangeMetadata } from "./routine-library-change-metadata.
 import { routineMuscleMetadata } from "./routine-muscle-metadata.ts";
 import { routineLifecycleMetadata } from "./routine-lifecycle-metadata.ts";
 import { routinePersonalMetadata } from "./routine-personal-metadata.ts";
-import { routineSeriesEditorMetadata } from "./routine-series-editor-messages.ts";
+import { routineSeriesEditorMetadata } from "./routine-series-editor-metadata.ts";
 import { routineSummaryMetadata } from "./routine-summary-metadata.ts";
 
 // Metadata for Training's content entries, beside `trainingMessages`. Entries not listed are page

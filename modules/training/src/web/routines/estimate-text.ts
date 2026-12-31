@@ -3,11 +3,11 @@ import { formatTime, TimeKind } from "@wellkin/core/web";
 import { distanceDisplay } from "../../routine/distance-display.ts";
 import { type Estimate, estimateOf } from "../../routine/estimates.ts";
 import type { Targets } from "../../routine/targets.ts";
+import { HOUR_MS } from "../../vocabulary/performance-fields.ts";
 import { rangeOf, sayOf, type TargetContext, unbroken } from "./target-text.ts";
 
 const SECOND_MS = 1000;
 const HOUR_MINUTES = 60;
-const HOUR_MS = 3_600_000;
 
 /** The estimate of what `targets` leave out ("Estimated duration: 6:00–6:30"), or null for none. */
 export function estimateText(targets: Targets, context: TargetContext): string | null {

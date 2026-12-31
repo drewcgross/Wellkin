@@ -1,5 +1,5 @@
 import type { Capabilities } from "@wellkin/client";
-import { exercisesIn, type RoutineLevel, StepKind } from "../../../routine/routine-document.ts";
+import { exercisesIn, mapExercises, type RoutineLevel } from "../../../routine/routine-document.ts";
 import { same } from "../../../routine/set-summary.ts";
 import type { Routine } from "../routines-query.ts";
 import type { Aim } from "./set-aim.ts";
@@ -56,6 +56,12 @@ function sourceOf(copies: RoutineDraft["copies"], id: string): string | undefine
   return from === undefined ? undefined : (sourceOf(copies, from) ?? from);
 }
 
+/** What an exercise is sent with in place of its meaning. */
+interface SentWith {
+  exerciseVersion?: number;
+  copiedFrom?: string;
+}
+
 /**
  * What saving `draft` sends. A step already saved sends no version, so it keeps its meaning; a
  * copy names the step it came from, to have that one's.
@@ -64,7 +70,7 @@ export function inputOf({ name, level, description, note, steps, versions, copie
   const sent = <Step extends { id: string; meaning: unknown }>({
     meaning: _meaning,
     ...step
-  }: Step): Omit<Step, "meaning"> & { exerciseVersion?: number; copiedFrom?: string } => {
+  }: Step): Omit<Step, "meaning"> & SentWith => {
     const exerciseVersion = versions[step.id];
     const copiedFrom = sourceOf(copies, step.id);
     return {
@@ -78,16 +84,7 @@ export function inputOf({ name, level, description, note, steps, versions, copie
     level,
     description: blankIsNone(description),
     note: blankIsNone(note),
-    steps: steps.map((step) => {
-      if (step.kind === StepKind.Exercise) return sent(step);
-      if (step.kind !== StepKind.Series) return step;
-      return {
-        ...step,
-        steps: step.steps.map((member) =>
-          member.kind === StepKind.Exercise ? sent(member) : member,
-        ),
-      };
-    }),
+    steps: mapExercises<DraftStep, "meaning", SentWith>(steps, sent),
   } satisfies RoutineInput;
 }
 
