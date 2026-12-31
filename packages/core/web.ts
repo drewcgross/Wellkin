@@ -59,6 +59,7 @@ export {
 export type { FocusedTaskBack, FocusedTaskProps } from "./src/web/focused-task/focused-task.tsx";
 export {
   FocusedTaskProvider,
+  useDeclareFocusedTask,
   useFocusedTaskOpen,
 } from "./src/web/focused-task/focused-task-context.tsx";
 export { Identifier } from "./src/web/identifier/identifier.tsx";

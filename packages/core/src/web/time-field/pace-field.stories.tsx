@@ -134,7 +134,7 @@ export const NotAPace = meta.story({
     await expect(input).toHaveValue("fast");
     await expect(input).toBeInvalid();
     await expect(input).toHaveAccessibleDescription("Enter a time like 1:30 or 2–3 min.");
-    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(true);
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith("fast");
     await expect(args.onChange).toHaveBeenCalledTimes(1);
   },
 });
