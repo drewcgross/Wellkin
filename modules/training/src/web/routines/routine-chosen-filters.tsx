@@ -67,6 +67,15 @@ export function ChosenFilters({
           },
         }));
     }),
+    ...(filters.retired
+      ? [
+          {
+            key: "retired",
+            label: say({ key: "modules.training.routines.includesRetired" }),
+            without: (was: RoutineFilters) => ({ ...was, retired: false }),
+          },
+        ]
+      : []),
   ];
   if (chosen.length === 0) return null;
   const takeOff = ({ without }: Chosen, index: number) => {

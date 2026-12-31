@@ -58,6 +58,9 @@ export function RoutineRow({
     ...(markYours && routine.origin === "private"
       ? [say({ key: "modules.training.catalogue.yours" })]
       : []),
+    ...(routine.hasRetiredExercise
+      ? [say({ key: "modules.training.routines.includesRetired" })]
+      : []),
     ...(routine.retiredAt === null ? [] : [say({ key: "modules.training.detail.retired" })]),
     ...(routine.ready ? [] : [say({ key: "modules.training.routines.notReady" })]),
   ];

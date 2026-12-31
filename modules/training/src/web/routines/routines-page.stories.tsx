@@ -79,7 +79,7 @@ export const Narrowed = meta.story({
     await userEvent.type(list.getByRole("searchbox"), "body");
     await userEvent.click(list.getByRole("button", { name: "Yours" }));
     await waitFor(() => expect(list.getByRole("status")).toHaveTextContent("2 routines"));
-    await expect(names(list)).toEqual(["Full body, spring", "Upper body superset"]);
+    await expect(names(list)).toEqual(["Upper body superset", "Full body, spring"]);
     await expect(list.getAllByRole("listitem")[0]).not.toHaveTextContent("Yours");
   },
 });

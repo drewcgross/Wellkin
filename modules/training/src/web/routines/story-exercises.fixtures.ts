@@ -56,6 +56,8 @@ export const LISTED = [
 interface Options {
   activity?: keyof typeof KIND;
   unilateral?: boolean;
+  retired?: boolean;
+  loadBasis?: AdoptedMeaning["loadBasis"];
   paceBasis?: PaceBasis;
   secondary?: string[];
   /** Its needs, each a list of alternatives; null when it doesn't say, and none by default. */
@@ -75,13 +77,16 @@ const exercise = (
   {
     activity = "strength",
     unilateral = false,
+    retired = false,
+    loadBasis = null,
     paceBasis = PaceBasis.KilometerOrMile,
     secondary = [],
     equipment,
   }: Options = {},
 ): StoryExercise => ({
   id: nextId(),
-  state: "current",
+  state: retired ? "retired" : "current",
+  version: 1,
   name,
   activityCategory: ACTIVITIES[activity],
   activityKind: KIND[activity],
@@ -91,7 +96,7 @@ const exercise = (
   meaning: {
     performanceFields: [],
     laterality: unilateral ? "unilateral" : "bilateral",
-    loadBasis: null,
+    loadBasis,
     distanceScale: paceBasis === PaceBasis.KilometerOrMile ? "long" : "short",
   },
 });
@@ -171,6 +176,7 @@ export const EXERCISE = {
     equipment: [["dumbbells"]],
   }),
   dumbbellUprightRow: exercise("Dumbbell upright row", ["traps", "shoulders"], {
+    retired: true,
     equipment: [["dumbbells"]],
   }),
   dumbbellWalkingLunge: exercise("Dumbbell walking lunge", ["glutes", "quadriceps"], {
@@ -190,6 +196,7 @@ export const EXERCISE = {
     secondary: ["abdominals", "lower-back", "adductors", "hamstrings"],
   }),
   gobletSquat: exercise("Goblet squat", ["glutes", "quadriceps"], {
+    loadBasis: "per_implement",
     secondary: ["abdominals", "adductors", "hamstrings"],
     equipment: [["dumbbells", "kettlebells"]],
   }),

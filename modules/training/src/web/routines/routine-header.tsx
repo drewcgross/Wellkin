@@ -1,5 +1,5 @@
 import { ButtonLink, useText } from "@wellkin/core/web";
-import { Activity, Check, Clock, Info, type LucideIcon, Pencil } from "lucide-react";
+import { Activity, Check, CircleAlert, Clock, Info, type LucideIcon, Pencil } from "lucide-react";
 import type { Ref, RefObject } from "react";
 import { EquipmentStatus } from "../../routine/routine-equipment.ts";
 import type { Available } from "../equipment-query.ts";
@@ -91,6 +91,11 @@ export function RoutineHeader({
               className={settled ? "text-primary" : "text-text font-semibold"}
             >
               {say(STATUS_TEXT[status])}
+            </Fact>
+          )}
+          {routine.hasRetiredExercise && (
+            <Fact icon={CircleAlert} className="text-text">
+              {say({ key: "modules.training.routines.includesRetired" })}
             </Fact>
           )}
         </ul>

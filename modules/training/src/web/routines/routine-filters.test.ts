@@ -32,6 +32,7 @@ const routine = (name: string, over: Partial<Named> = {}): Named => ({
   time: null,
   activityCategories: [STRENGTH],
   personalTags: [],
+  hasRetiredExercise: false,
   equipment: { needs: [], unspecified: [] },
   muscles: {
     stretches: false,
@@ -100,6 +101,15 @@ describe("the routine filters", () => {
     routine("Lacks it", { equipment: { needs: [need("rower")], unspecified: ["x"] } }),
     routine("Unsure", { level: "beginner", equipment: { needs: [], unspecified: ["x"] } }),
   ];
+  test("a retired exercise is found with the other filters that are on", () => {
+    const routines = [
+      routine("Kept", { level: "beginner" }),
+      routine("Old", { level: "beginner", hasRetiredExercise: true }),
+      routine("Old and hard", { level: "advanced", hasRetiredExercise: true }),
+    ];
+    expect(found(routines, { retired: true, level: ["beginner"] }).shown).toEqual(["Old"]);
+  });
+
   test("Fits my equipment keeps what fits and counts what might", () => {
     expect(found(KIT, { fits: true })).toEqual({
       shown: ["Bodyweight", "Has it"],
@@ -154,10 +164,11 @@ describe("the routine filters", () => {
       level: ["beginner"],
       activity: ["strength", "cardio"],
       tag: ["gym", "home"],
+      retired: true,
     } satisfies RoutineFilters;
     const address = addressWithFilters("?show=yours&level=advanced", filters);
     expect(address).toBe(
-      "?show=yours&work=lats&work=calves&avoid=chest&fits=equipment&time=short&time=none&level=beginner&activity=strength&activity=cardio&tag=gym&tag=home",
+      "?show=yours&work=lats&work=calves&avoid=chest&fits=equipment&time=short&time=none&level=beginner&activity=strength&activity=cardio&tag=gym&tag=home&includes=retired",
     );
     expect(filtersOfAddress(address)).toEqual(filters);
     expect(addressWithFilters(address, NO_FILTERS)).toBe("?show=yours");
@@ -175,6 +186,7 @@ describe("the routine filters", () => {
       level: [],
       activity: ["gone", "cardio"],
       tag: ["gone", "gym"],
+      retired: false,
     });
     expect(withOffered(read, { activities: [CARDIO], tags: [] }, BENCH).activity).toEqual([
       "cardio",
@@ -192,11 +204,16 @@ describe("the routine filters", () => {
 
   test("count each filter once, however many of its values are chosen", () => {
     expect(filtersOn(NO_FILTERS)).toBe(0);
-    const filters = { ...NO_FILTERS, fits: true, level: ["beginner", "advanced"] as const };
-    expect(filtersOn(filters)).toBe(2);
+    const filters = {
+      ...NO_FILTERS,
+      fits: true,
+      retired: true,
+      level: ["beginner", "advanced"] as const,
+    };
+    expect(filtersOn(filters)).toBe(3);
     // The muscles are chosen in a place of their own, and counted there.
     const muscles = { ...filters, work: ["lats", "calves"], avoid: ["chest"] };
-    expect(filtersOn(muscles)).toBe(2);
+    expect(filtersOn(muscles)).toBe(3);
     expect(musclesOn(muscles)).toBe(3);
   });
 

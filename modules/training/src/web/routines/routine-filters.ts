@@ -18,7 +18,7 @@ import {
 // What narrows the routine list besides its search: the muscles, matched in
 // `routine-muscle-filter.ts`, and the filters. A new filter is a field of `RoutineFilters`: a facet
 // joins `FACETS` and `VALUES`; one of another kind is read, written, matched and counted beside
-// `fits`. What it hides only because a routine doesn't say enough joins `Hidden`.
+// `fits` and `retired`. What it hides only because a routine doesn't say enough joins `Hidden`.
 
 interface Item {
   id: string;
@@ -29,6 +29,7 @@ interface Item {
 export interface FilterableRoutine {
   level: "beginner" | "intermediate" | "advanced" | null;
   time: RoutineTime | null;
+  hasRetiredExercise: boolean;
   activityCategories: readonly Item[];
   equipment: {
     needs: readonly Pick<RoutineNeed, "alternatives">[];
@@ -55,9 +56,11 @@ export interface RoutineFilters extends ChosenMuscles {
   activity: readonly string[];
   /** The user's personal tag ids. */
   tag: readonly string[];
+  /** Includes a retired exercise. */
+  retired: boolean;
 }
 /** A filter that offers several values. */
-export type RoutineFacet = Exclude<keyof RoutineFilters, "fits" | keyof ChosenMuscles>;
+export type RoutineFacet = Exclude<keyof RoutineFilters, "fits" | "retired" | keyof ChosenMuscles>;
 
 export const NO_FILTERS: RoutineFilters = {
   ...NO_MUSCLES,
@@ -66,6 +69,7 @@ export const NO_FILTERS: RoutineFilters = {
   level: [],
   activity: [],
   tag: [],
+  retired: false,
 };
 
 /** Every facet, in the order the filters, the chips and the address list them. */
@@ -110,11 +114,15 @@ export function filterRoutines<T extends FilterableRoutine>(
   filters: RoutineFilters,
   available: AvailableEquipment | undefined,
 ): { shown: T[]; hidden: Hidden } {
-  const found = routines.filter((routine) =>
-    FACETS.every((facet) => {
-      const chosen: readonly string[] = filters[facet];
-      return chosen.length === 0 || VALUES[facet](routine).some((value) => chosen.includes(value));
-    }),
+  const found = routines.filter(
+    (routine) =>
+      (!filters.retired || routine.hasRetiredExercise) &&
+      FACETS.every((facet) => {
+        const chosen: readonly string[] = filters[facet];
+        return (
+          chosen.length === 0 || VALUES[facet](routine).some((value) => chosen.includes(value))
+        );
+      }),
   );
   // A routine without exercises needs nothing, so it is kept, though its row claims no status.
   const statusOf = ({ equipment }: T) =>
@@ -144,7 +152,9 @@ export const musclesOn = ({ work, avoid }: ChosenMuscles): number => work.length
  * counts once, however many of its values are chosen.
  */
 export const filtersOn = (filters: RoutineFilters): number =>
-  (filters.fits ? 1 : 0) + FACETS.filter((facet) => filters[facet].length > 0).length;
+  (filters.fits ? 1 : 0) +
+  (filters.retired ? 1 : 0) +
+  FACETS.filter((facet) => filters[facet].length > 0).length;
 
 /** Whether anything chosen narrows the list. */
 export const isNarrowed = (filters: RoutineFilters): boolean =>
@@ -207,6 +217,8 @@ export function withOffered(
 // parameter under its facet's name (`?level=beginner&level=advanced`), as in the Exercise Library.
 const FITS = "fits";
 const FITTING = "equipment";
+const INCLUDES = "includes";
+const RETIRED = "retired";
 
 export function filtersOfAddress(address: string): RoutineFilters {
   const params = new URLSearchParams(address);
@@ -220,6 +232,7 @@ export function filtersOfAddress(address: string): RoutineFilters {
     // Which of these are offered is known only once the routines are: see `withOffered`.
     activity: [...new Set(params.getAll("activity"))],
     tag: [...new Set(params.getAll("tag"))],
+    retired: params.get(INCLUDES) === RETIRED,
   };
 }
 
@@ -236,6 +249,8 @@ export function addressWithFilters(address: string, filters: RoutineFilters): st
     params.delete(facet);
     for (const value of filters[facet]) params.append(facet, value);
   }
+  params.delete(INCLUDES);
+  if (filters.retired) params.set(INCLUDES, RETIRED);
   const written = params.toString();
   return written === "" ? "" : `?${written}`;
 }

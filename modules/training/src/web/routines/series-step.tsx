@@ -10,6 +10,7 @@ import { seriesShapeOf } from "../../routine/series-shape.ts";
 import type { Targets } from "../../routine/targets.ts";
 import { useTrainingText } from "../training-text.ts";
 import { useBreakText } from "./break-text.ts";
+import { LibraryNotices } from "./library-notice.tsx";
 import {
   EachSide,
   EstimateLine,
@@ -19,6 +20,7 @@ import {
   SPACE,
   StepNote,
 } from "./step-parts.tsx";
+import { numbered } from "./step-letters.ts";
 import type { StepView } from "./step-view.ts";
 import { SUPPORTING_ICON, SupportingValue } from "./supporting-step.tsx";
 import { targetsText } from "./target-text.ts";
@@ -132,22 +134,6 @@ export function SeriesStep({
   );
 }
 
-/** a, b … z, aa, ab …: a series may hold more exercises than there are letters. */
-const letterOf = (index: number): string =>
-  (index < 26 ? "" : letterOf(Math.floor(index / 26) - 1)) + String.fromCharCode(97 + (index % 26));
-
-/** Each member with its letter under the series' number ("2a"); breaks and instructions have none. */
-export function numbered<Member extends { kind: SeriesMember["kind"] }>(
-  members: readonly Member[],
-  number: number,
-) {
-  let exercises = 0;
-  return members.map((member) => ({
-    member,
-    label: member.kind === StepKind.Exercise ? `${number}${letterOf(exercises++)}` : "",
-  }));
-}
-
 function Member({ step, label, view }: { step: SeriesExercise; label: string; view: StepView }) {
   const say = useTrainingText();
   const context = view.contextOf(step, true);
@@ -195,6 +181,7 @@ function Member({ step, label, view }: { step: SeriesExercise; label: string; vi
         </div>
       </div>
       <div className="pl-8">
+        <LibraryNotices step={step} view={view} />
         <StepNote note={step.note} tone="brand" />
       </div>
     </li>
