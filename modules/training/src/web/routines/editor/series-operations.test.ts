@@ -23,7 +23,7 @@ import {
   moveIntoSeries,
   moveOutOfSeries,
   sameAsFirst,
-  setRoundRecovery,
+  changeRoundRecovery,
 } from "./series-operations.ts";
 import { resizeRounds, roundId } from "./series-rounds.ts";
 import { changeTargets } from "./set-operations.ts";
@@ -197,8 +197,11 @@ describe("a series", () => {
       ...seriesAt(superset()),
       recovery: { time: minutes(2), note: "Walk" },
     };
-    expect(setRoundRecovery(series, null).recovery).toEqual({ time: null, note: "Walk" });
-    expect(setRoundRecovery({ ...series, recovery: null }, null).recovery).toBeNull();
+    expect(changeRoundRecovery(series, { time: null }).recovery).toEqual({
+      time: null,
+      note: "Walk",
+    });
+    expect(changeRoundRecovery({ ...series, recovery: null }, { time: null }).recovery).toBeNull();
   });
 });
 
@@ -271,6 +274,12 @@ describe("moving into a series", () => {
       sets: 0,
       notes: 1,
     });
+    const walk = { time: null, note: "Walk" };
+    expect(lostInSeries(draft, { ...step, recovery: walk }, fresh).notes).toBe(1);
+    const own = step.sets.map((set) => ({ ...set, recovery: walk }));
+    const bySet = { ...step, recoveryPer: "set" as const, sets: own };
+    // There is no recovery after the last.
+    expect(lostInSeries(draft, bySet, fresh).notes).toBe(2);
   });
 
   test("sets past the series' rounds are lost only where they say something of their own", () => {

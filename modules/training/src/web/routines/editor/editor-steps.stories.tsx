@@ -24,7 +24,7 @@ import { EX, usedExercise } from "./story-library.fixtures.ts";
 
 const saves = newSaves();
 
-/** What only a series, a cardio exercise and a recovery's note hold. */
+/** What only a series, a cardio exercise and a recovery with a note hold. */
 const ANNOTATED = routineOf(usedExercise, {
   name: "Everything noted",
   steps: [
@@ -101,7 +101,7 @@ export const KeepsUnfinishedSteps = meta.story({
   play: async ({ canvas }) => keepsSteps(canvas, INCOMPLETE),
 });
 
-export const KeepsNotesWithoutAField = meta.story({
+export const KeepsNotes = meta.story({
   args: { at: ANNOTATED },
   play: async ({ canvas }) => keepsSteps(canvas, ANNOTATED),
 });

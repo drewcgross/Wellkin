@@ -7,10 +7,11 @@ import { useTrainingText } from "../../training-text.ts";
 import { NotStated } from "../step-parts.tsx";
 import type { DraftExercise } from "./draft-steps.ts";
 import { contextOf, useEditor } from "./editor-context.ts";
-import { NoteField } from "./note-field.tsx";
+import { inStep } from "./editor-state.ts";
+import { NoteField, StepNoteField } from "./note-field.tsx";
 import { RecoveryField } from "./recovery-field.tsx";
 import { Aim } from "./set-aim.ts";
-import { setRecoveryAfter } from "./set-operations.ts";
+import { changeRecoveryAfter } from "./set-operations.ts";
 import {
   fieldIn,
   type SetColumn,
@@ -18,10 +19,10 @@ import {
   type SetRows,
   useColumnHeading,
 } from "./set-rows.ts";
-import { noteOnText, recoveryAfterText, setName } from "./set-text.ts";
+import { noteOnText, recoveryAfterText, recoveryNoteText, setName } from "./set-text.ts";
 import { AimSelect, TARGET_LABEL, TargetFieldControl } from "./target-fields.tsx";
 import { targetCell } from "../target-text.ts";
-import { noteField } from "./unusable-text.ts";
+import { noteField, recoveryNoteField } from "./unusable-text.ts";
 
 /** The characters a value takes in its field, without the marks that keep a range on one line. */
 const charsOf = (cell: string | null) => (cell ?? "").replaceAll("\u2060", "").length;
@@ -123,7 +124,7 @@ export function SetRecovery({ step, row }: { step: DraftExercise; row: SetRow })
       step={step}
       setId={row.set.id}
       recovery={recoveryAfter(step, index)}
-      onTime={(current, time) => setRecoveryAfter(current, row.set.id, time)}
+      onRecovery={(current, change) => changeRecoveryAfter(current, row.set.id, change)}
       label={recoveryAfterText(row)}
       labelHidden
       look={FieldLook.Table}
@@ -158,6 +159,22 @@ export function SetNote({ row, sets }: { row: SetRow; sets: SetRows }) {
       value={row.set.note ?? ""}
       max={sets.noteMax}
       onChange={(note) => sets.changeNote(row.set.id, note)}
+    />
+  );
+}
+
+/** The note on the recovery after a set, where `row` shows it. */
+export function RecoveryNote({ step, row }: { step: DraftExercise; row: SetRow }) {
+  const editor = useEditor();
+  const { id } = row.set;
+  return (
+    <StepNoteField
+      name={recoveryNoteField(id)}
+      label={recoveryNoteText(row)}
+      note={recoveryAfter(step, step.sets.indexOf(row.set))?.note ?? null}
+      onChange={(note) =>
+        editor.change(inStep(step.id, (current) => changeRecoveryAfter(current, id, { note })))
+      }
     />
   );
 }

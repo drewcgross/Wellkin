@@ -263,6 +263,7 @@ export const FRAME = {
   },
 } as const;
 export const PHONE = { viewport: { value: "w390" } } as const;
+export const SMALL_PHONE = { viewport: { value: "w320" } } as const;
 export const DESKTOP = { viewport: { value: "w1440" } } as const;
 
 type Canvas = ReturnType<typeof within>;

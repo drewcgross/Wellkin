@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import { SetKind } from "../../../routine/routine-document.ts";
 import { useTrainingText } from "../../training-text.ts";
 import type { DraftExercise } from "./draft-steps.ts";
-import { NoteToggle, SetCell, SetNote, SetRecovery } from "./set-cells.tsx";
+import { NoteToggle, RecoveryNote, SetCell, SetNote, SetRecovery } from "./set-cells.tsx";
 import { type SetRows, useColumnHeading } from "./set-rows.ts";
 import { actionsForText, setName } from "./set-text.ts";
 
@@ -78,6 +78,14 @@ export function SetTable({ step, sets }: { step: DraftExercise; sets: SetRows })
                 <td />
                 <td colSpan={width - 1} className="pe-2 pb-2">
                   <SetNote row={row} sets={sets} />
+                </td>
+              </tr>
+            )}
+            {row.isRecoveryNoteShown && (
+              <tr>
+                <td />
+                <td colSpan={width - 1} className="pe-2 pb-2">
+                  <RecoveryNote step={step} row={row} />
                 </td>
               </tr>
             )}

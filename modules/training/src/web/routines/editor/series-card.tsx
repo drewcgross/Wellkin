@@ -12,15 +12,15 @@ import { NOTE_MAX, StepKind } from "../../../routine/routine-document.ts";
 import { seriesShapeOf } from "../../../routine/series-shape.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { numbered } from "../step-letters.ts";
-import { StepNote } from "../step-parts.tsx";
 import { DraftField } from "./draft-field.tsx";
 import type { DraftSeries } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import { inSeries } from "./editor-state.ts";
-import { NoteField } from "./note-field.tsx";
+import { NoteField, StepNoteField } from "./note-field.tsx";
 import { SeriesExerciseRow } from "./series-exercise-row.tsx";
-import { hasRoom, setRoundRecovery } from "./series-operations.ts";
+import { changeRoundRecovery, hasRoom } from "./series-operations.ts";
 import { resizeRounds } from "./series-rounds.ts";
+import { isNoteShown } from "./step-notes.ts";
 import { StepMenu } from "./step-menu.tsx";
 import { SupportingRow } from "./supporting-row.tsx";
 import { LONGEST_HOURS, tooLongATime } from "./target-fields.tsx";
@@ -30,6 +30,7 @@ import {
   keepText,
   noteField,
   recoveryField,
+  recoveryNoteField,
   roundsField,
 } from "./unusable-text.ts";
 
@@ -217,7 +218,9 @@ function RoundRecovery({ step }: { step: DraftSeries }) {
   const editor = useEditor();
   const [isOpen, setOpen] = useState(false);
   const name = recoveryField(step.id);
-  if (step.recovery === null && !isOpen && editor.draft.unusable[name] === undefined) {
+  const noteName = recoveryNoteField(step.id);
+  const hasNote = isNoteShown(editor, noteName, step.recovery?.note);
+  if (step.recovery === null && !isOpen && !hasNote && editor.draft.unusable[name] === undefined) {
     return (
       <AddAction
         className="self-start"
@@ -246,7 +249,9 @@ function RoundRecovery({ step }: { step: DraftSeries }) {
           setOpen(true);
           editor.change((draft) =>
             keepText(
-              inSeries(step.id, (series) => setRoundRecovery(series, timeTargetOf(time)))(draft),
+              inSeries(step.id, (series) =>
+                changeRoundRecovery(series, { time: timeTargetOf(time) }),
+              )(draft),
               name,
               null,
             ),
@@ -259,7 +264,18 @@ function RoundRecovery({ step }: { step: DraftSeries }) {
         }}
         error={editor.broken.has(name) ? tooLongATime(LONGEST_HOURS) : undefined}
       />
-      <StepNote note={step.recovery?.note ?? null} tone="brand" />
+      {hasNote && (
+        <div className="pt-2">
+          <StepNoteField
+            name={noteName}
+            label={{ key: "modules.training.routines.editor.recoveryNote" }}
+            note={step.recovery?.note ?? null}
+            onChange={(note) =>
+              editor.change(inSeries(step.id, (series) => changeRoundRecovery(series, { note })))
+            }
+          />
+        </div>
+      )}
     </div>
   );
 }

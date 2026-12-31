@@ -5,11 +5,12 @@ import {
   ROUTINE_NAME_MAX,
   StepKind,
 } from "../../../routine/routine-document.ts";
+import { recoveryAfter } from "../../../routine/set-summary.ts";
 import { type ToFinish, toFinish } from "../../../routine/routine-readiness.ts";
 import { type RoutineRule, stepViolations } from "../../../routine/routine-rules.ts";
 import { ROUTINE_NAME } from "./field-anchor.ts";
 import type { RoutineDraft } from "./routine-draft.ts";
-import { instructionField, noteField, partsOf } from "./unusable-text.ts";
+import { instructionField, noteField, partsOf, recoveryNoteField } from "./unusable-text.ts";
 import type { DraftAny } from "./draft-steps.ts";
 import { roundId } from "./series-rounds.ts";
 import { everyStep } from "./step-places.ts";
@@ -23,7 +24,7 @@ export interface ToFix {
   field: string;
   /** The step it is in, in a series or not, or null for one of the routine's own texts. */
   step: DraftAny | null;
-  /** Which value: a target field, `time`, `recovery`, `sets`, `rounds`, `text`, `note`, or the text's own name. */
+  /** Which value: a target field, `time`, `recovery`, `sets`, `rounds`, `text`, `note`, `recovery.note`, or the text's own name. */
   part: string;
 }
 
@@ -54,13 +55,27 @@ function asRoundField(field: string, inSeries: ReadonlySet<string>): string {
 export const isTooLong = (text: string, max: number): boolean =>
   Array.from(text.normalize("NFC").trim()).length > max;
 
+/** The note on each recovery of a step, by the set it follows or the series it is in. */
+function recoveriesOf(step: DraftAny): { id: string; note: string | null }[] {
+  if (step.kind === StepKind.Series) return [{ id: step.id, note: step.recovery?.note ?? null }];
+  if (!("sets" in step)) return [];
+  return step.sets.map(({ id }, index) => ({ id, note: recoveryAfter(step, index)?.note ?? null }));
+}
+
 /** The texts written in a step, not those in a series' steps, with how long each may be. */
 function textsOf(step: DraftAny): { field: string; text: string | null; max: number }[] {
   if (step.kind === StepKind.Instruction) {
     return [{ field: instructionField(step.id), text: step.text, max: LONG_NOTE_MAX }];
   }
   const noted = "sets" in step ? [step, ...step.sets] : [step];
-  return noted.map(({ id, note }) => ({ field: noteField(id), text: note, max: NOTE_MAX }));
+  return [
+    ...noted.map(({ id, note }) => ({ field: noteField(id), text: note, max: NOTE_MAX })),
+    ...recoveriesOf(step).map(({ id, note }) => ({
+      field: recoveryNoteField(id),
+      text: note,
+      max: NOTE_MAX,
+    })),
+  ];
 }
 
 const tooLongTexts = (step: DraftAny): string[] =>

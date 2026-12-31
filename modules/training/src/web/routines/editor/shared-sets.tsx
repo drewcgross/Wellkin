@@ -6,13 +6,15 @@ import type { DraftExercise } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
 import { GoBy } from "./go-by.tsx";
+import { StepNoteField } from "./note-field.tsx";
 import { RecoveryField } from "./recovery-field.tsx";
 import { isOneEffort, onlyGoesBy } from "./set-aim.ts";
-import { resize, setSharedRecovery } from "./set-operations.ts";
+import { changeSharedRecovery, resize } from "./set-operations.ts";
 import { SharedEstimate, SharedTargets } from "./shared-targets.tsx";
 import { AimSelect } from "./target-fields.tsx";
 import { setsEntry } from "./target-entry.ts";
-import { keepText, setsField } from "./unusable-text.ts";
+import { isNoteShown } from "./step-notes.ts";
+import { keepText, recoveryNoteField, setsField } from "./unusable-text.ts";
 
 /**
  * Sets that are all the same, edited together: how many, what each aims at, and the recovery.
@@ -26,7 +28,9 @@ export function SharedSets({ step }: { step: DraftExercise }) {
   const name = setsField(step);
   const count = step.sets.length;
   const isEffort = isOneEffort(step);
-  const recovery = recoveryBetweenSets(step);
+  const between = recoveryBetweenSets(step);
+  const recovery = between === "varies" ? null : between;
+  const recoveryNote = recoveryNoteField(first.id);
   return (
     <GoBy step={step}>
       <FieldLine isLabelled={isEffort}>
@@ -72,8 +76,8 @@ export function SharedSets({ step }: { step: DraftExercise }) {
         <RecoveryField
           step={step}
           setId={first.id}
-          recovery={recovery === "varies" ? null : recovery}
-          onTime={setSharedRecovery}
+          recovery={recovery}
+          onRecovery={changeSharedRecovery}
           label={{ key: "modules.training.routines.editor.recoveryBetween" }}
           look={FieldLook.Inline}
           className={
@@ -81,6 +85,16 @@ export function SharedSets({ step }: { step: DraftExercise }) {
             editor.width === "tight"
               ? undefined
               : "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 [&>p]:col-start-2"
+          }
+        />
+      )}
+      {count > 1 && isNoteShown(editor, recoveryNote, recovery?.note) && (
+        <StepNoteField
+          name={recoveryNote}
+          label={{ key: "modules.training.routines.editor.recoveryNote" }}
+          note={recovery?.note ?? null}
+          onChange={(note) =>
+            editor.change(inStep(step.id, (current) => changeSharedRecovery(current, { note })))
           }
         />
       )}

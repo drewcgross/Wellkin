@@ -27,6 +27,12 @@ export const recoveryAfterText = (set: NumberedSet): TrainingText => ({
   values: values(set),
 });
 
+/** "Note on the recovery after set 2". */
+export const recoveryNoteText = (set: NumberedSet): TrainingText => ({
+  key: `modules.training.routines.editor.recoveryNoteAfter.${set.kind}`,
+  values: values(set),
+});
+
 /** "Note on set 2". */
 export const noteOnText = (set: NumberedSet): TrainingText => ({
   key: `modules.training.routines.editor.noteOn.${set.kind}`,

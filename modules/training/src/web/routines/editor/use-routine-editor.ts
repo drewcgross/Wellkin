@@ -137,6 +137,7 @@ export function useRoutineEditor({
     opened(first === null ? EMPTY_DRAFT : draftOf(first)),
   );
   const [openSteps, setOpenSteps] = useState<ReadonlySet<string>>(new Set());
+  const [openNotes, setOpenNotes] = useState<ReadonlySet<string>>(new Set());
   const [chosen, setDestination] = useState<Destination>(END);
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [replacing, setReplacing] = useState<{ stepId: string; exercise: Exercise } | null>(null);
@@ -266,6 +267,8 @@ export function useRoutineEditor({
     changeUndoably: (change, done) => changeState((was) => editUndoably(was, change, done)),
     openSteps: openIn(draft, openSteps),
     setOpen,
+    openNotes,
+    openNote: (field) => setOpenNotes((was) => new Set(was).add(field)),
     nameOf,
     duplicate: (step) => {
       const stepId = nextId();

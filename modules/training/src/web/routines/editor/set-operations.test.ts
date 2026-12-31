@@ -14,8 +14,8 @@ import {
   noteSet,
   removeSet,
   resize,
-  setRecoveryAfter,
-  setSharedRecovery,
+  changeRecoveryAfter,
+  changeSharedRecovery,
   withTarget,
 } from "./set-operations.ts";
 import type { DraftExercise, DraftSet } from "./draft-steps.ts";
@@ -140,18 +140,21 @@ describe("sets of a step", () => {
 
   test("changing one recovery leaves the others as they were", () => {
     const step = storedStep(build.exercise(SQUAT.id, 4, FIVE, { recovery: minutes(2) }));
-    const next = setRecoveryAfter(step, idAt(step.sets, 1), seconds(90));
+    const next = changeRecoveryAfter(step, idAt(step.sets, 1), { time: seconds(90) });
     expect(read(next)).toEqual(["5 120", "5 90", "5 120", "5 null"]);
     expect(stepViolations([next])).toEqual([]);
   });
 
   test("one recovery for all replaces any the sets had, and keeps its note", () => {
-    const next = setSharedRecovery(ramped(), seconds(45));
+    const next = changeSharedRecovery(ramped(), { time: seconds(45) });
     expect(next.recovery).toEqual({ time: seconds(45), note: null });
     expect(stepViolations([next])).toEqual([]);
     const noted = { ...next, recovery: { time: seconds(45), note: "Walk it off." } };
-    expect(setSharedRecovery(noted, null).recovery).toEqual({ time: null, note: "Walk it off." });
-    expect(setSharedRecovery(next, null).recovery).toBeNull();
+    expect(changeSharedRecovery(noted, { time: null }).recovery).toEqual({
+      time: null,
+      note: "Walk it off.",
+    });
+    expect(changeSharedRecovery(next, { time: null }).recovery).toBeNull();
   });
 
   test("a set's note comes off when it is emptied", () => {

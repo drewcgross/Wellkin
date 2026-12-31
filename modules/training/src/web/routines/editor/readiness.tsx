@@ -22,6 +22,7 @@ const FIXES = [
   "setting",
   "reps-in-reserve",
   "recovery",
+  "recovery.note",
   "note",
 ] as const;
 const OWN = {

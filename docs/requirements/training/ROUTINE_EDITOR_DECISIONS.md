@@ -134,3 +134,7 @@ The prototype is left as it is. The full implementation follows these instead of
 ## Retired and changed exercises (#348)
 
 See [Changed exercises in the routine editor](ROUTINE_CHANGED_EXERCISE_DECISIONS.md).
+
+## Recovery notes, limits and saving (#336)
+
+See [their own page](ROUTINE_EDITOR_SAVING_DECISIONS.md).

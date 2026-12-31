@@ -34,7 +34,7 @@ export const routineSeriesEditorMessages = {
   "modules.training.routines.editor.moveInto.sets":
     "{count, plural, one {Its last set is left out, as the series has fewer rounds.} other {Its last # sets are left out, as the series has fewer rounds.}}",
   "modules.training.routines.editor.moveInto.notes":
-    "{count, plural, one {The note on one of its sets is left out.} other {The notes on # of its sets are left out.}}",
+    "{count, plural, one {A note on its sets or their recovery is left out.} other {# notes on its sets or their recovery are left out.}}",
   "modules.training.routines.editor.moveInto.move": "Move",
   "modules.training.routines.editor.moveOut": "Move out of series",
   "modules.training.routines.editor.moveOut.title": "Move {name} out of {place}?",
@@ -94,7 +94,7 @@ export const routineSeriesEditorMetadata: {
     count: { description: "How many of its sets the series has no round for", sample: 2 },
   }),
   "modules.training.routines.editor.moveInto.notes": values({
-    count: { description: "How many of its sets have a note", sample: 2 },
+    count: { description: "How many notes its sets and their recovery have", sample: 2 },
   }),
   "modules.training.routines.editor.moveOut.title": values({
     name: { description: "The exercise that moves", sample: "Push-up" },

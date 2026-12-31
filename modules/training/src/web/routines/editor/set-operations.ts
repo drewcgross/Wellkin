@@ -5,7 +5,7 @@ import {
   SetKind,
 } from "../../../routine/routine-document.ts";
 import { recoveryAfter, recoveryBetweenSets } from "../../../routine/set-summary.ts";
-import type { TargetField, TimeTarget } from "../../../routine/targets.ts";
+import type { TargetField } from "../../../routine/targets.ts";
 import type { DraftExercise, DraftSet, DraftTargets } from "./draft-steps.ts";
 
 // What the editor does to one exercise step's sets, together or one by one.
@@ -140,31 +140,37 @@ export function withTarget<Field extends TargetField>(
 export const noteSet = (step: DraftExercise, id: string, note: string): DraftExercise =>
   eachSet(step, id, (set) => ({ ...set, note: note === "" ? null : note }));
 
-/** A recovery of `time` with the note `before` had, so changing the time keeps it. */
-export const timed = (before: Recovery | null, time: TimeTarget | null): Recovery | null => {
-  const note = before?.note ?? null;
-  return time === null && note === null ? null : { time, note };
+/** What is changed of a recovery: its time, which leaves its note, or its note. */
+export type RecoveryChange = Partial<Recovery>;
+
+/** `before` with `change`; none once it has neither a time nor a note. */
+export const changedRecovery = (
+  before: Recovery | null,
+  change: RecoveryChange,
+): Recovery | null => {
+  const next = { time: null, note: null, ...before, ...change };
+  return next.time === null && next.note === null ? null : next;
 };
 
 /** One recovery between all the sets. */
-export function setSharedRecovery(step: DraftExercise, time: TimeTarget | null): DraftExercise {
+export function changeSharedRecovery(step: DraftExercise, change: RecoveryChange): DraftExercise {
   const before = recoveryBetweenSets(step);
   return {
     ...step,
     recoveryPer: RecoveryPer.Step,
-    recovery: timed(before === "varies" ? null : before, time),
+    recovery: changedRecovery(before === "varies" ? null : before, change),
     sets: step.sets.map((set) => ({ ...set, recovery: null })),
   };
 }
 
 /** The recovery after the set `id` alone; each of the others keeps the one it had. */
-export function setRecoveryAfter(
+export function changeRecoveryAfter(
   step: DraftExercise,
   id: string,
-  time: TimeTarget | null,
+  change: RecoveryChange,
 ): DraftExercise {
   const recoveries = recoveriesOf(step).map((recovery, index) =>
-    step.sets[index]?.id === id ? timed(recovery, time) : recovery,
+    step.sets[index]?.id === id ? changedRecovery(recovery, change) : recovery,
   );
   return withSets({ ...step, recoveryPer: RecoveryPer.Set, recovery: null }, step.sets, recoveries);
 }

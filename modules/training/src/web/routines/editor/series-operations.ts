@@ -7,12 +7,11 @@ import {
   TargetsPer,
 } from "../../../routine/routine-document.ts";
 import { setsOf } from "../../../routine/set-summary.ts";
-import type { TimeTarget } from "../../../routine/targets.ts";
-import type { DraftAny, DraftExercise, DraftMember, DraftSeries } from "./draft-steps.ts";
+import type { DraftAny, DraftExercise, DraftMember, DraftSeries, DraftSet } from "./draft-steps.ts";
 import { exerciseAt, inStep } from "./editor-state.ts";
 import type { RoutineDraft } from "./routine-draft.ts";
 import { fitRounds, roundId, roundsAsSets, setsAsRounds } from "./series-rounds.ts";
-import { changeTargets, timed } from "./set-operations.ts";
+import { changedRecovery, changeTargets, type RecoveryChange } from "./set-operations.ts";
 import { findStep, replaceStep, seriesHolding, seriesIn } from "./step-places.ts";
 
 // What the editor does to a series, and to a step that moves into one or out again. Undo, not
@@ -73,7 +72,7 @@ function lostAfter(step: DraftExercise, count: number, { unusable }: RoutineDraf
 
 /**
  * What `step` can't take into the series `to`: its warm-up sets, its other sets past the series'
- * rounds where they differ, and the notes on its sets. A new series has a round for each set.
+ * rounds where they differ, and the notes on its sets and their recovery. A new series has a round for each set.
  */
 export function lostInSeries(
   draft: RoutineDraft,
@@ -87,8 +86,22 @@ export function lostInSeries(
   return {
     warmUps: step.sets.length - kept.length,
     sets: lostAfter({ ...step, sets: kept }, rounds, draft),
-    notes: kept.filter(({ note }) => note !== null).length,
+    notes: [...kept.map(({ note }) => note), ...recoveryNotesOf(step, kept)].filter(
+      (note) => note !== null,
+    ).length,
   };
+}
+
+/** The note on each recovery after the sets `kept`, or the one between all of `step`'s. */
+function recoveryNotesOf(step: DraftExercise, kept: readonly DraftSet[]): (string | null)[] {
+  const isShared = step.recoveryPer === RecoveryPer.Step;
+  const after = step.sets.slice(0, -1).filter((set) => kept.includes(set));
+  const recoveries = isShared
+    ? step.sets.length > 1
+      ? [step.recovery]
+      : []
+    : after.map(({ recovery }) => recovery);
+  return recoveries.map((recovery) => recovery?.note ?? null);
 }
 
 /** How many rounds of the exercise `id` are lost outside its series: those past a step's sets. */
@@ -162,10 +175,10 @@ function renamed(draft: RoutineDraft, names: readonly [string, string][]): Routi
   return { ...draft, unusable: rename(draft.unusable), aims: rename(draft.aims) };
 }
 
-/** The recovery between rounds, or with `null` none; a note on it stays. */
-export const setRoundRecovery = (series: DraftSeries, time: TimeTarget | null): DraftSeries => ({
+/** The recovery between rounds, or none once it has neither a time nor a note. */
+export const changeRoundRecovery = (series: DraftSeries, change: RecoveryChange): DraftSeries => ({
   ...series,
-  recovery: timed(series.recovery, time),
+  recovery: changedRecovery(series.recovery, change),
 });
 
 /** Gives the round `id` of an exercise what is in its first, text that can't be used included. */

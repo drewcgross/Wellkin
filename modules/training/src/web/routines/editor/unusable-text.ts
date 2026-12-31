@@ -21,6 +21,8 @@ export const roundsField = (seriesId: string) => `${seriesId}.rounds`;
 /** What adds an exercise to a series. */
 export const addToSeriesField = (seriesId: string) => `${seriesId}.steps`;
 export const noteField = (id: string) => `${id}.note`;
+/** The note on the recovery after a set, between a step's sets by the first's id, or in a series. */
+export const recoveryNoteField = (id: string) => noteField(recoveryField(id));
 
 /** What a field's name says it belongs to, and which part of it. */
 export function partsOf(field: string): { id: string; part: string } {

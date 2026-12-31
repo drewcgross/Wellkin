@@ -90,7 +90,9 @@ export const VariedSetsIntoNew = meta.story({
     const dialog = await openMove(canvas, "Barbell back squat");
     await userEvent.click(dialog.getByRole("radio", { name: /^A new series/ }));
     await expect(dialog.getByText("Its 2 warm-up sets are left out.")).toBeVisible();
-    await expect(dialog.getByText("The note on one of its sets is left out.")).toBeVisible();
+    await expect(
+      dialog.getByText("A note on its sets or their recovery is left out."),
+    ).toBeVisible();
     await userEvent.click(dialog.getByRole("button", { name: "Move" }));
     const card = await cardOf(canvas, "2 Series");
     await expect(card.getByRole("textbox", { name: "Rounds" })).toHaveValue("3");
