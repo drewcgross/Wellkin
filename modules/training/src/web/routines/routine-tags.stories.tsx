@@ -28,10 +28,15 @@ const meta = preview.meta({
   },
 });
 
-const tagsShown = (canvas: Canvas) =>
-  canvas
-    .getAllByRole("button", { name: /^Remove .* from your tags$/ })
-    .map((button: HTMLElement) => button.getAttribute("aria-label"));
+// Tags load after the page around them, and settle after a change.
+const expectTags = (canvas: Canvas, names: string[]) =>
+  waitFor(() =>
+    expect(
+      canvas
+        .queryAllByRole("button", { name: /^Remove .* from your tags$/ })
+        .map((button: HTMLElement) => button.getAttribute("aria-label")),
+    ).toEqual(names.map((name) => `Remove ${name} from your tags`)),
+  );
 
 // One more on Wellkin's routine, one of the user's tags already, whatever its case; then it goes.
 export const AddedAndTakenOff = meta.story({
@@ -46,7 +51,7 @@ export const AddedAndTakenOff = meta.story({
       "role",
       "status",
     );
-    await expect(tagsShown(canvas)).toEqual(["Remove Weekend from your tags"]);
+    await expectTags(canvas, ["Weekend"]);
     await expect(add).toHaveFocus();
     await userEvent.click(canvas.getByRole("button", { name: "Remove Weekend from your tags" }));
     await canvas.findByText("Weekend removed from this routine.");
@@ -87,7 +92,7 @@ export const NewRoutine = meta.story({
   parameters: { board: "15-new-routine" },
   play: async ({ canvas }) => {
     const card = within(await canvas.findByRole("region", { name: "Your tags" }));
-    await expect(tagsShown(card)).toEqual(["Remove Gym from your tags"]);
+    await expectTags(card, ["Gym"]);
     await expect(canvas.queryByRole("heading", { name: "Muscles and equipment" })).toBeNull();
   },
 });
@@ -105,7 +110,7 @@ export const FilteredByTag = meta.story({
   play: async ({ canvas }) => {
     const panel = await panelOf(canvas);
     const list = await listOf(canvas);
-    await userEvent.click(panel.getByRole("button", { name: "Your tags" }));
+    await userEvent.click(await panel.findByRole("button", { name: "Your tags" }));
     const facet = within(panel.getByRole("group", { name: "Your tags" }));
     await expect(facet.getAllByRole("checkbox")).toHaveLength(2);
     await userEvent.click(facet.getByRole("checkbox", { name: "Weekend" }));
@@ -126,9 +131,9 @@ export const PhoneFilteredByTag = meta.story({
   globals: PHONE,
   play: async ({ canvas }) => {
     const sheet = await openSheet(canvas);
-    await userEvent.click(sheet.getByRole("button", { name: "Your tags" }));
-    await expect(sheet.getByRole("checkbox", { name: "Weekend" })).toBeChecked();
-    await expect(sheet.getByRole("status")).toHaveTextContent("4 routines");
+    await userEvent.click(await sheet.findByRole("button", { name: "Your tags" }));
+    await expect(await sheet.findByRole("checkbox", { name: "Weekend" })).toBeChecked();
+    await waitFor(() => expect(sheet.getByRole("status")).toHaveTextContent("4 routines"));
   },
 });
 
