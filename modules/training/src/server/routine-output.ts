@@ -82,6 +82,8 @@ const equipmentOutput = z.object({
   }),
 });
 
+const retiredAt = z.iso.datetime().nullable();
+
 const summaryFields = {
   id: z.uuid(),
   name: z.string(),
@@ -109,6 +111,9 @@ export const routineSummaryOutput = z.object({
   group: z.enum(RoutineGroup).meta({
     description: "The catalogue heading it is listed under, worked out from its exercises.",
   }),
+  retiredAt: retiredAt.meta({
+    description: "When it was retired. A retired one is listed only as the user's favourite.",
+  }),
 });
 export type RoutineSummary = z.infer<typeof routineSummaryOutput>;
 
@@ -124,7 +129,7 @@ export const routineOutput = z.object({
   exercises: z.array(routineExerciseOutput).meta({
     description: "Each exercise the steps name, once, as it is now.",
   }),
-  retiredAt: z.iso.datetime().nullable(),
+  retiredAt,
   version: z.number().int().positive(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

@@ -62,7 +62,10 @@ export function useFavourite(exercise: FavouriteSubject) {
     onSuccess: (kept) =>
       queryClient.setQueryData<Favourites>(FAVOURITES_KEY, (was) => {
         const others = (was?.exercises ?? []).filter((id) => id !== exercise.id);
-        return { exercises: kept.favourite ? [...others, exercise.id] : others };
+        return {
+          routines: was?.routines ?? [],
+          exercises: kept.favourite ? [...others, exercise.id] : others,
+        };
       }),
     onError: (error, favourite) => {
       const code = error instanceof FailedResult ? error.failure.code : ErrorCode.Internal;

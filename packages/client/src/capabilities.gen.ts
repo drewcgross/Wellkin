@@ -1144,6 +1144,21 @@ export interface Capabilities {
       version: number;
     };
   };
+  /** Put one of the user's personal tags on a routine, a Wellkin routine or one of their own, retired and not ready ones included, by the tag's name: the user's tag with that name, ignoring case, or a new one when they have none. A user has one set of tags, for exercises and routines alike. The routine itself never changes, and tags are private to the user: another user's tag of the same name is never matched. Putting on a tag already on changes nothing. Returns the tag. Fails with not_found if there is no such routine or it is another user's, and with rule_violation on `name`: `required` when the name is blank, `too_many` when it would be a new tag and the user already has 100. */
+  "modules.training.addRoutinePersonalTag": {
+    input: {
+      routine: string;
+      name: string;
+    };
+    output: {
+      routine: string;
+      tag: {
+        id: string;
+        name: string;
+        version: number;
+      };
+    };
+  };
   /** Add a reference image to a system exercise, retired ones included, as addExerciseImage does to a user's own: a JPEG, PNG or WebP file, base64-encoded. The file is at most 3144960 bytes, which is 4193280 base64 characters; the request body is at most 4194304 bytes, and a larger one fails with invalid_input before anything else is checked. Shrink a larger source before upload: Wellkin's own app draws it at most 2048 px on its long edge and lowers its quality until it fits. It is turned upright, shrunk to at most 1600 px, re-encoded as WebP without metadata, with a 320 px thumbnail. Every user sees it. The administrator is responsible for having the right to use it. An exercise holds up to 5 images. Idempotent on id (outcome `replayed`). Fails with not_found if there is no such system exercise or the id is another exercise's image, and with rule_violation on `image` as addExerciseImage does. Administrators only. */
   "modules.training.addSystemExerciseImage": {
     input: {
@@ -5854,14 +5869,15 @@ export interface Capabilities {
       }[];
     };
   };
-  /** List the ids of the user's favourite exercises, in the order they were marked. A favourite stays through its exercise's retirement, so retired exercises may be among them (getExercise marks them retired); the library never lists retired exercises. Only the user's own favourites, never another user's. Unpaged: at most one per exercise the user can see, and there are at most 2000 system exercises and 1000 of the user's own. */
+  /** List the ids of the user's favourite exercises and favourite routines, each in the order they were marked. A favourite stays through its exercise's or routine's retirement, so retired ones may be among them (getExercise and getRoutine mark them retired); the library never lists retired exercises, and listRoutines lists a retired routine only while it is a favourite. Only the user's own favourites, never another user's. Unpaged: at most one per exercise and routine the user can see, and there are at most 2000 system exercises and 1000 of the user's own, and 2000 Wellkin routines and 1000 of the user's own. */
   "modules.training.listFavourites": {
     input: Record<string, never>;
     output: {
       exercises: string[];
+      routines: string[];
     };
   };
-  /** List the user's personal tags by name, each with the ids of the exercises it is on, in the order it was put on them. A tag on no exercise is listed too, to put on again. A tag stays on an exercise through its retirement, so retired exercises may be among them (getExercise marks them retired); the library never lists retired exercises. Only the user's own tags, never another user's. Unpaged: a user has at most 100 tags. */
+  /** List the user's personal tags by name, each with the ids of the exercises and of the routines it is on, in the order it was put on them. A user has one set of tags, for both. A tag on nothing is listed too, to put on again. A tag stays on an exercise or routine through its retirement, so retired ones may be among them (getExercise and getRoutine mark them retired). Only the user's own tags, never another user's. Unpaged: a user has at most 100 tags. */
   "modules.training.listPersonalTags": {
     input: Record<string, never>;
     output: {
@@ -5870,6 +5886,7 @@ export interface Capabilities {
         name: string;
         version: number;
         exercises: string[];
+        routines: string[];
       }[];
     };
   };
@@ -5887,7 +5904,7 @@ export interface Capabilities {
       }[];
     };
   };
-  /** List the routines the user can use: Wellkin's that are ready to use, and all the user's own, never retired ones. Ordered by catalogue heading (full body, upper body, lower body, core and hips, cardio, mobility, mixed activities, then the user's own that aren't ready), then by name. Unpaged: there are at most 2000 Wellkin routines and 1000 of the user's own. Listing a routine never means it is recommended or suitable. */
+  /** List the routines the user can use: Wellkin's that are ready to use, and all the user's own, never retired ones; and beside them the user's favourites that are retired (marked by retiredAt) or Wellkin's not ready to use (marked by ready), to show among favourites only. Ordered by catalogue heading (full body, upper body, lower body, core and hips, cardio, mobility, mixed activities, then those that aren't ready), then by name. Unpaged: there are at most 2000 Wellkin routines and 1000 of the user's own. Listing a routine never means it is recommended or suitable. */
   "modules.training.listRoutines": {
     input: Record<string, never>;
     output: {
@@ -5939,6 +5956,7 @@ export interface Capabilities {
           unspecified: string[];
         };
         group: "full_body" | "upper_body" | "lower_body" | "core_and_hips" | "cardio" | "mobility" | "mixed" | "not_ready";
+        retiredAt: string | null;
       }[];
     };
   };
@@ -6061,7 +6079,7 @@ export interface Capabilities {
       id: string;
     };
   };
-  /** Take one of the user's personal tags off an exercise. The tag itself stays, for other exercises and to put on again. Taking off a tag that isn't on changes nothing. Fails with not_found if there is no such exercise or tag, or either is another user's. */
+  /** Take one of the user's personal tags off an exercise. The tag itself stays, for other exercises, for routines and to put on again. Taking off a tag that isn't on changes nothing. Fails with not_found if there is no such exercise or tag, or either is another user's. */
   "modules.training.removePersonalTag": {
     input: {
       exercise: string;
@@ -6079,6 +6097,17 @@ export interface Capabilities {
     };
     output: {
       id: string;
+    };
+  };
+  /** Take one of the user's personal tags off a routine. The tag itself stays, for other routines, for exercises and to put on again. Taking off a tag that isn't on changes nothing. Fails with not_found if there is no such routine or tag, or either is another user's. */
+  "modules.training.removeRoutinePersonalTag": {
+    input: {
+      routine: string;
+      tag: string;
+    };
+    output: {
+      routine: string;
+      tag: string;
     };
   };
   /** Remove a reference image from a system exercise. It is deleted for good; users' copies of the exercise keep their own. Fails with not_found if there is no such image on a system exercise (removing it twice included). Administrators only. */
@@ -6099,7 +6128,7 @@ export interface Capabilities {
       id: string;
     };
   };
-  /** Rename one of the user's personal tags. Its exercises refer to it, so the new name applies everywhere it is on. Fails with not_found if the user has no such tag, with conflict if expectedVersion is not its current version, and with rule_violation on `name`: `required` when blank, `name_taken` when another of the user's tags has the name, ignoring case. */
+  /** Rename one of the user's personal tags. Its exercises and routines refer to it, so the new name applies everywhere it is on. Fails with not_found if the user has no such tag, with conflict if expectedVersion is not its current version, and with rule_violation on `name`: `required` when blank, `name_taken` when another of the user's tags has the name, ignoring case. */
   "modules.training.renamePersonalTag": {
     input: {
       tag: string;
@@ -6391,6 +6420,17 @@ export interface Capabilities {
     };
     output: {
       exercise: string;
+      favourite: boolean;
+    };
+  };
+  /** Mark or unmark a routine as one of the user's favourites: a Wellkin routine or one of their own, retired and not ready ones included. Favourites are private to the user, and the routine itself never changes. Marking one already marked, or unmarking one that isn't, changes nothing. The last choice made wins: there is no expectedVersion. Returns whether it is now a favourite. Fails with not_found if there is no such routine or it is another user's. */
+  "modules.training.setRoutineFavourite": {
+    input: {
+      routine: string;
+      favourite: boolean;
+    };
+    output: {
+      routine: string;
       favourite: boolean;
     };
   };
@@ -6913,6 +6953,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/addReferenceLink",
     kind: "command",
   },
+  "modules.training.addRoutinePersonalTag": {
+    path: "/api/capabilities/modules/training/addRoutinePersonalTag",
+    kind: "command",
+  },
   "modules.training.addSystemExerciseImage": {
     path: "/api/capabilities/modules/training/addSystemExerciseImage",
     kind: "command",
@@ -7037,6 +7081,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/removeReferenceLink",
     kind: "command",
   },
+  "modules.training.removeRoutinePersonalTag": {
+    path: "/api/capabilities/modules/training/removeRoutinePersonalTag",
+    kind: "command",
+  },
   "modules.training.removeSystemExerciseImage": {
     path: "/api/capabilities/modules/training/removeSystemExerciseImage",
     kind: "command",
@@ -7083,6 +7131,10 @@ export const capabilityRoutes = {
   },
   "modules.training.setFavourite": {
     path: "/api/capabilities/modules/training/setFavourite",
+    kind: "command",
+  },
+  "modules.training.setRoutineFavourite": {
+    path: "/api/capabilities/modules/training/setRoutineFavourite",
     kind: "command",
   },
   "system.account.chooseAvatar": {

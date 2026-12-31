@@ -1,23 +1,33 @@
 import { defineCapability } from "@wellkin/core/server";
-import { isNull } from "drizzle-orm";
+import { eq, inArray, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { ExerciseOrigin } from "../vocabulary/exercise-terms.ts";
 import { routineSummaryOutput } from "./routine-output.ts";
 import { summariesOf, visibleRoutines } from "./routine-reads.ts";
 import { MAX_PRIVATE_ROUTINES, MAX_SYSTEM_ROUTINES } from "./routine-writes.ts";
-import { routine } from "./schema.ts";
+import { routine, routineFavourite } from "./schema.ts";
 
 export const listRoutines = defineCapability({
   id: "modules.training.listRoutines",
   kind: "query",
-  description: `List the routines the user can use: Wellkin's that are ready to use, and all the user's own, never retired ones. Ordered by catalogue heading (full body, upper body, lower body, core and hips, cardio, mobility, mixed activities, then the user's own that aren't ready), then by name. Unpaged: there are at most ${MAX_SYSTEM_ROUTINES} Wellkin routines and ${MAX_PRIVATE_ROUTINES} of the user's own. Listing a routine never means it is recommended or suitable.`,
+  description: `List the routines the user can use: Wellkin's that are ready to use, and all the user's own, never retired ones; and beside them the user's favourites that are retired (marked by retiredAt) or Wellkin's not ready to use (marked by ready), to show among favourites only. Ordered by catalogue heading (full body, upper body, lower body, core and hips, cardio, mobility, mixed activities, then those that aren't ready), then by name. Unpaged: there are at most ${MAX_SYSTEM_ROUTINES} Wellkin routines and ${MAX_PRIVATE_ROUTINES} of the user's own. Listing a routine never means it is recommended or suitable.`,
   input: z.strictObject({}),
   output: z.object({ items: z.array(routineSummaryOutput) }),
   async handler(ctx) {
-    const rows = await visibleRoutines(ctx, isNull(routine.retiredAt));
+    const favourites = ctx.db
+      .select({ id: routineFavourite.routineId })
+      .from(routineFavourite)
+      .where(eq(routineFavourite.userId, ctx.userId));
+    const marked = new Set((await favourites).map(({ id }) => id));
+    const rows = await visibleRoutines(
+      ctx,
+      or(isNull(routine.retiredAt), inArray(routine.id, favourites)),
+    );
     const items = await summariesOf(ctx, rows);
     return {
-      items: items.filter(({ origin, ready }) => ready || origin === ExerciseOrigin.Private),
+      items: items.filter(
+        ({ id, origin, ready }) => ready || origin === ExerciseOrigin.Private || marked.has(id),
+      ),
     };
   },
 });

@@ -30,7 +30,7 @@ export const build = stepBuilder(() => idOf("001", ++steps));
 export function define({
   steps: sent,
   ...facts
-}: Partial<Pick<Routine, "origin" | "level" | "description" | "note">> & {
+}: Partial<Pick<Routine, "origin" | "level" | "description" | "note" | "retiredAt">> & {
   name: string;
   steps: StepInput[];
 }): StoryRoutine {
@@ -50,6 +50,7 @@ export function define({
     id: idOf("002", ++routines),
     origin: "private",
     level: null,
+    retiredAt: null,
     ...facts,
     ready,
     activityCategories: [...activities.values()],
@@ -64,7 +65,6 @@ export function define({
       exercises: exercises.map(
         ({ muscleGroups: _muscles, meaning: _meaning, ...exercise }) => exercise,
       ),
-      retiredAt: null,
       version: 1,
       createdAt: "2026-12-01T08:00:00.000Z",
       updatedAt: "2026-12-01T08:00:00.000Z",

@@ -185,10 +185,10 @@ export const favourite = trainingSchema.table(
 );
 
 /**
- * A personal tag: a name a user gives to exercises to organize them for themselves, private to
- * them. Its exercises refer to it by id, so a rename applies everywhere. Code never reads what a
- * name means: a tag named like an activity is still only the user's tag. Names are unique per
- * user, ignoring case, so typing one the user already has finds it.
+ * A personal tag: a name a user gives to exercises and routines to organize them for
+ * themselves, private to them. Both refer to it by id, so a rename applies everywhere. Code
+ * never reads what a name means: a tag named like an activity is still only the user's tag.
+ * Names are unique per user, ignoring case, so typing one the user already has finds it.
  */
 export const personalTag = trainingSchema.table(
   "personal_tag",
@@ -310,6 +310,47 @@ export const routine = trainingSchema.table(
 );
 
 export type RoutineRow = typeof routine.$inferSelect;
+
+/**
+ * A favourite routine: a routine a user marked to find again, private to them, as `favourite`
+ * is for exercises, whose rows and history it leaves as they are (#343). Unmarking deletes the
+ * row; history is kept by core's trigger. It outlives its routine's retirement.
+ */
+export const routineFavourite = trainingSchema.table(
+  "routine_favourite",
+  {
+    id: uuid("id").primaryKey(),
+    // A FK to core's user, for integrity only, is added in the migration.
+    userId: uuid("user_id").notNull(),
+    routineId: uuid("routine_id")
+      .notNull()
+      .references(() => routine.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [uniqueIndex("routine_favourite_user_routine_idx").on(table.userId, table.routineId)],
+);
+
+/**
+ * A personal tag on a routine, a Wellkin one or the user's own: the routine itself is never
+ * changed. The tag is one the user may have on exercises too (`personalTag`). Taking it off
+ * deletes the row; history is kept by core's trigger.
+ */
+export const routinePersonalTag = trainingSchema.table(
+  "routine_personal_tag",
+  {
+    id: uuid("id").primaryKey(),
+    personalTagId: uuid("personal_tag_id")
+      .notNull()
+      .references(() => personalTag.id),
+    routineId: uuid("routine_id")
+      .notNull()
+      .references(() => routine.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("routine_personal_tag_tag_routine_idx").on(table.personalTagId, table.routineId),
+  ],
+);
 
 export type ReferenceLinkRow = typeof referenceLink.$inferSelect;
 

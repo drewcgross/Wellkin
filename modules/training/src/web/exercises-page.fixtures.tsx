@@ -91,7 +91,7 @@ const setFavouriteBody = z.object({ exercise: z.string(), favourite: z.boolean()
 export const favouritesApi = (favourites: readonly string[] = []) => {
   let kept = [...favourites];
   return [
-    http.post(FAVOURITES, () => ok({ exercises: kept })),
+    http.post(FAVOURITES, () => ok({ exercises: kept, routines: [] })),
     http.post(SET_FAVOURITE, async ({ request }) => {
       const { exercise, favourite } = setFavouriteBody.parse(await request.json());
       kept = kept.filter((id) => id !== exercise);
@@ -116,7 +116,12 @@ export interface StoryTag {
  * name, ignoring case, or makes one, and taking one off keeps.
  */
 export const personalTagsApi = (tags: readonly StoryTag[] = []) => {
-  const kept = tags.map((tag) => ({ ...tag, version: 1, exercises: [...tag.exercises] }));
+  const kept = tags.map((tag) => ({
+    ...tag,
+    version: 1,
+    exercises: [...tag.exercises],
+    routines: [] as string[],
+  }));
   let made = 0;
   return [
     http.post(TAGS, () =>
@@ -131,6 +136,7 @@ export const personalTagsApi = (tags: readonly StoryTag[] = []) => {
           name: name.trim(),
           version: 1,
           exercises: [],
+          routines: [],
         };
         kept.push(tag);
       }

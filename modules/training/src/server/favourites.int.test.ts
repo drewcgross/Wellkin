@@ -50,14 +50,20 @@ describe("favourite exercises", () => {
     await mark(exercises.mine.id);
     expect(await favourites()).toEqual({
       ok: true,
-      value: { exercises: expect.arrayContaining([exercises.pushUp.id, exercises.mine.id]) },
+      value: {
+        exercises: expect.arrayContaining([exercises.pushUp.id, exercises.mine.id]),
+        routines: [],
+      },
     });
 
     expect(await mark(exercises.pushUp.id, false)).toEqual({
       ok: true,
       value: { exercise: exercises.pushUp.id, favourite: false },
     });
-    expect(await favourites()).toEqual({ ok: true, value: { exercises: [exercises.mine.id] } });
+    expect(await favourites()).toEqual({
+      ok: true,
+      value: { exercises: [exercises.mine.id], routines: [] },
+    });
 
     await mark(exercises.mine.id, false);
   });
@@ -69,14 +75,20 @@ describe("favourite exercises", () => {
       ok: true,
       value: { favourite: false },
     });
-    expect(await favourites()).toEqual({ ok: true, value: { exercises: [exercises.plank.id] } });
+    expect(await favourites()).toEqual({
+      ok: true,
+      value: { exercises: [exercises.plank.id], routines: [] },
+    });
 
     await mark(exercises.plank.id, false);
   });
 
   test("another user's favourites are never visible", async () => {
     await mark(exercises.pushUp.id);
-    expect(await favourites(someoneElse.id)).toEqual({ ok: true, value: { exercises: [] } });
+    expect(await favourites(someoneElse.id)).toEqual({
+      ok: true,
+      value: { exercises: [], routines: [] },
+    });
 
     await mark(exercises.pushUp.id, false);
   });
@@ -85,7 +97,7 @@ describe("favourite exercises", () => {
     await mark(exercises.burpee.id);
     await ctx.seed((tx) => deleteSeedExercise(tx, exercises.burpee.id, now));
 
-    expect(await favourites()).toEqual({ ok: true, value: { exercises: [] } });
+    expect(await favourites()).toEqual({ ok: true, value: { exercises: [], routines: [] } });
   });
 
   test("another user's exercise, a deleted one and a missing one can't be marked", async () => {
@@ -100,7 +112,10 @@ describe("favourite exercises", () => {
       await tx.update(exercise).set({ retiredAt: now }).where(eq(exercise.id, exercises.squat.id));
     });
 
-    expect(await favourites()).toEqual({ ok: true, value: { exercises: [exercises.squat.id] } });
+    expect(await favourites()).toEqual({
+      ok: true,
+      value: { exercises: [exercises.squat.id], routines: [] },
+    });
     expect(await mark(exercises.squat.id, false)).toMatchObject({
       ok: true,
       value: { favourite: false },
