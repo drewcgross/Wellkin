@@ -207,6 +207,10 @@ export const ByName = meta.story({
     await expect(lowerBack).toHaveAccessibleDescription("Work");
     await expect(region(muscles, "lower-back")).toHaveClass("fill-figure-primary");
     await lowerBackFound(canvas);
+    // Closed again, the choice stays.
+    await userEvent.click(muscles.getByRole("button", { name: "Choose by name" }));
+    await expect(muscles.queryByRole("button", { name: "Lower back" })).toBeNull();
+    await lowerBackFound(canvas);
   },
 });
 

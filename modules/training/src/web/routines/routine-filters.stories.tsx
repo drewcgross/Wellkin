@@ -84,6 +84,11 @@ export const ByActivity = meta.story({
     await userEvent.click(panel.getByRole("checkbox", { name: "Martial arts" }));
     const list = await listOf(canvas);
     await waitFor(() => expect(rows(list)).toEqual(["Boxing and core"]));
+    // Closed again, what is chosen in it still counts.
+    await userEvent.click(legend);
+    await expect(legend).toHaveAttribute("aria-expanded", "false");
+    await expect(panel.queryByRole("checkbox", { name: "Martial arts" })).toBeNull();
+    await expect(rows(list)).toEqual(["Boxing and core"]);
   },
 });
 

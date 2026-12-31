@@ -198,14 +198,27 @@ export const PhoneLoading = meta.story({
   parameters: { board: "59-phone-loading" },
 });
 
+let isDown = true;
 export const Failed = meta.story({
   parameters: { board: "54-failed" },
   beforeEach: ({ msw }) => {
-    msw.use(http.post(LIST, () => failure("internal", 500)));
+    isDown = true;
+    msw.use(http.post(LIST, () => (isDown ? failure("internal", 500) : undefined)));
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("alert")).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible();
+  },
+});
+export const FailedThenRetried = meta.story({
+  ...Failed.input,
+  parameters: {},
+  play: async ({ canvas }) => {
+    const retry = await canvas.findByRole("button", { name: "Try again" });
+    isDown = false;
+    await userEvent.click(retry);
+    await expect(await canvas.findByRole("link", { name: "Easy run" })).toBeVisible();
+    await expect(canvas.queryByRole("alert")).toBeNull();
   },
 });
 export const PhoneFailed = meta.story({

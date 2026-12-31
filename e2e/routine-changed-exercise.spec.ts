@@ -1,19 +1,13 @@
 import { randomUUID } from "node:crypto";
-import type { Page } from "@playwright/test";
 import { PersonaKey } from "@wellkin/dev-seed";
 import { expectNoAxeViolations } from "./axe.ts";
 import { expect, test } from "./fixtures.ts";
 import { restoreTrainingAfterEach } from "./restore.ts";
+import { saveRoutine } from "./routines.ts";
 
 // An exercise changes and then retires under a routine that uses it: the routine keeps it as it
 // was until its owner says otherwise. The exercise is retired after the journey, as others are.
 restoreTrainingAfterEach(PersonaKey.New);
-
-async function save(page: Page) {
-  // By keyboard: in development the persona button lies over the save bar's corner.
-  await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
-  await expect(page.getByText("Routine saved")).toBeVisible();
-}
 
 test("a changed exercise is reviewed, and a retired one replaced", async ({ page }) => {
   const suffix = randomUUID().slice(0, 8);
@@ -39,7 +33,7 @@ test("a changed exercise is reviewed, and a retired one replaced", async ({ page
   const step = page.getByRole("region", { name: `1 ${exercise}` });
   await step.getByRole("textbox", { name: "Reps", exact: true }).fill("12");
   await step.getByRole("textbox", { name: "RIR" }).fill("2");
-  await save(page);
+  await saveRoutine(page);
   const editorPath = page.url();
 
   await page.goto(exercisePath);
@@ -61,7 +55,7 @@ test("a changed exercise is reviewed, and a retired one replaced", async ({ page
   await expect(review.getByText("Reps in reserve: 2")).toBeVisible();
   await expectNoAxeViolations(page);
   await review.getByRole("button", { name: "Use current" }).click();
-  await save(page);
+  await saveRoutine(page);
   await page.reload();
   await expect(step.getByRole("textbox", { name: "Reps", exact: true })).toHaveValue("12");
   await expect(step.getByRole("textbox", { name: "RIR" })).toHaveCount(0);
@@ -70,7 +64,7 @@ test("a changed exercise is reviewed, and a retired one replaced", async ({ page
   await expect(copy.getByRole("button", { name: "Review changes" })).toBeVisible();
   await copy.getByRole("button", { name: `Actions for ${exercise}` }).click();
   await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
-  await save(page);
+  await saveRoutine(page);
 
   await page.goto(exercisePath);
   await detail.getByRole("button", { name: `Actions for ${exercise}` }).click();
@@ -87,7 +81,7 @@ test("a changed exercise is reviewed, and a retired one replaced", async ({ page
   await library.getByRole("button", { name: "Replace with Push-up", exact: true }).click();
   const pushUp = page.getByRole("region", { name: "1 Push-up" });
   await expect(pushUp.getByRole("textbox", { name: "Reps", exact: true })).toHaveValue("12");
-  await save(page);
+  await saveRoutine(page);
   await page.reload();
   await expect(pushUp.getByRole("textbox", { name: "Reps", exact: true })).toHaveValue("12");
   await expect(page.getByText(/Retired from the library/)).toHaveCount(0);
