@@ -129,7 +129,7 @@ export const Wellkin = meta.story({
   parameters: { board: "33-wellkin" },
   play: async ({ canvas }) => {
     await opened(canvas, "Upper body strength");
-    const partOf = canvas.getByRole("link", { name: "Part of Upper and lower split" });
+    const partOf = canvas.getByRole("link", { name: "Upper and lower split" });
     await expect(partOf).toBeVisible();
     // Room for a finger.
     await expect(partOf.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);

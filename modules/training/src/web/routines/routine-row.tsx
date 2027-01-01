@@ -10,7 +10,7 @@ import { useTrainingText } from "../training-text.ts";
 import { activitiesText } from "../names-text.ts";
 import { ROUTINE_LINK } from "./list-place.ts";
 import { type ChosenMuscles, involvementIn } from "./routine-muscle-filter.ts";
-import { NOT_READY, useRoutineScope } from "./routine-scope.tsx";
+import { useRoutineScope } from "./routine-scope.tsx";
 import type { RoutineSummary } from "./routines-query.ts";
 import type { ViewLink } from "./routines-view.ts";
 import { WholeWords } from "./step-parts.tsx";
@@ -48,7 +48,7 @@ export function RoutineRow({
 }) {
   const say = useTrainingText();
   const text = useText();
-  const { system } = useRoutineScope();
+  const { system, notReady } = useRoutineScope();
   const narrow = useNarrowPage();
   const nameId = useId();
   const hasExercises = routine.exerciseCount > 0;
@@ -65,9 +65,7 @@ export function RoutineRow({
       ? [say({ key: "modules.training.routines.includesRetired" })]
       : []),
     ...(routine.retiredAt === null ? [] : [say({ key: "modules.training.detail.retired" })]),
-    ...(routine.ready
-      ? []
-      : [say(system ? NOT_READY : { key: "modules.training.routines.detailsMissing" })]),
+    ...(routine.ready ? [] : [say(notReady)]),
   ];
   const primary = routine.muscles.primary.map(({ id }) => id);
   const sought = involvementIn(routine.muscles, chosen.work).secondary;

@@ -73,6 +73,17 @@ export const Routines = meta.story({
 });
 export const PhoneRoutines = meta.story({ ...Routines.input, globals: PHONE });
 
+// Whose to show is the users' own choice, which this list doesn't offer.
+export const AddressedAsYours = meta.story({
+  args: { at: `${ROUTINES}?show=yours` },
+  play: async ({ canvas }) => {
+    const list = await listIn(canvas);
+    await expect(await list.findByRole("link", { name: "Core basics" })).toBeVisible();
+    await userEvent.click(list.getByRole("link", { name: "Core basics" }));
+    await opened(canvas, "Core basics");
+    await expect(canvas.getByRole("link", { name: "All routines" })).toBeVisible();
+  },
+});
 // Show retired routines lists a retired one, whose page offers only Restore.
 export const ShowRetired = meta.story({
   play: async ({ canvas }) => {

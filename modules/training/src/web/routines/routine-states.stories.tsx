@@ -13,6 +13,7 @@ import {
   pageOf,
   PHONE,
   RoutedRoutines,
+  ROUTINES,
   routinesApi,
   type Canvas,
 } from "./routines-page.fixtures.tsx";
@@ -39,6 +40,29 @@ export const RoutineLoading = meta.story({
     await expect(await canvas.findByRole("status", { name: "Loading" })).toBeVisible();
   },
 });
+
+// Left out of the list, one of Wellkin's still opens from a link: a reader can't finish it.
+export const NotReady = meta.story({
+  args: { entries: [pageOf("Full body two")] },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...routinesApi(
+        ROUTINES.map(({ full, summary }) =>
+          full.name === "Full body two"
+            ? { full: { ...full, ready: false }, summary: { ...summary, ready: false } }
+            : { full, summary },
+        ),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await opened(canvas, "Full body two");
+    await expect(canvas.getByText("This routine isn't ready to use yet.")).toBeVisible();
+    await expect(canvas.queryByText(/details missing/)).toBeNull();
+    await expect(canvas.queryByRole("link", { name: "Edit" })).toBeNull();
+  },
+});
+export const PhoneNotReady = meta.story({ ...NotReady.input, globals: PHONE });
 
 let isDown = true;
 export const RoutineFailed = meta.story({

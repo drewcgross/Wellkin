@@ -42,7 +42,7 @@ export function InThisGroup({
   );
 }
 
-/** Links to the groups a routine is in, for one opened from none of them. */
+/** Links to the groups a routine is in, but for the one it was opened from. */
 export function PartOfGroups({
   groups,
   linkTo,
@@ -55,14 +55,18 @@ export function PartOfGroups({
 }) {
   const say = useTrainingText();
   return groups.map(({ id, name }) => (
-    <Link
-      key={id}
-      {...linkTo(id)}
-      className="text-primary hover:text-primary-hover -mx-2 flex min-h-11 w-fit items-center px-2 font-semibold break-words no-underline hover:underline focus-visible:-outline-offset-4"
-      onClick={onOpen}
-    >
-      {/* oxlint-disable-next-line wellkin/fixed-control-label -- the link's text is the name of the group it opens */}
-      {say({ key: "modules.training.routineGroups.partOf", values: { group: name } })}
-    </Link>
+    <p key={id} className="flex items-baseline">
+      <span className="text-text-muted shrink-0">
+        {say({ key: "modules.training.routineGroups.partOf" })}
+      </span>
+      <Link
+        {...linkTo(id)}
+        className="text-primary hover:text-primary-hover -mr-2 flex min-h-11 min-w-0 items-center px-1 font-semibold no-underline hover:underline focus-visible:-outline-offset-4"
+        onClick={onOpen}
+      >
+        {/* oxlint-disable-next-line wellkin/fixed-control-label -- the link's text is the name of the group it opens */}
+        <span className="min-w-0 break-words">{name}</span>
+      </Link>
+    </p>
   ));
 }

@@ -8,7 +8,7 @@ export const routineGroupMessages = {
   "modules.training.routineGroups.name": "{group}",
   "modules.training.routineGroups.time": "{time} each",
   "modules.training.routineGroups.more": "+{count} more",
-  "modules.training.routineGroups.partOf": "Part of {group}",
+  "modules.training.routineGroups.partOf": "Part of",
   "modules.training.routineGroups.inThis": "In this group",
   "modules.training.routineGroups.muscles": "Primary muscles, working sets in total",
   "modules.training.routineGroups.muscles.noSets": "Primary muscles",

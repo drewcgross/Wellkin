@@ -84,7 +84,7 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 
 ## Browse and view (#339)
 
-* **Not-ready Wellkin routines** are left out of the list, but still open from a direct link, marked not ready.
+* **Not-ready Wellkin routines** are left out of the list, but still open from a direct link, marked not ready: "This routine isn't ready to use yet." A reader can't finish it, so nothing else is asked.
 * **Previous and next** follow the results the routine was opened from, kept in history state with the search, so neither enters the address. The browser's Back retraces one routine at a time; the page's own way back goes to the list as it was left.
 * **The way back** reads "All routines", or "Back to results" after a search, Yours or a filter the list offers, without the boards' count: `docs/coding-standards/frontend.md` keeps computed values out of link labels.
 * **Catalogue groups,** first rule that applies: Required details missing; without strength, Mobility when that is the only activity, else Cardio; strength with another activity, Mixed activities; two thirds upper body and two thirds lower body, Full body; two thirds upper, Upper body; lower, Lower body; core, or no upper body at all, Core and hips; else Full body. A region's share is the working sets with a primary muscle there, over those naming any primary muscle, so a deadlift counts for lower body and core alike. Each muscle group names its own region. An exercise with no activity category decides nothing by itself. A routine whose exercises name no muscles is Full body.
@@ -131,11 +131,12 @@ See [Routine filters](ROUTINE_FILTER_DECISIONS.md).
 
 * **"Made to go together"** stands above the whole list only: a search, a filter, chosen muscles, Yours and Favourites hide it, and administration never shows it. Groups are in order of name.
 * **The address** of a group is the list's own with `?group=`; a routine opened in a group keeps it, so a reload or a shared link stays in the group. Anything that leads out of the group drops it, a copy of the routine included.
+* **"Part of"** on a routine's page links each group it is in, but for the one it was opened in, which the way back names already.
 * **A routine not in the group its address names** (retired, or taken out) opens as from the list, without a word about the group.
 * **A group's time** spans its routines' times as their own rows show them: "About 30 min each", "About 15–50 min each". When any has none, the group reads "No time estimate".
-* **A group's muscles** add up the working sets for each primary muscle, most first and then by name; the boards draw ties in another order. A mobility routine does no working sets, so it adds nothing unless every routine is one: then the box reads "Muscles stretched", without counts.
+* **A group's muscles** add up the working sets for each primary muscle, most first and then by name; the boards draw ties in another order. A mobility routine does no working sets, so it adds nothing unless every routine is one: then the box reads "Muscles stretched", without counts. A muscle the routines only warm up is named too, last and without a count; when that is all there is, the heading reads "Primary muscles".
 * **Rows on a narrow page** show the diagrams and names too, up to 2 routines, as "Diagrams on a group" says; board 44 draws them without. (Board 43 draws the diagrams on its cards, but no names; board 62 draws no groups.) A page too narrow for a routine's diagram leaves out a group's; the administration list has its own rule.
 * **Only secondary muscles known:** a group's diagram shades them in the lighter tint, so the figure isn't taken for "not specified".
 * **The explanation** covers every routine users see in the group, also those behind "+8 more". It says "Unshaded muscles may still be worked." only where the diagrams show. It opens under the names, from their left edge to the button's right. The pointer can move onto it; Escape, a press elsewhere, or a second tap closes it.
-* **If the groups fail to load,** the list and a group's page offer Try again; a routine's page opens without its groups.
+* **If the groups fail to load,** the list and a group's page offer Try again; a routine's page opens without its groups. It waits for them only when its address names one; else "Part of" can come a moment after the routine.
 * **Reading:** one capability returns every group the user may see, with its routines' summaries. There can be 200 groups; administration enforces that.

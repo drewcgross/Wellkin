@@ -61,5 +61,6 @@ export type RoutineGroupItem =
 export const routineGroupsQuery = (client: WellkinClient) =>
   queryOptions({
     queryKey: ROUTINE_GROUPS_KEY,
-    queryFn: () => valueOf(client.invoke("modules.training.listRoutineGroups", {})),
+    queryFn: ({ signal }) =>
+      valueOf(client.invoke("modules.training.listRoutineGroups", {}, { signal })),
   });
