@@ -109,6 +109,8 @@ export function groupsApi({
     const found = stored.find((group) => group.id === id);
     if (!found) return failure("not_found", 404);
     if (found.version !== expectedVersion) return failure("conflict", 409);
+    // One already so is left as it is, as the server does.
+    if ((found.retiredAt === null) === (retiredAt === null)) return ok(shown(found));
     return put({ ...found, retiredAt, version: found.version + 1 });
   };
   return [

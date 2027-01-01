@@ -70,16 +70,19 @@ describe("a group's primary muscle coverage", () => {
     expect(coverage).toMatchObject({ unspecified: ["running", "twist"], uncounted: ["running"] });
   });
 
-  test("a muscle only warmed up isn't counted, nor called secondary", () => {
-    const coverage = groupCoverage([
-      routine("Push", { ...chest(3), secondary: ["calves"] }),
-      routine("Warm-up", { primary: [{ id: "calves", sets: 0 }], uncounted: ["calf-raise"] }),
-    ]);
-    expect(coverage).toMatchObject({
+  test("a muscle only warmed up isn't counted, and is secondary only where a routine says so", () => {
+    const warmUp = routine("Warm-up", {
+      primary: [{ id: "calves", sets: 0 }],
+      uncounted: ["calf-raise"],
+    });
+    expect(groupCoverage([routine("Push", chest(3)), warmUp])).toMatchObject({
       primary: [{ id: "chest", sets: 3 }],
       secondary: [],
       uncounted: ["calf-raise"],
     });
+    expect(
+      groupCoverage([routine("Push", { ...chest(3), secondary: ["calves"] }), warmUp]),
+    ).toMatchObject({ primary: [{ id: "chest", sets: 3 }], secondary: ["calves"] });
   });
 
   test("stretching does no working sets, in a group of it alone too", () => {

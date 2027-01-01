@@ -77,7 +77,7 @@ const NAME_LINK =
   "text-text-strong font-semibold break-words no-underline outline-none after:absolute after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus";
 // The explanation of a row's muscles isn't the row's link: over it, the row stays as it is.
 const ROW =
-  "relative [&:hover:not(:has([data-explanation]:hover))]:bg-accent-surface/50 [&:active:not(:has([data-explanation]:active))]:bg-selected [&:active:not(:has([data-explanation]:active))_.text-text-muted]:text-text";
+  "relative hover:[&:not(:has([data-explanation]:hover))]:bg-accent-surface/50 [&:active:not(:has([data-explanation]:active))]:bg-selected [&:active:not(:has([data-explanation]:active))_.text-text-muted]:text-text";
 const CELL = "border-border border-t py-3.5 pr-4 text-left align-top font-normal";
 const COLUMNS = [
   { label: { key: "modules.training.administration.groups.column.name" }, width: "w-[30%]" },
@@ -143,7 +143,7 @@ function TableRow({ group, standing, onOpen }: RowProps) {
   const id = useId();
   return (
     <tr
-      className={`${ROW} [--reach:color-mix(in_oklab,var(--color-accent-surface)_50%,transparent)] active:[--reach:var(--color-selected)] [&:hover:not(:has([data-explanation]:hover))]:shadow-[-8px_0_0_var(--reach),8px_0_0_var(--reach)]`}
+      className={`${ROW} [--reach:color-mix(in_oklab,var(--color-accent-surface)_50%,transparent)] active:[--reach:var(--color-selected)] hover:[&:not(:has([data-explanation]:hover))]:shadow-[-8px_0_0_var(--reach),8px_0_0_var(--reach)]`}
     >
       <th scope="row" className={CELL}>
         <GroupLink id={id} group={group} onOpen={onOpen} reach="after:-inset-x-2 after:inset-y-0" />

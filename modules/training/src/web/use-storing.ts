@@ -23,11 +23,19 @@ export interface Storage<Sent, Stored> {
   isAboutAnother?: (failed: CapabilityFailure) => boolean;
 }
 
+/** A change to a stored item. */
+interface Change<Stored> {
+  /** Makes it over the version `over`. */
+  make: (over: number) => Promise<Stored>;
+  /** Whether `stored` has it. */
+  isIn: (stored: Stored) => boolean;
+}
+
 /**
  * Stores an editor's draft, as a new item or over the version it opened. A create sent again keeps
- * its id, so it is stored once, with what changed since. A save stored though its reply was lost
- * is known by its version and what it holds, so the next goes over it, but never over someone
- * else's.
+ * its id, so it is stored once, with what changed since. A save or other change stored though its
+ * reply was lost is known by its version and what it holds, so the next goes over it, but never
+ * over someone else's.
  */
 export function useStoring<Sent, Stored extends { version: number }>({
   nextId,
@@ -39,48 +47,57 @@ export function useStoring<Sent, Stored extends { version: number }>({
 }: Storage<Sent, Stored>) {
   const newId = useRef<string | null>(null);
   /**
-   * The tries that may be stored though nothing said so, since the last save that was, and the
-   * version each was sent over: 0 for a new item.
+   * The tries that may be stored though nothing said so, since the last one that was answered: the
+   * version each was sent over, 0 for a new item, and whether an item has what it asked for.
    */
-  const unanswered = useRef<{ sent: Sent; over: number }[]>([]);
+  const unanswered = useRef<{ over: number; isIn: (stored: Stored) => boolean }[]>([]);
 
-  /** Sends `sent` over the version `over`, remembering it while it may be stored unsaid. */
-  const send = async (id: string, over: number, sent: Sent) => {
+  /** Makes `change` over the version `over`, remembering it while it may be stored unsaid. */
+  const send = async (over: number, { make, isIn }: Change<Stored>) => {
     try {
-      return await (over === 0 ? create(id, sent) : edit(id, over, sent));
+      return await make(over);
     } catch (error) {
       if (mayBeStored(failureIn(error))) {
         // Earlier ones stay: this one may not be stored, and then one of them is what is there.
-        unanswered.current = [...unanswered.current, { sent, over }];
+        unanswered.current = [...unanswered.current, { over, isIn }];
       }
       throw error;
     }
   };
 
-  /** Stores `sent` over `opened`, the item as last saved; null for a new one. */
-  const store = async (opened: { id: string; version: number } | null, sent: Sent) => {
-    const id = opened?.id ?? (newId.current ??= nextId());
+  /** Makes `change` to the item `id` over `version`, or over what an unanswered try left there. */
+  const changeOver = async (id: string, version: number, change: Change<Stored>) => {
     try {
-      return await send(id, opened?.version ?? 0, sent);
+      return await send(version, change);
     } catch (error) {
       const failed = failureIn(error);
       // Deleted since an earlier try stored it: the next one starts anew.
       if (failed?.code === ErrorCode.NotFound) newId.current = null;
       if (failed?.code !== ErrorCode.Conflict || isAboutAnother?.(failed)) throw error;
       const stored = await read(id);
-      // The very next version, holding what was sent. With any other step between them someone
+      // The very next version, as that try asked. With any other step between them someone
       // else's change went over it, even one that put it back.
       const isLeft = unanswered.current.some(
-        (tried) => stored.version === tried.over + 1 && holds(stored, tried.sent),
+        (tried) => stored.version === tried.over + 1 && tried.isIn(stored),
       );
       if (!isLeft) throw error;
-      return send(id, stored.version, sent);
+      return send(stored.version, change);
     }
   };
 
   return {
-    store,
-    /** Forgets the tries: a save was answered, or another version was taken over them. */
+    /** Stores `sent` over `opened`, the item as last saved; null for a new one. */
+    store: (opened: { id: string; version: number } | null, sent: Sent) => {
+      const id = opened?.id ?? (newId.current ??= nextId());
+      return changeOver(id, opened?.version ?? 0, {
+        make: (over) => (over === 0 ? create(id, sent) : edit(id, over, sent)),
+        isIn: (stored) => holds(stored, sent),
+      });
+    },
+    /** Makes another `change` to `opened`, which a save may find stored unsaid, or it a save. */
+    change: (opened: { id: string; version: number }, change: Change<Stored>) =>
+      changeOver(opened.id, opened.version, change),
+    /** Forgets the tries: one was answered, or another version was taken over them. */
     settled: () => {
       unanswered.current = [];
     },

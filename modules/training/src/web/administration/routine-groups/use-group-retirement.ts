@@ -1,12 +1,12 @@
-import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useClient, valueOf } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
 import { errorToastText, toast } from "@wellkin/core/web";
 import { isFailure } from "../../is-failure.ts";
 import { invalidateRoutineLists } from "../../routine-keys.ts";
-import { retireOnce } from "../../routines/retire-once.ts";
 import type { TrainingText } from "../../training-text.ts";
 import { type AdministeredGroup, administeredGroupQuery } from "./groups-query.ts";
+import type { GroupStorage } from "./use-group-storage.ts";
 
 export type Retirement = "retire" | "restore";
 
@@ -23,15 +23,14 @@ const FAILED = {
   restore: { key: "modules.training.administration.groups.restoreFailed" },
 } as const satisfies Record<Retirement, TrainingText>;
 
-/** Retires or restores the open group, one change at a time. What the editor holds is kept. */
+/** Retires or restores the open group. What the editor holds is kept. */
 export function useGroupRetirement({
-  group,
+  storage,
   onChanged,
   onReload,
   onRetry,
 }: {
-  /** The group as last saved; null for a new one, which can't be retired. */
-  group: Pick<AdministeredGroup, "id" | "version"> | null;
+  storage: GroupStorage;
   onChanged: (saved: AdministeredGroup) => void;
   /** It changed elsewhere, and the user chose to see that. */
   onReload: () => void;
@@ -40,18 +39,17 @@ export function useGroupRetirement({
 }) {
   const client = useClient();
   const queryClient = useQueryClient();
-  const about = `routine-group-retirement-${group?.id ?? "new"}`;
-  const mutationKey = [about];
+  const { about, mutationKey } = storage;
   const change = useMutation({
     mutationKey,
-    mutationFn: ({ action, id, version }: { action: Retirement; id: string; version: number }) =>
-      retireOnce({
-        action,
-        over: version,
-        change: () => valueOf(client.invoke(CAPABILITY[action], { id, expectedVersion: version })),
-        read: () => valueOf(client.invoke("modules.training.getSystemRoutineGroup", { id })),
+    mutationFn: ({ action, group }: { action: Retirement; group: AdministeredGroup }) =>
+      storage.change(group, {
+        make: (expectedVersion) =>
+          valueOf(client.invoke(CAPABILITY[action], { id: group.id, expectedVersion })),
+        isIn: ({ retiredAt }) => (retiredAt !== null) === (action === "retire"),
       }),
     onSuccess: (saved, { action }) => {
+      storage.settled();
       queryClient.setQueryData(administeredGroupQuery(client, saved.id).queryKey, saved);
       void invalidateRoutineLists(queryClient);
       onChanged(saved);
@@ -71,15 +69,6 @@ export function useGroupRetirement({
       });
     },
   });
-  return {
-    isPending: useIsMutating({ mutationKey }) > 0,
-    /** Retires or restores the group as last saved: `saved`, where that was just now. */
-    change: (action: Retirement, saved = group) => {
-      if (saved === null || queryClient.isMutating({ mutationKey }) > 0) return;
-      toast.dismiss(about);
-      change.mutate({ action, id: saved.id, version: saved.version });
-    },
-    /** The group was saved, so a failure to retry would be over an older version. */
-    dismiss: () => toast.dismiss(about),
-  };
+  /** Retires or restores `group`, as last saved. */
+  return (action: Retirement, group: AdministeredGroup) => change.mutate({ action, group });
 }
