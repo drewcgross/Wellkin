@@ -29,7 +29,6 @@ export function ExerciseStep({
   open: boolean;
   onToggle: () => void;
 }) {
-  const say = useTrainingText();
   const id = useId();
   const own = hasOwnSets(step);
   const context = view.contextOf(step, false);
@@ -57,21 +56,7 @@ export function ExerciseStep({
             <NotListed needs={view.notListedOf(step.exerciseId)} />
             {own && <SetCounts step={step} />}
           </div>
-          {own && (
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-describedby={`${id}-name`}
-              className="text-primary hover:text-primary-hover -my-1 inline-flex min-h-8 shrink-0 items-center self-start rounded-md font-semibold @max-[260px]:my-0 @max-[260px]:ml-8"
-              onClick={onToggle}
-            >
-              {say({
-                key: open
-                  ? "modules.training.routines.hideSets"
-                  : "modules.training.routines.viewSets",
-              })}
-            </button>
-          )}
+          {own && <SetsToggle nameId={`${id}-name`} open={open} onToggle={onToggle} />}
         </div>
         <div className="pt-1 pl-8">
           {!(own && open) && <SetsSummary step={step} context={context} />}
@@ -80,6 +65,33 @@ export function ExerciseStep({
         {own && open && <SetTable step={step} context={context} />}
       </section>
     </li>
+  );
+}
+
+/** Shows or hides the table of an exercise's own sets. */
+export function SetsToggle({
+  nameId,
+  open,
+  onToggle,
+}: {
+  /** The element that names the exercise. */
+  nameId: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const say = useTrainingText();
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-describedby={nameId}
+      className="text-primary hover:text-primary-hover -my-1 inline-flex min-h-8 shrink-0 items-center self-start rounded-md font-semibold @max-[260px]:my-0 @max-[260px]:ml-8"
+      onClick={onToggle}
+    >
+      {say({
+        key: open ? "modules.training.routines.hideSets" : "modules.training.routines.viewSets",
+      })}
+    </button>
   );
 }
 

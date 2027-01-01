@@ -9,6 +9,7 @@ import { stepNumber, toFinish } from "../../../routine/routine-readiness.ts";
 import { MuscleFigure } from "../../muscle-figure.tsx";
 import { listOf } from "../../names-text.ts";
 import { RoutineOutline } from "../../routines/routine-outline.tsx";
+import { SystemRoutines } from "../../routines/routine-scope.tsx";
 import { MuscleSets } from "../../routines/routine-support.tsx";
 import { prefsQuery, type Routine, routineQuery } from "../../routines/routines-query.ts";
 import { muscleName, needText } from "../../routines/summary-text.ts";
@@ -53,8 +54,10 @@ export function RoutinePreview({
     wasInGroup.current = isInGroup;
   }, [isInGroup]);
   const footer = isInGroup ? (
-    <div ref={added} tabIndex={-1} className="flex min-h-11 items-center rounded-sm max-sm:w-full">
-      <InGroup />
+    <div className="flex min-h-11 items-center max-sm:w-full">
+      <div ref={added} tabIndex={-1} className="-mx-1 flex rounded-sm px-1">
+        <InGroup />
+      </div>
     </div>
   ) : routine.retiredAt === null ? (
     <Button variant="secondary" className="max-sm:w-full max-sm:justify-center" onClick={onAdd}>
@@ -62,6 +65,11 @@ export function RoutinePreview({
       {say({ key: "modules.training.administration.groups.preview.add" })}
     </Button>
   ) : undefined;
+  const about = (
+    <div className="pt-3">
+      <About id={routine.id} />
+    </div>
+  );
   if (!isBeside) {
     return (
       <Sheet
@@ -70,7 +78,7 @@ export function RoutinePreview({
         onClose={closePreview}
         footer={footer}
       >
-        <About id={routine.id} />
+        {about}
       </Sheet>
     );
   }
@@ -82,7 +90,7 @@ export function RoutinePreview({
           <button
             type="button"
             onClick={closePreview}
-            className="text-text-muted hover:text-text flex min-h-11 items-center gap-1 self-start rounded-sm font-semibold"
+            className="text-text-muted hover:text-text -mx-1 flex min-h-11 items-center gap-1 self-start rounded-sm px-1"
           >
             <ChevronLeft aria-hidden className="size-4" />
             {say({ key: "modules.training.administration.groups.library" })}
@@ -95,9 +103,7 @@ export function RoutinePreview({
       onClose={closePreview}
       footer={footer}
     >
-      <div className="pt-3">
-        <About id={routine.id} />
-      </div>
+      {about}
     </SideCard>
   );
 }
@@ -157,8 +163,14 @@ function Details({ routine, unitSystem }: { routine: Routine; unitSystem: UnitSy
           {needs.length === 0 ? say({ key: "modules.training.equipment.none" }) : needs.join(", ")}
         </p>
       </div>
-      <RoutineOutline routine={routine} unitSystem={unitSystem} />
-      <TextLink to={`${ADMINISTRATION_ROUTINES_PATH}/${routine.id}`} chevron className="self-start">
+      <SystemRoutines>
+        <RoutineOutline routine={routine} unitSystem={unitSystem} />
+      </SystemRoutines>
+      <TextLink
+        to={`${ADMINISTRATION_ROUTINES_PATH}/${routine.id}`}
+        chevron
+        className="self-start rounded-sm"
+      >
         {say({ key: "modules.training.administration.groups.preview.open" })}
       </TextLink>
     </div>

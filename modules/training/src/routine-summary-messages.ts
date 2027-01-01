@@ -5,7 +5,7 @@ export const routineSummaryMessages = {
   "modules.training.routines.time.about": "About {time}",
   "modules.training.routines.time.none": "No time estimate",
   "modules.training.routines.muscles.more": "{muscles} +{count}",
-  "modules.training.routines.muscles.partial": "{muscles} · some not specified",
+  "modules.training.routines.muscles.partial": "{muscles} · Some muscles not specified",
   "modules.training.routines.muscles.stretched": "Stretches {muscles}",
   "modules.training.routines.muscles.secondary": "Secondary: {muscles}",
   "modules.training.routines.support": "Muscles and equipment",

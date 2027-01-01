@@ -76,7 +76,7 @@ export const RowUnknowns = meta.story({
     await expect(run).toHaveTextContent("No time estimate");
     await expect(within(run).queryByTestId("muscle-thumbnail")).toBeNull();
     const boxing = await rowOf(canvas, "Boxing and core");
-    await expect(boxing).toHaveTextContent("Abdominals and obliques · some not specified");
+    await expect(boxing).toHaveTextContent("Abdominals and obliques · Some muscles not specified");
     await userEvent.click(
       await within(boxing).findByRole("button", { name: "Equipment not fully specified" }),
     );
