@@ -60,7 +60,8 @@ export function RoutineLibrary({ side, inGroup, onAdd }: RoutineLibraryProps) {
     ),
   };
   const count = query.isSuccess && (
-    <div className="-mx-1">
+    // Its height is for a Clear filters it never has here.
+    <div className="-mx-1 -my-1.5">
       <ResultsCount>
         {say({
           key: "modules.training.routines.count",
@@ -200,6 +201,10 @@ export function InGroup({ id }: { id?: string }) {
   );
 }
 
+/** What scrolls the rows cuts off what passes its edge, so the tooltip keeps to it. */
+const TOOLTIP =
+  "[&_[role=tooltip]]:-ml-4 first:[&_[role=tooltip]]:top-full first:[&_[role=tooltip]]:bottom-auto";
+
 function Row({
   routine,
   isInGroup,
@@ -216,7 +221,7 @@ function Row({
   const id = useId();
   const { name, muscles } = routine;
   return (
-    <li className="border-border flex items-center gap-3 py-2.5 not-first:border-t">
+    <li className={`border-border flex items-center gap-3 py-2.5 not-first:border-t ${TOOLTIP}`}>
       <MuscleThumbnail
         size="library"
         primary={muscles.primary.map((muscle) => muscle.id)}

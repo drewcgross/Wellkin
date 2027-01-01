@@ -102,15 +102,16 @@ Decided on the prototype (`prototype/331-routine-groups-admin-build`), accepted 
 * **The list's diagrams** are left out only where two pairs don't fit side by side, as beside the rail on a 320px phone. The users' cards leave them out sooner.
 * **A routine's page** lists its groups after the steps, not in the side panel.
 * **A routine that keeps a group from saving** because it left the catalogue is marked on its own row too: "No longer in the catalogue. Remove it to save."
-* **Core's focus rings, accepted for now:** the green ring a refused name shows beside its red line, and the ring round the save bar's message when focus moves to it.
+* **Core's focus rings, accepted for now:** the green ring a refused name shows beside its red line, the ring round the save bar's message when focus moves to it, and the ring round the library's or preview's title, or where focus returns, as one opens or closes.
 
 ### Decided while building (#353)
 
 * **Dragging** has no library behind it: a pointer, touch and keyboard hook local to Training, as in the prototype.
 * **Coverage counts as the routine's page does.** A routine that is only stretches has none of its sets counted there, so it adds none here either: its exercises are named under "Activities without working sets", and its row says what it stretches. The boards that count Hip and shoulder mobility are not followed.
-* **Open: a continuous run.** The design says it has no working sets to count, but every stored exercise step holds at least one, so "Sets by muscle" and the coverage both count it as one. The one counting is kept until this is decided.
-* **"Add routines"** goes while the library is beside the editor, and stays while only a preview is.
-* **Closing a preview** opened from the library returns to the library, with its search, scroll and focus. One opened from the group's own routines returns to where it was opened.
+* **Open: a continuous run.** The design says it has no working sets to count, but every stored exercise step holds at least one, so "Sets by muscle" and the coverage both count it as one. The one counting is kept until this is decided. Until then the boards with running, walking, rowing or boxing differ: those activities aren't listed under "Activities without working sets", and a group of runs reads "No working sets to count." as no muscles are known.
+* **"Add routines"** goes while the library is beside the editor, and stays while only a preview is. Its row keeps its height, so nothing below moves; the boards, where the list rises a little, are not followed.
+* **Closing a preview** opened from the library returns to the library, with its search, scroll and focus. One opened from the group's own routines returns to where it was opened. On a phone the preview's sheet replaces the library's, never covers it.
+* **The preview shows what the routine's page does**: its note, each set's own targets and notes behind "View sets", and the notice on a retired or removed exercise.
 * **In the preview**, muscles with equal sets keep the routine page's order, notes keep its icon, and an empty series its words. Only the coverage lists equal muscles by name.
 * **A group's only routine** keeps its handle, though it has nowhere to go, so its row looks like the others.
 

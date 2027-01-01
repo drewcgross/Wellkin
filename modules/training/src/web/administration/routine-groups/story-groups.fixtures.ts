@@ -43,7 +43,7 @@ function routine({
   helps: string[];
   /** The exercises that don't say what they work. */
   silent?: string[];
-  /** The exercises it has no working sets of. */
+  /** The exercises it has no working sets of: a run or a row counts one, as a routine's page does. */
   setless?: string[];
   /** Whether it only stretches. */
   stretches?: boolean;
@@ -82,7 +82,6 @@ export const ROUTINE = {
     works: { abdominals: 3, obliques: 3 },
     helps: ["shoulders"],
     silent: [EXERCISE.shadowboxing.id, EXERCISE.bandTwist.id],
-    setless: [EXERCISE.shadowboxing.id],
   }),
   runAndWalkIntervals: routine({
     name: "Run and walk intervals",
@@ -92,7 +91,6 @@ export const ROUTINE = {
     works: {},
     helps: [],
     silent: [EXERCISE.running.id, EXERCISE.walking.id],
-    setless: [EXERCISE.running.id, EXERCISE.walking.id],
   }),
   kettlebellsAndCardio: routine({
     name: "Kettlebells and cardio",
@@ -102,7 +100,6 @@ export const ROUTINE = {
     works: { glutes: 6, abdominals: 3, obliques: 3, quadriceps: 3, hamstrings: 3 },
     helps: ["shoulders", "forearms", "lower-back", "adductors"],
     silent: [EXERCISE.indoorRowing.id, EXERCISE.running.id],
-    setless: [EXERCISE.indoorRowing.id, EXERCISE.running.id],
   }),
   pressDay: routine({
     name: "Press day",
@@ -253,7 +250,6 @@ export const ROUTINE = {
     works: {},
     helps: [],
     silent: [EXERCISE.running.id, EXERCISE.walking.id],
-    setless: [EXERCISE.running.id, EXERCISE.walking.id],
   }),
   easyRun: routine({
     name: "Easy run",
@@ -263,7 +259,6 @@ export const ROUTINE = {
     works: {},
     helps: [],
     silent: [EXERCISE.running.id],
-    setless: [EXERCISE.running.id],
   }),
   hipAndShoulderMobility: routine({
     name: "Hip and shoulder mobility",

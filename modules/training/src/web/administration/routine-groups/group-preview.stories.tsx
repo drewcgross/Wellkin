@@ -1,9 +1,19 @@
-import { expect, userEvent, waitFor } from "storybook/test";
+import { delay, http } from "msw";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
-import { DESKTOP, FRAME, PHONE } from "../../routines/routines-page.fixtures.tsx";
+import { hoverForShot } from "../../../../../../.storybook/shoot-hover.ts";
+import { failure } from "../../exercises-page.fixtures.tsx";
+import {
+  type Canvas,
+  DESKTOP,
+  focusByKeyboard,
+  FRAME,
+  PHONE,
+} from "../../routines/routines-page.fixtures.tsx";
 import { CatalogueAt } from "../system-routines.fixtures.tsx";
 import {
   editorOf,
+  GET_ROUTINE,
   groupsApi,
   openLibrary,
   previewOf,
@@ -66,6 +76,8 @@ export const FromTheLibrary = meta.story({
     const shown = await previewShown(canvas, "Twelve-station circuit");
     await expect(await shown.findByText("Equipment")).toBeVisible();
     await expect(shown.getByRole("button", { name: "Add to group" })).toBeVisible();
+    // It takes the library's place: never a sheet over a sheet.
+    await expect(screen.queryAllByRole("dialog").length).toBeLessThanOrEqual(1);
   },
 });
 export const PhoneFromTheLibrary = meta.story({
@@ -126,13 +138,62 @@ export const Mixed = meta.story({
   play: async ({ canvas }) => {
     const shown = await previewOf(canvas, "Kettlebells and cardio");
     await expect(await shown.findByText("Muscle information is incomplete")).toBeVisible();
-    await expect(shown.getByText(/^Activities without working sets/)).toHaveTextContent(
-      "Activities without working sets: Indoor rowing and Running.",
-    );
+    await expect(shown.getByText(/^Indoor rowing and Running\./)).toBeVisible();
   },
 });
 export const PhoneMixed = meta.story({
   ...Mixed.input,
   parameters: { board: "54-phone-mixed-preview" },
   globals: PHONE,
+});
+
+export const Loading = meta.story({
+  beforeEach: ({ msw }) => msw.use(http.post(GET_ROUTINE, () => delay("infinite"))),
+  play: async ({ canvas }) => {
+    const shown = await previewOf(canvas, "Full body two");
+    await expect(await shown.findByRole("status", { name: "Loading" })).toBeVisible();
+  },
+});
+export const PhoneLoading = meta.story({ ...Loading.input, globals: PHONE });
+export const LoadFailed = meta.story({
+  beforeEach: ({ msw }) => msw.use(http.post(GET_ROUTINE, () => failure("internal", 500))),
+  play: async ({ canvas }) => {
+    const shown = await previewOf(canvas, "Full body two");
+    await expect(await shown.findByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(shown.getByText("In this group")).toBeVisible();
+  },
+});
+export const PhoneLoadFailed = meta.story({ ...LoadFailed.input, globals: PHONE });
+
+/** A control of the preview opened from the library, by its name. */
+const control = async (canvas: Canvas, name: string) => {
+  const library = await openLibrary(canvas);
+  await userEvent.click(await library.findByRole("button", { name: "Core basics" }));
+  const shown = await previewShown(canvas, "Core basics");
+  await shown.findByText("Equipment");
+  return shown.getByRole(name === "Open in Routines" ? "link" : "button", { name });
+};
+export const CloseHovered = meta.story({
+  play: async ({ canvas }) => hoverForShot(await control(canvas, "Close preview")),
+});
+export const CloseFocused = meta.story({
+  play: async ({ canvas }) => focusByKeyboard(await control(canvas, "Close preview")),
+});
+export const BackHovered = meta.story({
+  play: async ({ canvas }) => hoverForShot(await control(canvas, "Routine library")),
+});
+export const BackFocused = meta.story({
+  play: async ({ canvas }) => focusByKeyboard(await control(canvas, "Routine library")),
+});
+export const AddHovered = meta.story({
+  play: async ({ canvas }) => hoverForShot(await control(canvas, "Add to group")),
+});
+export const AddFocused = meta.story({
+  play: async ({ canvas }) => focusByKeyboard(await control(canvas, "Add to group")),
+});
+export const OpenHovered = meta.story({
+  play: async ({ canvas }) => hoverForShot(await control(canvas, "Open in Routines")),
+});
+export const OpenFocused = meta.story({
+  play: async ({ canvas }) => focusByKeyboard(await control(canvas, "Open in Routines")),
 });

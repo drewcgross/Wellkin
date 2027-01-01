@@ -46,7 +46,7 @@ export function SideCard({
           <h2
             ref={heading}
             tabIndex={-1}
-            className="min-w-0 rounded-sm pt-2 text-xl break-words outline-offset-2"
+            className="-mx-1 mt-2 min-w-0 rounded-sm px-1 text-xl break-words"
           >
             {title}
           </h2>

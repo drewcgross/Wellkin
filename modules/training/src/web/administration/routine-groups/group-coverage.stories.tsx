@@ -55,6 +55,15 @@ export const PhoneOpened = meta.story({
     await expect(canvas.getByText("Primary, counted")).toBeVisible();
   },
 });
+export const OnlyStretches = meta.story({
+  args: { at: editorOf(GROUP.mobility) },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("No working sets to count.")).toBeInTheDocument();
+    await expect(await canvas.findByText(/^Activities without working sets/)).toHaveTextContent(
+      /^Activities without working sets: Front-to-back leg swing, .* and Arm circles\.$/,
+    );
+  },
+});
 export const NamesWhatItLeavesOut = meta.story({
   args: { at: editorOf(GROUP.upperAndLowerRotation) },
   play: async ({ canvas }) => {
@@ -75,9 +84,7 @@ export const Added = meta.story({
       "First runs",
     ]);
     await expect(canvas.getByText("Unsaved changes")).toBeVisible();
-    await expect(await canvas.findByText(/^Activities without working sets/)).toHaveTextContent(
-      "Activities without working sets: Running and Walking.",
-    );
+    await expect(await canvas.findByText(/^Running and Walking\./)).toBeInTheDocument();
   },
 });
 export const PhoneAdded = meta.story({
@@ -90,9 +97,9 @@ export const Mixed = meta.story({
   parameters: { board: "51-mixed" },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Muscle information is incomplete")).toBeInTheDocument();
-    await expect(await canvas.findByText(/^Activities without working sets/)).toHaveTextContent(
-      "Activities without working sets: Indoor rowing, Running, and Shadowboxing.",
-    );
+    await expect(
+      await canvas.findByText(/^Indoor rowing, Running, Shadowboxing, /),
+    ).toBeInTheDocument();
   },
 });
 export const PhoneMixed = meta.story({
@@ -105,7 +112,7 @@ export const NoSets = meta.story({
   parameters: { board: "55-runs" },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("No working sets to count.")).toBeInTheDocument();
-    await expect(await canvas.findByText(/^Activities without working sets/)).toBeInTheDocument();
+    await expect(await canvas.findByText("Muscle information is incomplete")).toBeInTheDocument();
   },
 });
 export const PhoneNoSets = meta.story({

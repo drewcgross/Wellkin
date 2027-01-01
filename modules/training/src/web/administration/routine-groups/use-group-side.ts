@@ -15,8 +15,8 @@ type Side =
   | { show: "preview"; routine: string; from: PreviewedFrom };
 
 /**
- * The library or a routine's preview: one at a time, but for a sheet, which previews over the
- * library. The library keeps its search and scroll while a routine it holds is previewed.
+ * The library or a routine's preview, one at a time. The library keeps its search and scroll while
+ * a routine it holds is previewed.
  */
 export function useGroupSide({
   isNew,
@@ -36,13 +36,7 @@ export function useGroupSide({
   const previewed = side?.show === "preview" ? side : null;
   return {
     isBeside,
-    /** Whether the library is on the page, also under a preview. */
-    library:
-      side?.show === "library"
-        ? { focus: side.focus }
-        : !isBeside && previewed?.from === "library"
-          ? { focus: null }
-          : null,
+    library: side?.show === "library" ? side : null,
     previewed,
     search,
     setSearch,

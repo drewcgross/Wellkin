@@ -1,6 +1,8 @@
+import { http } from "msw";
 import { expect, userEvent, waitFor } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { hoverForShot } from "../../../../../../.storybook/shoot-hover.ts";
+import { ok } from "../../exercises-page.fixtures.tsx";
 import {
   type Canvas,
   DESKTOP,
@@ -14,6 +16,7 @@ import {
   editorOf,
   groupsApi,
   libraryShown,
+  LIST_ROUTINES,
   nameField,
   openLibrary,
   previewShown,
@@ -151,12 +154,29 @@ export const AddsWhileBeside = meta.story({
   },
 });
 
+// Loading, or failing to, holds back the whole editor: the library always opens with its routines.
+export const NoRoutines = meta.story({
+  beforeEach: ({ msw }) => msw.use(http.post(LIST_ROUTINES, () => ok({ items: [] }))),
+  play: async ({ canvas }) => {
+    const library = await openLibrary(canvas);
+    await expect(await library.findByText("0 routines")).toBeVisible();
+  },
+});
+export const PhoneNoRoutines = meta.story({ ...NoRoutines.input, globals: PHONE });
+
 const addOne = async (canvas: Canvas) =>
   (await openLibrary(canvas)).findByRole("button", { name: "Add Core basics" });
 const nameOfOne = async (canvas: Canvas) =>
   (await openLibrary(canvas)).findByRole("button", { name: "Core basics" });
 export const AddHovered = meta.story({
   play: async ({ canvas }) => hoverForShot(await addOne(canvas)),
+});
+// The first has nothing above it to show its tooltip over.
+export const FirstAddHovered = meta.story({
+  play: async ({ canvas }) => {
+    const library = await openLibrary(canvas);
+    await hoverForShot(await library.findByRole("button", { name: "Add Arms and shoulders" }));
+  },
 });
 export const AddFocused = meta.story({
   play: async ({ canvas }) => focusByKeyboard(await addOne(canvas)),

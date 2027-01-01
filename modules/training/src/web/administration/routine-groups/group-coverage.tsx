@@ -50,10 +50,12 @@ export function GroupCoverage({ routines }: { routines: readonly GroupRoutine[] 
           />
           {title}
         </summary>
-        <Card>
-          {aboutIt}
-          <Coverage coverage={coverage} />
-        </Card>
+        <div className="mt-2">
+          <Card>
+            {aboutIt}
+            <Coverage coverage={coverage} />
+          </Card>
+        </div>
       </details>
     );
   }
