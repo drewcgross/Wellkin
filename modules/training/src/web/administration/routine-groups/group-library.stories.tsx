@@ -122,6 +122,23 @@ export const Closes = meta.story({
   },
 });
 
+// Closed and opened again, it is as it was left, for as long as the editor is open.
+export const KeepsItsPlace = meta.story({
+  play: async ({ canvas }) => {
+    const library = await openLibrary(canvas);
+    await search(library, "o");
+    const name = await library.findByRole("button", { name: "Upper body strength" });
+    name.scrollIntoView({ block: "end" });
+    const { top } = name.getBoundingClientRect();
+    await userEvent.click(library.getByRole("button", { name: "Close routine library" }));
+    const again = await openLibrary(canvas);
+    await expect(again.getByRole("searchbox", { name: "Search routines" })).toHaveValue("o");
+    await expect(again.getByRole("heading", { name: "Routine library" })).toHaveFocus();
+    const now = again.getByRole("button", { name: "Upper body strength" }).getBoundingClientRect();
+    await expect(Math.abs(now.top - top)).toBeLessThan(2);
+  },
+});
+
 // Beside the group from the width that leaves the group its own, and never at its cost.
 export const BesideFrom1180 = meta.story({
   globals: at("w1180"),

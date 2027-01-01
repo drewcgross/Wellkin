@@ -72,6 +72,7 @@ export const Moves = meta.story({
       "Full body one",
       "Full body three",
     ]);
+    await waitFor(() => expect(button(canvas, "Full body one")).toHaveFocus());
     await expect(canvas.queryByRole("button", { name: "Undo" })).toBeNull();
     await choose(canvas, "Full body one", "Move up");
     await expect(routinesShown(canvas)).toEqual(ORDER);
@@ -103,6 +104,7 @@ export const RemovedThenPutBack = meta.story({
     await Removed.input.play?.(context);
     await userEvent.click(button(canvas, "Undo"));
     await expect(routinesShown(canvas)).toEqual(ORDER);
+    await waitFor(() => expect(button(canvas, "Full body two")).toHaveFocus());
     await choose(canvas, "Full body two", "Remove from group");
     // Changing anything else keeps the removal.
     await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Level" }), "Advanced");

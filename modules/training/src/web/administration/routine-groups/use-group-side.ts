@@ -15,8 +15,8 @@ type Side =
   | { show: "preview"; routine: string; from: PreviewedFrom };
 
 /**
- * The library or a routine's preview, one at a time. The library keeps its search and scroll while
- * a routine it holds is previewed.
+ * The library or a routine's preview, one at a time. The library keeps its search and scroll for
+ * as long as the editor is open.
  */
 export function useGroupSide({
   isNew,
@@ -41,11 +41,7 @@ export function useGroupSide({
     search,
     setSearch,
     scrolledTo,
-    openLibrary: () => {
-      setSearch("");
-      scrolledTo.current = 0;
-      setSide({ show: "library", focus: "heading" });
-    },
+    openLibrary: () => setSide({ show: "library", focus: "heading" }),
     closeLibrary: () => {
       setSide(null);
       focusNext(ADD_ROUTINES);
