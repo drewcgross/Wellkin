@@ -172,17 +172,19 @@ export function useGroupEditor({
     add: ({ id }: { id: string }) => {
       if (!draft.routines.includes(id)) change({ routines: [...draft.routines, id] });
     },
-    /** Takes the order as it is dragged. */
-    reorder: (routines: readonly string[]) => change({ routines }),
+    /** Takes the order as it is dragged: a change only once `dragged`, so an Undo stands till then. */
+    reorder: (routines: readonly string[]) => setDraft((now) => ({ ...now, routines })),
     /** Offers back `was`, the order before the routine was dragged to `position`. */
-    dragged: ({ name }: { name: string }, position: number, was: readonly string[]) =>
+    dragged: ({ name }: { name: string }, position: number, was: readonly string[]) => {
+      saving.clearFailure();
       setUndo({
         message: {
           key: "modules.training.administration.groups.moved",
           values: { name, position: String(position) },
         },
         onUndo: () => change({ routines: was }),
-      }),
+      });
+    },
     move: ({ id, name }: GroupRoutine, by: 1 | -1) => {
       const from = draft.routines.indexOf(id);
       changeUndoably(movedTo(draft.routines, from, from + by), {

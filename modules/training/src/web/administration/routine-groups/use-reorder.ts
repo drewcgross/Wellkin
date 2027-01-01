@@ -1,4 +1,5 @@
 import {
+  type FocusEvent,
   type KeyboardEvent,
   type PointerEvent,
   useEffect,
@@ -19,6 +20,7 @@ const SCROLL = { by: 12, everyMs: 16 };
 interface Lift {
   id: string;
   name: string;
+  by: "pointer" | "keyboard";
   /** The order to go back to. */
   was: readonly string[];
 }
@@ -31,8 +33,8 @@ function scrollerOf(element: Element): HTMLElement | null {
 
 /**
  * Reordering by a row's handle, with a mouse, a finger or the keyboard. The order changes as the
- * row moves, so the page shows where it would land; Escape puts it back. Each keyboard step is
- * `said`, for a live region.
+ * row moves, so the page shows where it would land; Escape puts it back, and leaving a handle that
+ * the keyboard picked up puts it down. Each step is `said`, for a live region.
  */
 export function useReorder({
   order,
@@ -57,7 +59,8 @@ export function useReorder({
   const [moved, setMoved] = useState<{ handle: HTMLElement } | null>(null);
   useLayoutEffect(() => {
     moved?.handle.focus();
-    moved?.handle.scrollIntoView({ block: "nearest" });
+    // The row's scroll margin keeps it clear of the save bar, which is over the foot of the page.
+    moved?.handle.closest(`[${REORDERED}]`)?.scrollIntoView({ block: "nearest" });
   }, [moved]);
 
   const announce = (text: TrainingText) => setSaid(say(text));
@@ -69,10 +72,9 @@ export function useReorder({
     now.current = next;
     onOrder(next);
   };
-  const pickUp = (row: { id: string; name: string }) => {
+  const pickUp = ({ id, name }: { id: string; name: string }, by: Lift["by"]) => {
     now.current = order;
-    hold({ ...row, was: order });
-    onOrder(order);
+    hold({ id, name, by, was: order });
   };
   const place = ({ id, name }: Lift, to: number) => {
     const ids = now.current;
@@ -114,14 +116,22 @@ export function useReorder({
     announce({ key: "modules.training.administration.groups.reorder.cancelled" });
   };
 
+  // Wherever focus is: a drag doesn't move it, and needs no ring to show what it holds.
+  const cancelOnEscape = (key: globalThis.KeyboardEvent) => {
+    if (key.key !== "Escape") return;
+    key.preventDefault();
+    cancel();
+  };
+
   const drag = (row: { id: string; name: string }) => (event: PointerEvent<HTMLButtonElement>) => {
     const list = event.currentTarget.closest("ol");
-    if (event.button !== 0 || lift.current !== null || list === null) return;
+    if (event.button !== 0 || lift.current?.by === "pointer" || list === null) return;
     event.preventDefault();
-    event.currentTarget.focus();
+    // One the keyboard still holds: a drag may not take focus from it, so it isn't left.
+    putDown();
     const pointer = event.pointerId;
     let y = event.clientY;
-    pickUp(row);
+    pickUp(row, "pointer");
     const follow = () => {
       const held = lift.current;
       if (held === null) return;
@@ -155,11 +165,13 @@ export function useReorder({
     window.addEventListener("pointermove", onMove, { passive: false });
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("keydown", cancelOnEscape);
     stop.current = () => {
       clearInterval(scrolling);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("keydown", cancelOnEscape);
       stop.current = null;
     };
   };
@@ -167,6 +179,7 @@ export function useReorder({
   const press =
     (row: { id: string; name: string }) => (event: KeyboardEvent<HTMLButtonElement>) => {
       const held = lift.current;
+      if (held?.by === "pointer") return;
       const handle = event.currentTarget;
       const keepingFocus = (change: () => void) => {
         event.preventDefault();
@@ -180,7 +193,7 @@ export function useReorder({
           keepingFocus(putDown);
           return;
         }
-        pickUp(row);
+        pickUp(row, "keyboard");
         announce({
           key: "modules.training.administration.groups.reorder.lifted",
           values: { name: row.name },
@@ -192,10 +205,13 @@ export function useReorder({
         keepingFocus(() => place(held, now.current.indexOf(held.id) + by));
       } else if (event.key === "Escape") {
         keepingFocus(cancel);
-      } else if (event.key === "Tab") {
-        putDown();
       }
     };
+  const leave = (event: FocusEvent<HTMLButtonElement>) => {
+    // Another window took the focus, and gives it back.
+    if (document.activeElement === event.currentTarget) return;
+    if (lift.current?.by === "keyboard") putDown();
+  };
 
   return {
     /** The routine picked up, by its id. */
@@ -204,6 +220,7 @@ export function useReorder({
     handleOf: (row: { id: string; name: string }) => ({
       onPointerDown: drag(row),
       onKeyDown: press(row),
+      onBlur: leave,
     }),
   };
 }

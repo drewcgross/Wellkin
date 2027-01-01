@@ -166,6 +166,74 @@ export const EscapePutsItBack = meta.story({
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
   },
 });
+
+/** The save bar, which stays in view over the foot of the page. */
+const topOfSaveBar = (canvas: Canvas) => {
+  let bar: Element | null = canvas.getByRole("button", { name: "Save" });
+  while (bar && getComputedStyle(bar).position !== "sticky") bar = bar.parentElement;
+  return bar?.getBoundingClientRect().top ?? 0;
+};
+// The page scrolls so that the routine stays clear of the bar over its foot.
+export const KeptInViewByKeyboard = meta.story({
+  play: async ({ canvas }) => {
+    await nameField(canvas);
+    const handle = handleOf(canvas, "Deadlift day");
+    await focusByKeyboard(handle);
+    await userEvent.keyboard(" ");
+    for (let position = 2; position <= 12; position += 1) {
+      await userEvent.keyboard("{ArrowDown}");
+      await expect(routinesShown(canvas)[position - 1]).toBe("Deadlift day");
+      const row = rowAt(canvas, position).getBoundingClientRect();
+      await expect(row.bottom).toBeLessThanOrEqual(topOfSaveBar(canvas));
+    }
+    for (let position = 11; position >= 8; position -= 1) {
+      await userEvent.keyboard("{ArrowUp}");
+    }
+    await expect(handle).toHaveFocus();
+  },
+});
+export const PhoneKeptInViewByKeyboard = meta.story({
+  ...KeptInViewByKeyboard.input,
+  globals: PHONE,
+});
+// Going on to something else puts it down where it is, so nothing stays raised behind it.
+export const PutDownByLeaving = meta.story({
+  args: THREE,
+  play: async ({ canvas }) => {
+    const name = await nameField(canvas);
+    const handle = handleOf(canvas, "Full body one");
+    await focusByKeyboard(handle);
+    await userEvent.keyboard(" {ArrowDown}");
+    await userEvent.click(name);
+    await expect(handle).toHaveAttribute("aria-pressed", "false");
+    await announced(canvas, "Full body one put down at position 2");
+    await expect(name).toHaveFocus();
+    await expect(canvas.getByRole("button", { name: "Undo" })).toBeVisible();
+    // Another can be dragged now.
+    await fireEvent.pointerDown(handleOf(canvas, "Full body three"), pointer(0));
+    await expect(handleOf(canvas, "Full body three")).toHaveAttribute("aria-pressed", "true");
+    await fireEvent.pointerUp(window, pointer(0));
+  },
+});
+// A look at a routine's handle, or a move thought better of, is no change to undo.
+export const PickUpKeepsUndo = meta.story({
+  args: THREE,
+  play: async ({ canvas }) => {
+    await nameField(canvas);
+    await focusByKeyboard(handleOf(canvas, "Full body one"));
+    await userEvent.keyboard(" {ArrowDown}{Enter}");
+    const undo = await canvas.findByRole("button", { name: "Undo" });
+    const other = handleOf(canvas, "Full body three");
+    await fireEvent.pointerDown(other, pointer(middle(other)));
+    await fireEvent.pointerUp(window, pointer(0));
+    await expect(undo).toBeVisible();
+    await focusByKeyboard(other);
+    await userEvent.keyboard(" {ArrowUp}{Escape}");
+    await expect(undo).toBeVisible();
+    await userEvent.click(undo);
+    await expect(routinesShown(canvas)[0]).toBe("Full body one");
+  },
+});
 export const HandleHovered = meta.story({
   args: THREE,
   play: async ({ canvas }) => {

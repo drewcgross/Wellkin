@@ -14,6 +14,8 @@ import type { GroupSide } from "./use-group-side.ts";
 import { REORDERED, useReorder } from "./use-reorder.ts";
 
 const MOST_MUSCLES = 3;
+/** Stays with what it follows: a line that wraps never starts with it. */
+const SEPARATOR = "\u00a0· ";
 
 const MISSING = {
   [MuscleInformation.None]: { key: "modules.training.variations.musclesUnspecified" },
@@ -38,7 +40,9 @@ export function useRoutineFacts() {
       ...(level === null ? [] : [say({ key: `modules.training.routines.level.${level}` })]),
       timeText(time, { text }).replaceAll(" ", "\u00a0"),
       ...working,
-    ].join(" · ");
+    ]
+      .join(" · ")
+      .replaceAll(" · ", SEPARATOR);
   };
 }
 
@@ -169,7 +173,7 @@ function RoutineRow({
   return (
     <li
       {...{ [REORDERED]: id }}
-      className={`flex items-center gap-3 py-2 not-first:border-t @max-[480px]:gap-2 ${isLifted ? LIFTED : isPreviewed ? PREVIEWED : "border-border"}`}
+      className={`flex scroll-mt-20 scroll-mb-36 items-center gap-3 py-2 not-first:border-t @max-[480px]:gap-2 ${isLifted ? LIFTED : isPreviewed ? PREVIEWED : "border-border"}`}
     >
       <button
         type="button"
@@ -179,7 +183,7 @@ function RoutineRow({
         })}
         aria-pressed={isLifted}
         {...handle}
-        className={`hover:bg-accent-surface flex h-11 w-8 shrink-0 touch-none items-center justify-center rounded-lg @max-[480px]:-ml-1.5 @max-[480px]:w-7 ${isLifted ? "text-primary cursor-grabbing" : "text-text-muted cursor-grab"}`}
+        className={`hover:bg-accent-surface flex h-11 w-8 shrink-0 touch-none items-center justify-center rounded-lg @max-[480px]:-ml-1.5 @max-[480px]:w-7 ${isLifted ? "text-primary cursor-grabbing" : "text-text-muted hover:text-text cursor-grab"}`}
       >
         <GripVertical aria-hidden className="size-5" />
       </button>
@@ -225,7 +229,7 @@ function RoutineRow({
                     : { key: "modules.training.administration.routines.notReady" },
                 )}
               </strong>
-              {" · "}
+              {SEPARATOR}
               {say(
                 retiredAt !== null
                   ? { key: "modules.training.administration.groups.routine.retired" }
