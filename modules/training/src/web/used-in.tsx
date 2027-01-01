@@ -112,12 +112,21 @@ export function NamesInConfirmation<Item extends Named>({
 }
 
 /**
- * However many there are, the confirmation's actions stay in reach. The foot fades while there is
- * more below, as a scrollbar may not show; at the end only the padding is under it. The side
- * padding leaves room for a link's focus ring.
+ * However many there are, the confirmation's actions stay in reach. A shadow lies along the foot
+ * while there is more below, as a scrollbar may not show: it stays with the box, and the end of
+ * the list brings a patch of the dialog's colour over it. The side padding leaves room for a link's
+ * focus ring.
  */
 const ScrolledInDialog = ({ children }: { children: ReactNode }) => (
-  <div className="-mx-1 max-h-[40dvh] scroll-pb-8 overflow-y-auto mask-b-from-[calc(100%-2rem)] px-1 pb-6">
+  <div
+    className="-mx-1 max-h-[40dvh] overflow-y-auto px-1"
+    style={{
+      background: [
+        "linear-gradient(var(--color-surface), var(--color-surface)) bottom / 100% 0.75rem no-repeat local",
+        "linear-gradient(to top, var(--color-border), transparent) bottom / 100% 0.75rem no-repeat scroll",
+      ].join(", "),
+    }}
+  >
     {children}
   </div>
 );

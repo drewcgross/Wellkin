@@ -125,7 +125,7 @@ Decided on the prototype (`prototype/331-routine-groups-admin-build`), accepted 
 * **An activity is named under "Activities without working sets"** when one routine has it without working sets, though another routine has working sets of it.
 * **When activities' names can't be loaded**, the coverage says how many there are instead: "Activities without working sets: 2."
 * **A muscle only warmed up** isn't shaded or counted in the coverage, and its exercise is named.
-* **A long list in a confirmation** to retire fades at the foot while there is more of it below.
+* **A long list in a confirmation** to retire has a shadow along its foot while there is more of it below.
 
 ## Starter routines and groups
 
