@@ -296,8 +296,9 @@ export function RoutineList({
             offered={offered}
             onNoneLeft={keepPlace}
           />
-          {/* Stays for the focus it takes, whatever there is to count. */}
-          <div className="flex items-center justify-between gap-2 max-sm:-my-2">
+          {/* Stays for the focus it takes, whatever there is to count. Where both don't fit on a
+              line, New routine goes under it. */}
+          <div className="flex items-center justify-between gap-x-2 max-sm:-my-2 @max-[327px]:flex-wrap">
             <div ref={count} tabIndex={-1} className="min-w-0 outline-none">
               <ResultsCount
                 onClearFilters={

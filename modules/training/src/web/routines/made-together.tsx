@@ -10,6 +10,10 @@ import type { RoutineGroupItem } from "./routines-query.ts";
 import type { ViewLink } from "./routines-view.ts";
 import { useOneColumn } from "./use-narrow-page.ts";
 
+// The explanation of its muscles isn't the group's link: over it, the card or row stays as it is.
+const POINTED_AT =
+  "[&:hover:not(:has([data-explanation]:hover))]:bg-accent-surface/50 [&:active:not(:has([data-explanation]:active))]:bg-selected";
+
 interface Opening {
   linkTo: (id: string) => ViewLink;
   /** A group is being opened: its page starts at its top. */
@@ -72,7 +76,9 @@ function GroupItem({
   const figures = <GroupFigures routines={group.routines} nameId={nameId} />;
   if (isCard) {
     return (
-      <li className="border-border hover:border-accent-border hover:bg-accent-surface/50 active:bg-selected relative flex flex-col rounded-xl border p-4">
+      <li
+        className={`border-border [&:hover:not(:has([data-explanation]:hover))]:border-accent-border ${POINTED_AT} relative flex flex-col rounded-xl border p-4`}
+      >
         {link}
         <span className="text-text-muted text-sm/[1.5]">{facts.join(" · ")}</span>
         <span className="text-text-muted text-sm/[1.5]">{time}</span>
@@ -81,7 +87,7 @@ function GroupItem({
     );
   }
   return (
-    <li className="hover:bg-accent-surface/50 active:bg-selected relative flex items-center gap-3 rounded-xl p-2">
+    <li className={`${POINTED_AT} relative flex items-center gap-3 rounded-xl p-2`}>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-col">
           {link}

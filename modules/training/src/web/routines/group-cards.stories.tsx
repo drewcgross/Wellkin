@@ -146,6 +146,15 @@ export const CardHovered = meta.story({
     await expect(link).toBeVisible();
   },
 });
+// Only the button is pointed at: its card, which it doesn't open, isn't.
+export const InformationHovered = meta.story({
+  play: async ({ canvas }) => {
+    const many = await itemOf(canvas, MANY.name);
+    await hoverForShot(explains(many));
+    await expect(await many.findByRole("tooltip")).toBeVisible();
+  },
+});
+export const PhoneInformationHovered = meta.story({ ...InformationHovered.input, globals: PHONE });
 // On the narrowest phone it wraps within the row, and says nothing of shading: no figure shows.
 export const SmallPhoneExplained = meta.story({
   globals: SMALL_PHONE,

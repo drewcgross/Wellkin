@@ -23,8 +23,10 @@ const REGION_FILL: Record<Involvement, string> = {
 
 /** The sizes the approved boards draw one view of the body at. */
 const SIZE = {
-  /** On an exercise's page: 192 px tall when the space is narrow and 224 px when wide. */
-  exercise: "aspect-[200/440] h-48 w-auto @2xl:h-56",
+  /** On an exercise's page: 192 px tall when the space is narrow, less where two don't fit, and
+   *  224 px when wide. */
+  exercise:
+    "aspect-[200/440] h-auto w-[calc(12rem*200/440)] max-w-full @2xl:w-[calc(14rem*200/440)]",
   /** Beside a routine's steps. */
   routine: "h-50 w-22.75",
   /** On a group of routines' page; smaller on a phone. */
@@ -213,6 +215,24 @@ export function MuscleThumbnail({
     </span>
   );
 }
+
+/**
+ * A routine as one of a group's: its primary muscles, or without any its secondary ones, which are
+ * then all there is to shade.
+ */
+export const RoutineThumbnail = ({
+  muscles,
+  size,
+}: {
+  muscles: { primary: readonly { id: string }[]; secondary: readonly string[] };
+  size: "group" | "member" | "library";
+}) => (
+  <MuscleThumbnail
+    size={size}
+    primary={muscles.primary.map(({ id }) => id)}
+    sought={muscles.primary.length > 0 ? [] : muscles.secondary}
+  />
+);
 
 /** The colour that `kind` is drawn in, beside its name in a legend. */
 export const Swatch = ({ kind }: { kind: "primary" | "secondary" }) => (

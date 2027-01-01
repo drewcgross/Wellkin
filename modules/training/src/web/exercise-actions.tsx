@@ -17,7 +17,7 @@ import { useRef, useState } from "react";
 import { useExerciseScope } from "./exercise-scope.tsx";
 import { type Exercise, invalidateExercises } from "./exercises-query.ts";
 import type { TrainingText } from "./training-text.ts";
-import { UsedInConfirmation, useRoutinesUsing } from "./used-in-routines.tsx";
+import { RetiredFromRoutines, useRoutinesUsing } from "./used-in-routines.tsx";
 
 /**
  * What the user can do with their own exercise: Edit beside its name, the page's own action, and
@@ -83,7 +83,7 @@ export function ExerciseActions({ exercise }: { exercise: Exercise }) {
           confirmDisabled={usedIn.isPending}
           onConfirm={() => retire.mutate()}
         >
-          <UsedInConfirmation query={usedIn} />
+          <RetiredFromRoutines query={usedIn} />
         </ConfirmDialog>
       )}
     </div>
