@@ -160,6 +160,32 @@ describe("making a group", () => {
     expect(await seen(group.id)).toEqual(["One", "Two"]);
   });
 
+  test("gives a name two groups are renamed to at once to one of them", async () => {
+    const groups = await Promise.all(Array.from({ length: 6 }, () => create(holding(one, two))));
+    const results = await Promise.all(
+      groups.map(({ id }) =>
+        administer("editRoutineGroup", {
+          id,
+          name: "Wanted by all",
+          routines: [one.id, two.id],
+          expectedVersion: 1,
+        }),
+      ),
+    );
+
+    expect(results.filter(({ ok }) => ok)).toHaveLength(1);
+    for (const refused of results.filter(({ ok }) => !ok)) {
+      expect(refused).toMatchObject(refusedWith("name", "name_taken"));
+    }
+  });
+
+  test("holds at most 100 routines", async () => {
+    const tooMany = Array.from({ length: 101 }, () => ctx.ids.next());
+    expect(
+      await administer("createRoutineGroup", { ...holding(one), routines: tooMany }),
+    ).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+  });
+
   test("takes a name no other group has, ignoring case, retired ones included", async () => {
     const group = await create({ ...holding(one, two), name: "Upper and lower split" });
     await administer("retireRoutineGroup", { id: group.id, expectedVersion: 1 });

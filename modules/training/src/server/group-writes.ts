@@ -5,7 +5,7 @@ import type { z } from "zod";
 import { type groupFields, MAX_ROUTINE_GROUPS } from "../routine/group-input.ts";
 import { RoutineRule } from "../routine/routine-rules.ts";
 import { NAME_TAKEN } from "../vocabulary/administered-vocabularies.ts";
-import { routine, routineGroup, type RoutineGroupRow } from "./schema.ts";
+import { routine, routineGroup, type RoutineGroupRow, SYSTEM_NAME_INDEX } from "./schema.ts";
 
 // How administrators' capabilities write Wellkin's groups of routines. Each save replaces the
 // whole group.
@@ -44,6 +44,17 @@ async function isNameTaken(ctx: Admin, name: string, except: string | undefined)
     )
     .limit(1);
   return taken !== undefined;
+}
+
+/** Whether a write failed because another system group has its name. */
+function isNameIndexBroken(error: unknown): boolean {
+  const cause: unknown = error instanceof Error ? error.cause : undefined;
+  return (
+    typeof cause === "object" &&
+    cause !== null &&
+    "constraint" in cause &&
+    cause.constraint === SYSTEM_NAME_INDEX
+  );
 }
 
 /** What keeps a routine of `ids` out of a group whose routines were `already`. */
@@ -157,7 +168,11 @@ async function changeGroup(
       updatedAt: ctx.clock.now(),
     })
     .where(and(eq(routineGroup.id, stored.id), eq(routineGroup.version, stored.version)))
-    .returning();
+    .returning()
+    .catch((error: unknown) => {
+      // A concurrent save took the name after it was found free.
+      throw isNameIndexBroken(error) ? refuse([{ field: "name", rule: NAME_TAKEN }]) : error;
+    });
   if (!updated) throw staleVersion("routine group", stored.version + 1);
   return updated;
 }

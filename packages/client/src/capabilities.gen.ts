@@ -3379,7 +3379,7 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
-  /** Create a group of system routines to be used together, in order. Users see it once it has at least two routines that aren't retired, all ready to use; one with fewer is saved, hidden. Idempotent on its id: a retry with the same input returns the stored group (outcome `replayed`), and different input under the same id fails with conflict. Fails with rule_violation `required` on `name` without one, `name_taken` on `name` when another group has it, ignoring case, retired groups included, and on `routines.<id>` `unknown` for a routine that isn't a system routine or `retired` for a retired one the group didn't already hold. One that isn't ready to use may be in it, and hides the group from users. Also `too_many` on `id` when there are already 200 groups, retired ones included. Administrators only. */
+  /** Create a group of system routines to be used together, in order. Users see it once it has at least 2 routines that aren't retired, all ready to use; one with fewer is saved, hidden. Idempotent on its id: a retry with the same input returns the stored group (outcome `replayed`), and different input under the same id fails with conflict. Fails with rule_violation `required` on `name` without one, `name_taken` on `name` when another group has it, ignoring case, retired groups included, and on `routines.<id>` `unknown` for a routine that isn't a system routine or `retired` for a retired one the group didn't already hold. One that isn't ready to use may be in it, and hides the group from users. Also `too_many` on `id` when there are already 200 groups, retired ones included. Administrators only. */
   "modules.training.createRoutineGroup": {
     input: {
       id: string;
@@ -9594,7 +9594,7 @@ export interface Capabilities {
       }[];
     };
   };
-  /** List Wellkin's groups of routines, by name: routines planned to be used together, each group in its own order, which is not a schedule. A group is listed while it isn't retired and has at least two routines that aren't retired, all of them ready to use; a retired routine is left out of its groups until it is restored. A routine can be in several groups. Users can't make or change a group, and their copies of a routine are in none. Unpaged: there are at most 200. */
+  /** List Wellkin's groups of routines, by name: routines planned to be used together, each group in its own order, which is not a schedule. A group is listed while it isn't retired and has at least 2 routines that aren't retired, all of them ready to use; a retired routine is left out of its groups until it is restored. A routine can be in several groups. Users can't make or change a group, and their copies of a routine are in none. Unpaged: there are at most 200. */
   "modules.training.listRoutineGroups": {
     input: Record<string, never>;
     output: {

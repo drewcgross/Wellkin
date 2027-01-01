@@ -1,13 +1,9 @@
-import { AddAction, FieldLook, Select, TextAreaField } from "@wellkin/core/web";
-import { useId, useState } from "react";
-import { RoutineLevel } from "../../../routine/routine-document.ts";
+import { AddAction, FieldLook, TextAreaField } from "@wellkin/core/web";
+import { useState } from "react";
+import { LevelField } from "../../routines/level-field.tsx";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { GROUP_DESCRIPTION, GROUP_NAME } from "./group-field.ts";
 import type { GroupEditorState } from "./use-group-editor.ts";
-
-const isLevel = (value: string): value is RoutineLevel =>
-  Object.values<string>(RoutineLevel).includes(value);
-const LONGEST_LEVEL = 13;
 
 // The box holds 1px for the thicker line of focus or an error, so nothing below it moves.
 const NAME_BOX =
@@ -22,7 +18,6 @@ export function GroupFields({
   editor: Pick<GroupEditorState, "draft" | "change" | "errors" | "focusNext">;
 }) {
   const say = useTrainingText();
-  const id = useId();
   // Emptied again, the description's field stays to be written in.
   const [isDescribing, setDescribing] = useState(false);
   const describe = (description: string) => {
@@ -49,26 +44,8 @@ export function GroupFields({
           error={errors.name}
           className={`min-w-0 ${NAME_BOX} ${NAME_TYPE}`}
         />
-        <div className={`flex items-center gap-3 @max-[600px]:pb-0 ${errors.name ? "pb-6" : ""}`}>
-          <label htmlFor={`${id}-level`} className="font-semibold">
-            {say({ key: "modules.training.routines.editor.level" })}
-          </label>
-          <Select
-            id={`${id}-level`}
-            look={FieldLook.Inline}
-            chars={LONGEST_LEVEL}
-            value={draft.level ?? ""}
-            onChange={({ target }) =>
-              change({ level: isLevel(target.value) ? target.value : null })
-            }
-          >
-            <option value="">{say({ key: "modules.training.routines.editor.level.none" })}</option>
-            {Object.values(RoutineLevel).map((value) => (
-              <option key={value} value={value}>
-                {say({ key: `modules.training.routines.level.${value}` })}
-              </option>
-            ))}
-          </Select>
+        <div className={`@max-[600px]:pb-0 ${errors.name ? "pb-6" : ""}`}>
+          <LevelField level={draft.level} onChange={(level) => change({ level })} />
         </div>
       </div>
       {draft.description !== "" || isDescribing ? (

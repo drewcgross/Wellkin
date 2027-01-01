@@ -311,6 +311,9 @@ export const routine = trainingSchema.table(
 
 export type RoutineRow = typeof routine.$inferSelect;
 
+/** Keeps the names of Wellkin's groups apart, ignoring case. */
+export const SYSTEM_NAME_INDEX = "routine_group_system_name_idx";
+
 /**
  * A group of routines (glossary): one row with its routines' ids in order, so a history snapshot
  * holds the whole group (ADR 0017). No owner is Wellkin's, the only ones there are yet. Who sees
@@ -330,7 +333,7 @@ export const routineGroup = trainingSchema.table(
     ...lifecycle,
   },
   (table) => [
-    uniqueIndex("routine_group_system_name_idx")
+    uniqueIndex(SYSTEM_NAME_INDEX)
       .on(sql`lower(${table.name})`)
       .where(sql`${table.ownerId} IS NULL`),
     check(
