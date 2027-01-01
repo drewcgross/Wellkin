@@ -1,6 +1,6 @@
 # Baseline catalogue
 
-Status: list and coverage matrix **approved** ([#262 comment](https://github.com/drewcgross/Wellkin/issues/262#issuecomment-7960116716)). The [pilot batch](baseline-catalogue/pilot.md) and the [remaining entries](baseline-catalogue/remaining.md) are approved and imported: 140 entries.
+Status: list and coverage matrix **approved** ([#262 comment](https://github.com/drewcgross/Wellkin/issues/262#issuecomment-7960116716)). The [pilot batch](baseline-catalogue/pilot.md) and the [remaining entries](baseline-catalogue/remaining.md) are approved and imported: 140 entries. The [starter routines](starter-routines.md) added 12 more.
 
 The baseline catalogue is the system data Training ships: activity categories, families, equipment and exercises, imported on every migrate (`modules/training/src/baseline/catalogue.ts`). The rules come from [Wellkin licence and catalogue source reuse](https://github.com/drewcgross/Wellkin/issues/245) and [Baseline catalogue scope and authoring rules](https://github.com/drewcgross/Wellkin/issues/247).
 
@@ -35,15 +35,15 @@ Muscles in the list files are provisional; the shipped entries keep a primary on
 
 ## Coverage matrix
 
-Counted from the shipped baseline (`modules/training/src/baseline/`), 140 entries; the pilot column counts the 27 pilot entries. Every minimum is met.
+Counted from the shipped baseline (`modules/training/src/baseline/`), 152 entries; the pilot column counts the 27 pilot entries. Every minimum is met.
 
 ### Activity categories
 
 | Category     | Target               | Entries | Pilot |
 | ------------ | -------------------- | ------- | ----- |
-| Strength     | ~60                  | 74      | 16    |
-| Cardio       | ~15                  | 16      | 4     |
-| Mobility     | ~20                  | 22      | 2     |
+| Strength     | ~60                  | 80      | 16    |
+| Cardio       | ~15                  | 18      | 4     |
+| Mobility     | ~20                  | 26      | 2     |
 | Balance      | ~6                   | 6       | 2     |
 | Sport        | ~10                  | 10      | 1     |
 | Martial arts | 6 styles + ~5 drills | 12      | 2     |
@@ -52,29 +52,29 @@ Counted from the shipped baseline (`modules/training/src/baseline/`), 140 entrie
 
 | Field           | Entries | Pilot |
 | --------------- | ------- | ----- |
-| Repetitions     | 80      | 12    |
-| Load            | 43      | 10    |
+| Repetitions     | 87      | 12    |
+| Load            | 45      | 10    |
 | Assistance      | 2       | 1     |
 | Setting         | 7       | 2     |
-| Hold            | 27      | 6     |
-| Duration        | 41      | 9     |
+| Hold            | 32      | 6     |
+| Duration        | 43      | 9     |
 | Distance        | 16      | 6     |
-| Reps in reserve | 67      | 12    |
+| Reps in reserve | 72      | 12    |
 
 ### Laterality (min 2)
 
 | Laterality  | Entries | Pilot |
 | ----------- | ------- | ----- |
-| Bilateral   | 103     | 21    |
-| Unilateral  | 30      | 4     |
-| Alternating | 7       | 2     |
+| Bilateral   | 110     | 21    |
+| Unilateral  | 32      | 4     |
+| Alternating | 10      | 2     |
 
 ### Load basis (min 2, entries with Load)
 
 | Load basis    | Entries | Pilot |
 | ------------- | ------- | ----- |
 | Total         | 28      | 4     |
-| Per implement | 15      | 6     |
+| Per implement | 17      | 6     |
 
 ### Distance scale (min 2, entries with Distance)
 
@@ -87,8 +87,8 @@ Counted from the shipped baseline (`modules/training/src/baseline/`), 140 entrie
 
 | State                        | Entries | Pilot |
 | ---------------------------- | ------- | ----- |
-| None                         | 71      | 10    |
-| Needs listed                 | 69      | 17    |
+| None                         | 81      | 10    |
+| Needs listed                 | 71      | 17    |
 | …with alternatives in a need | 25      | 6     |
 | …with 2+ needs together      | 12      | 3     |
 
@@ -99,20 +99,20 @@ Counted from the shipped baseline (`modules/training/src/baseline/`), 140 entrie
 | neck         | 3       | 0     |
 | traps        | 3       | 0     |
 | shoulders    | 9       | 2     |
-| chest        | 8       | 2     |
+| chest        | 11      | 2     |
 | biceps       | 3       | 1     |
 | triceps      | 7       | 0     |
 | forearms     | 3       | 2     |
-| abdominals   | 7       | 1     |
+| abdominals   | 8       | 1     |
 | obliques     | 4       | 2     |
-| upper-back   | 4       | 0     |
-| lats         | 8       | 2     |
+| upper-back   | 5       | 0     |
+| lats         | 9       | 2     |
 | lower-back   | 6       | 0     |
-| glutes       | 17      | 4     |
-| hip-flexors  | 5       | 0     |
+| glutes       | 22      | 4     |
+| hip-flexors  | 6       | 0     |
 | abductors    | 3       | 0     |
 | adductors    | 3       | 0     |
-| quadriceps   | 11      | 4     |
+| quadriceps   | 15      | 4     |
 | hamstrings   | 9       | 2     |
 | calves       | 4       | 0     |
 
@@ -120,9 +120,9 @@ Counted from the shipped baseline (`modules/training/src/baseline/`), 140 entrie
 
 | Key                    | Family               | Members | Pilot |
 | ---------------------- | -------------------- | ------- | ----- |
-| `squats`               | Squats               | 4       | 2     |
-| `lunges`               | Lunges               | 3       | 2     |
-| `push-ups`             | Push-ups             | 4       | 2     |
+| `squats`               | Squats               | 5       | 2     |
+| `lunges`               | Lunges               | 4       | 2     |
+| `push-ups`             | Push-ups             | 5       | 2     |
 | `pull-ups`             | Pull-ups             | 4       | 2     |
 | `planks`               | Planks               | 3       | 2     |
 | `carries`              | Carries              | 2       | 2     |
@@ -144,7 +144,7 @@ Counted from the shipped baseline (`modules/training/src/baseline/`), 140 entrie
 | `bench-presses`        | Bench presses        | 3       | 0     |
 | `dips`                 | Dips                 | 2       | 0     |
 | `overhead-presses`     | Overhead presses     | 2       | 0     |
-| `rows`                 | Rows                 | 2       | 0     |
+| `rows`                 | Rows                 | 3       | 0     |
 | `triceps-extensions`   | Triceps extensions   | 3       | 0     |
 | `shrugs`               | Shrugs               | 2       | 0     |
 | `crunches`             | Crunches             | 2       | 0     |
@@ -157,7 +157,7 @@ Counted from the shipped baseline (`modules/training/src/baseline/`), 140 entrie
 | `barbell`                  | Barbell                  | 9       | 1     |
 | `squat-rack`               | Squat rack               | 2       | 1     |
 | `adjustable-squat-stand`   | Adjustable squat stand   | 3       | 1     |
-| `dumbbells`                | Dumbbells                | 22      | 8     |
+| `dumbbells`                | Dumbbells                | 24      | 8     |
 | `kettlebells`              | Kettlebells              | 6       | 3     |
 | `bench`                    | Bench                    | 14      | 1     |
 | `adjustable-bench`         | Adjustable bench         | 15      | 1     |

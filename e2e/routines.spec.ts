@@ -40,11 +40,12 @@ test("search routines, open one, go to the next and come back to the search", as
     "Upper body superset",
     "Lower body basics",
     "Lower body strength",
+    "Full-body core",
   ]);
 
   await list.getByRole("link", { name: "Upper body superset" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Upper body superset" })).toBeVisible();
-  await expect(page.getByText("6 of 8")).toBeVisible();
+  await expect(page.getByText("6 of 9")).toBeVisible();
   await expect(page.getByText(/^About 20\smin$/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Muscles and equipment" })).toBeVisible();
   await page.getByRole("button", { name: "Sets by muscle" }).click();
@@ -53,14 +54,14 @@ test("search routines, open one, go to the next and come back to the search", as
 
   await page.getByRole("button", { name: "Next routine" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Lower body basics" })).toBeVisible();
-  await expect(page.getByText("7 of 8")).toBeVisible();
+  await expect(page.getByText("7 of 9")).toBeVisible();
 
   // The browser's Back retraces a routine at a time; the page's own goes to the results.
   await page.goBack();
-  await expect(page.getByText("6 of 8")).toBeVisible();
+  await expect(page.getByText("6 of 9")).toBeVisible();
   await page.getByRole("link", { name: "Back to results" }).click();
   await expect(search).toHaveValue("body");
-  await expect(routineLinks(list)).toHaveCount(8);
+  await expect(routineLinks(list)).toHaveCount(9);
 });
 
 test("filter routines, open one and come back to the filters", async ({ page }) => {

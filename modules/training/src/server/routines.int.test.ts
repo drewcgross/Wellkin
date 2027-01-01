@@ -5,6 +5,7 @@ import { trainingServer } from "../../server.ts";
 import { minutes, reps, seconds, stepBuilder, type StepInput } from "../seed/routine-steps.ts";
 import { deleteSeedExercise, writeSeedExercises } from "../seed/write-exercises.ts";
 import { deleteSeedRoutine, writeSeedRoutines } from "../seed/write-routines.ts";
+import { STARTERS } from "../starter/catalogue.ts";
 import { baselineId } from "./import-baseline.ts";
 import { routineOutput, routineSummaryOutput } from "./routine-output.ts";
 
@@ -37,12 +38,17 @@ const drill = exercise("Drill", null, ["chest"]);
 const step = ({ id }: { id: string }, sets = 3): StepInput =>
   build.exercise(id, sets, { repetitions: reps(5) });
 
+/** Every migrate imports the starter routines too, so `list` leaves them out. */
+const SHIPPED = new Set(STARTERS.routines.map(({ key }) => baselineId("routine", key)));
 const invoke = (id: string, input: object, userId = me.id) =>
   ctx.dispatcher.invoke(id, input, ctx.as.user(userId));
 async function list(userId = me.id) {
   const result = await invoke("modules.training.listRoutines", {}, userId);
   if (!result.ok) throw new Error(result.error.message);
-  return z.object({ items: z.array(routineSummaryOutput) }).parse(result.value).items;
+  return z
+    .object({ items: z.array(routineSummaryOutput) })
+    .parse(result.value)
+    .items.filter(({ id }) => !SHIPPED.has(id));
 }
 const seed = (routines: { name: string; ownerId: string | null; steps: StepInput[] }[]) => {
   const rows = routines.map((routine) => ({ ...routine, id: ctx.ids.next() }));

@@ -1,10 +1,11 @@
 # Starter routines and groups
 
-Status: **approved** ([Starter routines and groups](https://github.com/drewcgross/Wellkin/issues/354)), in the order below. Next, the content moves into code.
+Status: **approved and imported** ([Starter routines and groups](https://github.com/drewcgross/Wellkin/issues/354)): 19 routines, 2 groups and the 12 exercises they needed.
 
-- [Exercises to add](starter-routines/exercises.md), with their [provenance](starter-routines/provenance.md)
-- Home strength bootcamp: [routines 1 to 6](starter-routines/bootcamp-1.md), [7 to 12](starter-routines/bootcamp-2.md)
-- [Cardio endurance, and the two in no group](starter-routines/cardio.md)
+The starter routines and groups are the ones Wellkin ships. Every migrate imports what is missing from `modules/training/src/starter/`, and never touches one already stored. The tests beside them keep every routine ready to use.
+
+- The drafts as reviewed: Home strength bootcamp [1 to 6](https://github.com/drewcgross/Wellkin/blob/b606cd51/docs/training/starter-routines/bootcamp-1.md) and [7 to 12](https://github.com/drewcgross/Wellkin/blob/b606cd51/docs/training/starter-routines/bootcamp-2.md), [Cardio endurance and the two in no group](https://github.com/drewcgross/Wellkin/blob/b606cd51/docs/training/starter-routines/cardio.md), [exercises](https://github.com/drewcgross/Wellkin/blob/b606cd51/docs/training/starter-routines/exercises.md)
+- The exercises' [provenance](starter-routines/provenance.md)
 
 ## Groups
 

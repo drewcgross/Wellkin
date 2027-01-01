@@ -3,6 +3,7 @@ import { createTestContext } from "@wellkin/core/testing";
 import { expect, test } from "vitest";
 import { trainingServer } from "../../server.ts";
 import { writeSeedRoutines } from "../seed/write-routines.ts";
+import { STARTERS } from "../starter/catalogue.ts";
 import { MAX_SYSTEM_ROUTINES } from "./routine-writes.ts";
 
 // Its own database: filling the system catalogue to its limit would refuse every other test's
@@ -28,7 +29,7 @@ test("an administrator can't add a system routine past the most there may be", a
   await ctx.seed((tx) =>
     writeSeedRoutines(
       tx,
-      Array.from({ length: MAX_SYSTEM_ROUTINES - 1 }, (_, index) => ({
+      Array.from({ length: MAX_SYSTEM_ROUTINES - STARTERS.routines.length - 1 }, (_, index) => ({
         id: ctx.ids.next(),
         ownerId: null,
         name: `Circuit ${index + 1}`,

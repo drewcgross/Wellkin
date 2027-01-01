@@ -43,7 +43,10 @@ test("a persona has routines of every kind, one of them not ready; the rest have
       ["Tuesday routine", "private", "not_ready"],
     ]),
   );
-  expect(await routinesOf(PersonaKey.New)).toEqual(WELLKIN);
+  // Wellkin's include the starter routines every migrate imports.
+  const others = await routinesOf(PersonaKey.New);
+  expect(others).toEqual(expect.arrayContaining(WELLKIN));
+  expect(others.filter(([, origin]) => origin !== "system")).toEqual([]);
 });
 
 test("every persona sees Wellkin's groups, each with its routines in order", async () => {
@@ -61,8 +64,10 @@ test("every persona sees Wellkin's groups, each with its routines in order", asy
     })
     .parse(result.value);
 
-  expect(items.map(({ name, routines }) => [name, ...routines.map((each) => each.name)])).toEqual([
-    ["Three-day full body", "Full body one", "Full body two", "Full body three"],
-    ["Upper and lower split", "Upper body basics", "Lower body basics"],
-  ]);
+  expect(items.map(({ name, routines }) => [name, ...routines.map((each) => each.name)])).toEqual(
+    expect.arrayContaining([
+      ["Three-day full body", "Full body one", "Full body two", "Full body three"],
+      ["Upper and lower split", "Upper body basics", "Lower body basics"],
+    ]),
+  );
 });

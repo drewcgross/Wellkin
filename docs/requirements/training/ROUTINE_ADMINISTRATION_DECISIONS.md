@@ -130,11 +130,11 @@ Decided on the prototype (`prototype/331-routine-groups-admin-build`), accepted 
 
 ## Starter routines and groups
 
-* Starter routines and groups import like the baseline exercises: from code, insert-only on migrate, under permanent keys, so administrators' changes win.
+* Starter routines and groups import like the baseline exercises: from code, insert-only on migrate, under permanent keys, so administrators' changes win. A step keeps what its exercise recorded when the routine was written, so changing or retiring an exercise never stops a migrate; the routine shows it as changed, like any other. A starter group is left out while another of Wellkin's groups has its name.
 * The first starter group, **Home strength bootcamp**, level Intermediate, is modelled on how P90X is structured: 12 routines meant to be used together, across all its phases, in one group. Its routine names, wording and exercise sequences are Wellkin's own, its exercises are the Training catalogue's, and the P90X name doesn't appear in the app (#245). Its schedule isn't represented; that belongs to plans.
 * **In the group:** Legs and back; Boxing conditioning; Chest, shoulders and triceps; Stretching; Back and biceps; Jump training; Core; Shoulders and arms; Yoga and balance; Full-body core; Chest and back; Cardio mix, in this order, which is Wellkin's own. The equipment is dumbbells and a pull-up bar. Each is about 60 minutes with warm-up and cooldown, except Yoga and balance (about 90) and Core (about 15).
 * **A second group, Cardio endurance** (#354), level Intermediate, on foot only: Easy run; Tempo run; Hill repeats; Long run; Recovery walk.
 * **In no group:** Running intervals and Day hike, which cover pace, distance and a routine with no targets.
-* What was approved is in [Starter routines and groups](../../training/starter-routines.md).
+* What was approved, and where it lives in code, is in [Starter routines and groups](../../training/starter-routines.md).
 * **Exercises to add** to the baseline, by its authoring rules (#247): Jump squat, Skater jump, Jump lunge, High knees, Dumbbell bent-over row, Dumbbell floor press, Wide push-up, Doorway chest stretch, Boat pose, Warrior I pose, Chair pose and Supine twist. The baseline had no jumps, and its dumbbell rows and chest presses need a bench.
 * A person reviews every sequence, and the group's name, before it goes into code (#298).

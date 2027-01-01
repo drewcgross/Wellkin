@@ -5,6 +5,7 @@ import { trainingServer } from "../../server.ts";
 import { MAX_ROUTINE_GROUPS } from "../routine/group-input.ts";
 import { writeSeedRoutineGroups } from "../seed/write-routine-groups.ts";
 import { writeSeedRoutines } from "../seed/write-routines.ts";
+import { STARTERS } from "../starter/catalogue.ts";
 
 // Its own database: filling the catalogue to its limit would refuse every other test's new group.
 const ctx = await createTestContext({ modules: [trainingServer] });
@@ -27,7 +28,7 @@ test("an administrator can't add a group past the most there may be", async () =
     await writeSeedRoutines(tx, [{ id: ROUTINE, ownerId: null, name: "Circuit", steps: [] }], now);
     await writeSeedRoutineGroups(
       tx,
-      Array.from({ length: MAX_ROUTINE_GROUPS - 1 }, (_, index) => ({
+      Array.from({ length: MAX_ROUTINE_GROUPS - STARTERS.groups.length - 1 }, (_, index) => ({
         id: ctx.ids.next(),
         name: `Group ${index + 1}`,
         routines: [ROUTINE],

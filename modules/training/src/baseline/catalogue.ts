@@ -3,6 +3,7 @@ import type { Baseline } from "./baseline.ts";
 import { CARDIO } from "./cardio.ts";
 import { MARTIAL_ARTS } from "./martial-arts.ts";
 import { MOBILITY } from "./mobility.ts";
+import { MOBILITY_YOGA } from "./mobility-yoga.ts";
 import { SPORT } from "./sport.ts";
 import { STRENGTH } from "./strength.ts";
 import { STRENGTH_CORE } from "./strength-core.ts";
@@ -37,6 +38,7 @@ export const BASELINE: Baseline = {
     ...STRENGTH_CORE,
     ...CARDIO,
     ...MOBILITY,
+    ...MOBILITY_YOGA,
     ...BALANCE,
     ...SPORT,
     ...MARTIAL_ARTS,

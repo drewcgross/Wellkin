@@ -9,7 +9,8 @@ import {
 } from "../routine/routine-document.ts";
 import { TargetKind } from "../routine/targets.ts";
 
-// Short ways to write a routine's steps as they are sent, for seeds, stories and tests. Browser-safe.
+// Short ways to write a routine's steps as they are sent, for the starter routines, seeds,
+// stories and tests. Browser-safe.
 
 export type StepInput = z.input<typeof routineStepsInput>[number];
 type SeriesInput = Extract<StepInput, { kind: typeof StepKind.Series }>;
