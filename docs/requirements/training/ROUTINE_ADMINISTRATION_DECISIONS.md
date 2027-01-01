@@ -31,7 +31,7 @@ How administrators maintain system routines and groups of routines. They refine 
 
 ## Groups of routines
 
-* A name is required, up to 80 characters, and unique among groups, ignoring case. A description is optional, up to 300 characters.
+* A name is required, up to 80 characters, and unique among groups, ignoring case. Retired groups count too, as restoring one brings its name back. A description is optional, up to 300 characters.
 * A **level** is optional and chosen by the administrator: Beginner, Intermediate, Advanced or Not specified. It is the group's own, not worked out from its routines.
 * A group holds system routines only, each at most once, in the administrator's order.
 * **Never empty:** a group needs at least one routine to be saved. Its last routine can't be removed: add another first, or retire the group.
@@ -82,7 +82,7 @@ Decided on the prototype (`prototype/331-routine-groups-admin-build`), accepted 
 * **Coverage with no ready routine** shows the board's line, "Prescribed working sets across the 0 ready routines, counting each routine once.", above "No ready routines to count." With one ready routine the line reads "the 1 ready routine, counting each routine once".
 * **A new group on a phone** opens with the library shut. Board 28, which draws it open, is not followed.
 * **A refused save** moves focus to the name, so the green focus fill shows with the red error line.
-* **Focusing the name** never moves what is below it: the field holds 1px for its thicker line, on focus and on error.
+* **Focusing the name** never moves what is below it: the field holds 1px for its thicker line, on focus and on error. An error's own line of text may push it down, as on every Core field.
 * **Error text** looks the same on every field: the name's follows Core's, bold with an icon. The boards' plain text, which the prototype still shows, is not followed.
 * **Core, every module, fixed with the full build:** the tab row scrolls to the current tab on a phone (the prototype does it itself), and toasts show in the body font, not the system font. Built (#337): 60px of the tab before stays in view, less when the current tab is too wide to show whole beside it. The rule under the tabs runs to the right edge once the content reaches its width cap (#329).
 * **The wide list's hover and focus outline** reach 8px past the row's text on each side, as on the stacked rows, so they never touch it. The canvas, where they do, is not followed.
@@ -114,6 +114,18 @@ Decided on the prototype (`prototype/331-routine-groups-admin-build`), accepted 
 * **The preview shows what the routine's page does**: its note, each set's own targets and notes behind "View sets", and the notice on a retired or removed exercise. The reminder of the recovery that ends a long series on a phone is left out.
 * **In the preview**, muscles with equal sets keep the routine page's order, notes keep its icon, and an empty series its words. Only the coverage lists equal muscles by name.
 * **A group's only routine** keeps its handle, though it has nowhere to go, so its row looks like the others.
+
+### Decided in the final review (#336)
+
+* **The library keeps its search and scroll** while the editor is open, as the routine editor's does: closing and opening it returns to the same place.
+* **At most 100 routines in a group.**
+* **Retry and Reload in a toast** ask about unsaved changes first, as the page's own Retire, Restore and leaving do.
+* **Undo** after removing or moving a routine gives focus to that routine.
+* **A retire or restore whose reply is lost** counts as done when trying again finds it already so. The same holds for routines, system or the user's own.
+* **An activity is named under "Activities without working sets"** when one routine has it without working sets, though another routine has working sets of it.
+* **When activities' names can't be loaded**, the coverage says how many there are instead: "Activities without working sets: 2."
+* **A muscle only warmed up** isn't shaded or counted in the coverage, and its exercise is named.
+* **A long list in a confirmation** to retire fades at the foot while there is more of it below.
 
 ## Starter routines and groups
 
