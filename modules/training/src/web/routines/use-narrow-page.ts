@@ -10,10 +10,7 @@ const ROOM_FOR_TABLE = media("(width >= 48rem)");
 /** The narrowest phones, where a table's cells keep to what a value needs. */
 const TIGHT = media("(width < 22.5rem)");
 
-/**
- * From 1180 px, the navigation rail included: a group of routines has room for more figures, and
- * its editor for the library beside it.
- */
+/** From 1180 px, the navigation rail included: a group's editor has room for the library beside it. */
 const ROOM_BESIDE = media("(width >= 73.75rem)");
 
 /** How React reads `query`: made once for each, as a new subscriber would listen afresh. */
@@ -43,9 +40,6 @@ export const useEditorWidth = (): "wide" | "narrow" | "tight" => {
   const tight = useMedia(TIGHT);
   return wide ? "wide" : tight ? "tight" : "narrow";
 };
-
-/** The most routines a group draws the muscles of, on its card or row. */
-export const useMostFigures = () => (useMedia(ROOM_BESIDE) ? 4 : 2);
 
 /** Whether a group's editor has room for the library or a preview beside it, unsqueezed. */
 export const useRoomBeside = () => useMedia(ROOM_BESIDE);

@@ -43,6 +43,11 @@ const itemOf = async (canvas: Canvas, name: string) => {
 };
 const figuresIn = (item: Canvas) => item.queryAllByTestId("muscle-thumbnail");
 
+/** Whether the figures in `item` stand on one line. */
+const onOneLine = (item: Canvas) =>
+  new Set(figuresIn(item).map((figure: HTMLElement) => figure.getBoundingClientRect().top)).size ===
+  1;
+
 const explains = (many: Canvas) => many.getByRole("button", { name: "Muscle information" });
 
 const MISSING =
@@ -56,20 +61,18 @@ const isClear = (item: Canvas) =>
 export const Cards = meta.story({
   play: async ({ canvas }) => {
     const many = await itemOf(canvas, MANY.name);
-    await expect(figuresIn(many)).toHaveLength(4);
-    // After the figures, and after the names of the same routines.
-    await expect(many.getByText("+4 more")).toBeVisible();
+    await expect(figuresIn(many)).toHaveLength(3);
+    await expect(onOneLine(many)).toBe(true);
+    // The names are of the same routines.
     await expect(
-      many.getByText(
-        /^First runs, Boxing and core, Hip and shoulder mobility, Easy run, \+4 more$/,
-      ),
+      many.getByText(/^First runs, Boxing and core, Hip and shoulder mobility, \+5 more$/),
     ).toBeVisible();
     await expect(many.getByText(/^About 15.+50.+min each$/)).toBeVisible();
 
-    // The fifth shows rather than "+1 more", and nothing is missing to explain.
+    // As many as the longer group, and nothing is missing to explain.
     const five = await itemOf(canvas, FIVE.name);
-    await expect(figuresIn(five)).toHaveLength(5);
-    await expect(five.queryByText(/more$/)).toBeNull();
+    await expect(figuresIn(five)).toHaveLength(3);
+    await expect(five.getByText(/^Core basics, .+, \+2 more$/)).toBeVisible();
     await expect(five.queryByRole("button")).toBeNull();
   },
 });
@@ -77,11 +80,13 @@ export const Rows = meta.story({
   globals: { viewport: { value: "w820" } },
   play: async ({ canvas }) => {
     const many = await itemOf(canvas, MANY.name);
-    await expect(figuresIn(many)).toHaveLength(2);
-    await expect(many.getByText("+6 more")).toBeVisible();
-    await expect(many.getByText(/^First runs, .+, \+6 more$/)).toBeVisible();
-    // The third shows rather than "+1 more".
-    await expect(figuresIn(await itemOf(canvas, FULL_BODY.name))).toHaveLength(3);
+    await expect(figuresIn(many)).toHaveLength(7);
+    await expect(onOneLine(many)).toBe(true);
+    await expect(many.getByText(/^First runs, .+, \+1 more$/)).toBeVisible();
+    // A group that fits shows whole.
+    const five = await itemOf(canvas, FIVE.name);
+    await expect(figuresIn(five)).toHaveLength(5);
+    await expect(five.queryByText(/more$/)).toBeNull();
   },
 });
 // On a phone a group says its name and facts alone: its routines and figures are on its page.

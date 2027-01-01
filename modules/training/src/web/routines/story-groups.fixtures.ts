@@ -47,7 +47,7 @@ export const MANY: StoryGroup = {
     "Arms and shoulders",
   ],
 };
-/** One more than there is room for on a wide page, all of them said to work something. */
+/** More than a card has room for and fewer than a row has, all said to work something. */
 export const FIVE: StoryGroup = {
   id: idOf(5),
   name: "Five short days",

@@ -28,10 +28,10 @@ describe("how many of a group's routines are shown", () => {
   test.each([
     { of: 3, most: 4, shown: 3, more: 0 },
     { of: 4, most: 4, shown: 4, more: 0 },
-    { of: 5, most: 4, shown: 5, more: 0 },
+    { of: 5, most: 4, shown: 4, more: 1 },
     { of: 6, most: 4, shown: 4, more: 2 },
     { of: 12, most: 4, shown: 4, more: 8 },
-    { of: 3, most: 2, shown: 3, more: 0 },
+    { of: 3, most: 2, shown: 2, more: 1 },
     { of: 4, most: 2, shown: 2, more: 2 },
   ])("$shown of $of with room for $most, and $more more", ({ of, most, shown, more }) => {
     const few = shownFew(

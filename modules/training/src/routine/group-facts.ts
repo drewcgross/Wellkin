@@ -8,12 +8,9 @@ import { type RoutineTime, shownTime } from "./time-estimate.ts";
 
 const MINUTE_MS = 60_000;
 
-/**
- * As many of `items` as there is room for, `most`, and how many that leaves out. When it would be
- * only one, it shows instead: "+1 more" takes the room it needs.
- */
+/** The first of `items`, `most` of them, and how many that leaves out. */
 export function shownFew<T>(items: readonly T[], most: number): { shown: T[]; more: number } {
-  const shown = items.length > most + 1 ? items.slice(0, most) : [...items];
+  const shown = items.slice(0, most);
   return { shown, more: items.length - shown.length };
 }
 
