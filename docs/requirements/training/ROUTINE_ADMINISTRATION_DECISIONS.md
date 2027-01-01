@@ -119,12 +119,13 @@ Decided on the prototype (`prototype/331-routine-groups-admin-build`), accepted 
 
 * **The library keeps its search and scroll** while the editor is open, as the routine editor's does: closing and opening it returns to the same place.
 * **At most 100 routines in a group.**
-* **Retry and Reload in a toast** ask about unsaved changes first, as the page's own Retire, Restore and leaving do.
+* **Retry and Reload in a toast** ask about unsaved changes first, as the page's own Retire, Restore and leaving do. So does a reload when something was changed while the newer version was being read.
+* **One at a time:** saving, retiring, restoring and reloading a group never overlap, wherever each is asked from. Once one starts, what an earlier failure's toast offered goes.
 * **Undo** after removing or moving a routine gives focus to that routine.
-* **A retire or restore whose reply is lost** counts as done when trying again finds it already so. The same holds for routines, system or the user's own.
+* **A retire or restore whose reply is lost** counts as done when trying again finds it already so. In a group, saving finds it too, and goes over it with the changes kept. The same holds for routines, system or the user's own.
 * **An activity is named under "Activities without working sets"** when one routine has it without working sets, though another routine has working sets of it.
 * **When activities' names can't be loaded**, the coverage says how many there are instead: "Activities without working sets: 2."
-* **A muscle only warmed up** isn't shaded or counted in the coverage, and its exercise is named.
+* **A muscle only warmed up** isn't shaded or counted in the coverage, and its exercise is named. Where another routine has it as secondary, it is shaded as secondary.
 * **A long list in a confirmation** to retire has a shadow along its foot while there is more of it below.
 
 ## Starter routines and groups

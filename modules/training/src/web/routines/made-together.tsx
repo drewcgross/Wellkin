@@ -12,7 +12,7 @@ import { useOneColumn } from "./use-narrow-page.ts";
 
 // The explanation of its muscles isn't the group's link: over it, the card or row stays as it is.
 const POINTED_AT =
-  "[&:hover:not(:has([data-explanation]:hover))]:bg-accent-surface/50 [&:active:not(:has([data-explanation]:active))]:bg-selected";
+  "hover:[&:not(:has([data-explanation]:hover))]:bg-accent-surface/50 [&:active:not(:has([data-explanation]:active))]:bg-selected";
 
 interface Opening {
   linkTo: (id: string) => ViewLink;
@@ -77,7 +77,7 @@ function GroupItem({
   if (isCard) {
     return (
       <li
-        className={`border-border [&:hover:not(:has([data-explanation]:hover))]:border-accent-border ${POINTED_AT} relative flex flex-col rounded-xl border p-4`}
+        className={`border-border hover:[&:not(:has([data-explanation]:hover))]:border-accent-border ${POINTED_AT} relative flex flex-col rounded-xl border p-4`}
       >
         {link}
         <span className="text-text-muted text-sm/[1.5]">{facts.join(" · ")}</span>

@@ -19,7 +19,7 @@ import type { AdministeredGroup } from "./groups-query.ts";
 import { RoutineLibrary } from "./routine-library.tsx";
 import { RoutinePreview } from "./routine-preview.tsx";
 import { RoutinesSection } from "./routines-section.tsx";
-import { useGroupEditor } from "./use-group-editor.ts";
+import { type GroupAction, useGroupEditor } from "./use-group-editor.ts";
 import type { Retirement } from "./use-group-retirement.ts";
 import { useGroupSide } from "./use-group-side.ts";
 
@@ -44,22 +44,24 @@ export function GroupEditor({
   const retireOrRestoreControl = useRef<HTMLButtonElement>(null);
   /** What gets focus back when a question closes. */
   const askedFrom = useRef<HTMLElement | null>(null);
-  /** What a toast's buttons do: a toast outlives the render that made it, and edits since. */
-  const fromToast = useRef<{ reload: () => void; retry: (action: Retirement) => void }>({
-    reload: () => {},
-    retry: () => {},
-  });
+  /** What a toast's button does: a toast outlives the render that made it, and edits since. */
+  const fromToast = useRef<(action: GroupAction) => void>(() => {});
   const [asking, setAsking] = useState<Asking>(null);
+  const ask = (question: Asking) => {
+    askedFrom.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setAsking(question);
+  };
   useDeclareFocusedTask();
   useBlurAfterClick(form);
   const editor = useGroupEditor({
     opened,
     form,
     onCreated,
-    onReloadAfterRetiring: () => fromToast.current.reload(),
-    onRetryRetirement: (action) => fromToast.current.retry(action),
+    onOffered: (action) => fromToast.current(action),
+    onChangedMeanwhile: () => ask("reload"),
   });
-  const { group, isDirty, saving, retirement } = editor;
+  const { group, isDirty, isBusy, saving } = editor;
   const side = useGroupSide({ isNew: opened === null, focusNext: editor.focusNext });
   const inGroup = new Set(editor.draft.routines);
   const previewed = side.previewed && editor.routineOf(side.previewed.routine);
@@ -77,11 +79,6 @@ export function GroupEditor({
           values: { name: group.name },
         };
 
-  const ask = (question: Asking) => {
-    askedFrom.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setAsking(question);
-  };
   const dialog = (isOpen: boolean) => ({
     open: isOpen,
     onOpenChange: (open: boolean) => {
@@ -89,30 +86,30 @@ export function GroupEditor({
     },
     returnFocusTo: askedFrom,
   });
-  /** Restore acts at once; Retire asks, unless `saved` or discarded changes come first. */
-  const retireOrRestore = (action: Retirement, saved?: AdministeredGroup) => {
-    if (action === "retire") setAsking("retire");
-    else retirement.change("restore", saved);
+  /**
+   * Does `action`, once unsaved changes are saved or discarded. Retire asks, unless it is only
+   * tried again.
+   */
+  const choose = (action: GroupAction, isAgreed = false) => {
+    if (isBusy) return;
+    if (action === "reload") {
+      if (isDirty) ask("reload");
+      else editor.reload();
+    } else if (isDirty) ask({ first: action });
+    else if (action === "retire" && !isAgreed) ask("retire");
+    else editor.retireOrRestore(action);
   };
-  /** Does `action`, once unsaved changes are saved or discarded. */
-  const choose = (action: Retirement) => {
-    ask(isDirty ? { first: action } : null);
-    if (!isDirty) retireOrRestore(action);
+  /** Goes on to `action` once the changes before it are settled: `saved`, or discarded. */
+  const goOn = (action: Retirement, saved?: AdministeredGroup) => {
+    // Retired already by a try whose reply was lost, there is nothing left to ask.
+    if (action === "retire" && (saved?.retiredAt ?? null) === null) setAsking("retire");
+    else editor.retireOrRestore(action, saved);
   };
-  // A toast's button goes once pressed, and focus would go with it.
-  const focusControl = () => retireOrRestoreControl.current?.focus();
   useEffect(() => {
-    fromToast.current = {
-      reload: () => {
-        focusControl();
-        if (isDirty) ask("reload");
-        else editor.reload();
-      },
-      retry: (action) => {
-        focusControl();
-        if (isDirty) choose(action);
-        else retirement.change(action);
-      },
+    fromToast.current = (action) => {
+      // A toast's button goes once pressed, and focus would go with it.
+      retireOrRestoreControl.current?.focus();
+      choose(action, true);
     };
   });
   const first = typeof asking === "object" ? asking?.first : undefined;
@@ -130,7 +127,7 @@ export function GroupEditor({
             className="@container flex max-w-200 min-w-0 flex-1 flex-col gap-5"
             onSubmit={(event) => {
               event.preventDefault();
-              if (isDirty && !saving.isSaving && !retirement.isPending) editor.save();
+              if (isDirty && !isBusy) editor.save();
             }}
           >
             <div className="flex h-11 items-center justify-between gap-3">
@@ -150,7 +147,7 @@ export function GroupEditor({
                 <RetireOrRestore
                   control={retireOrRestoreControl}
                   isRetired={group.retiredAt !== null}
-                  isPending={retirement.isPending || saving.isSaving}
+                  isPending={isBusy}
                   onChoose={choose}
                 />
               )}
@@ -207,7 +204,7 @@ export function GroupEditor({
         <RetireDialog
           {...dialog(asking === "retire")}
           name={group.name}
-          onRetire={() => retirement.change("retire")}
+          onRetire={() => editor.retireOrRestore("retire")}
         />
       )}
       <SaveFirstDialog
@@ -215,14 +212,14 @@ export function GroupEditor({
         first={first ?? "retire"}
         onSave={() => {
           if (first === undefined) return;
-          const wrong = editor.save((saved) => retireOrRestore(first, saved));
+          const wrong = editor.save((saved) => goOn(first, saved));
           if (wrong !== null) askedFrom.current = form.current && controlIn(form.current, wrong);
         }}
         onDiscard={() => {
           if (first === undefined) return;
           editor.discard();
           setAsking(null);
-          retireOrRestore(first);
+          goOn(first);
         }}
       />
     </>

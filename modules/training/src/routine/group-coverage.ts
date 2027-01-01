@@ -26,17 +26,23 @@ const once = (ids: readonly string[]) => [...new Set(ids)];
 
 /**
  * The working sets of each routine once, by primary muscle: most first, then by name. A muscle
- * only warmed up has none to count: what works it is among `uncounted`.
+ * only warmed up has none to count, so it is secondary where another routine has it so, and otherwise left out:
+ * what warms it up is among `uncounted`.
  */
 export function groupCoverage(routines: readonly CoveredRoutine[]): GroupCoverage {
   const isCounted = ({ ready, retiredAt }: CoveredRoutine) => ready && retiredAt === null;
   const counted = routines.filter(isCounted).map(({ muscles }) => muscles);
-  const { stretches, primary, secondary } = groupMuscles(counted);
+  const { stretches, primary, secondary } = groupMuscles(
+    counted.map((muscles) => ({
+      ...muscles,
+      primary: muscles.primary.filter(({ sets }) => sets > 0),
+    })),
+  );
   return {
     counted: counted.length,
     leftOut: routines.filter((routine) => !isCounted(routine)).map(({ name }) => name),
     // A stretch isn't a set worked, so routines that only stretch leave nothing to shade.
-    primary: stretches ? [] : primary.filter(({ sets }) => sets > 0),
+    primary: stretches ? [] : primary,
     secondary: stretches ? [] : secondary,
     uncounted: once(counted.flatMap(({ uncounted }) => uncounted)),
     unspecified: once(counted.flatMap(({ unspecified }) => unspecified)),

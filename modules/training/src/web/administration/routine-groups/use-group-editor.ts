@@ -1,10 +1,9 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import type { SaveBarUndo } from "@wellkin/core/web";
 import { type RefObject, useState } from "react";
 import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX } from "../../../routine/group-input.ts";
 import type { TrainingText } from "../../training-text.ts";
-import { orRetry } from "../../routines/editor/use-known-exercises.ts";
 import { useFocusNext } from "../../routines/editor/use-focus-next.ts";
 import { systemRoutinesQuery } from "../../routines/routines-query.ts";
 import { isTooLong } from "../../routines/too-long.ts";
@@ -17,14 +16,14 @@ import {
   movedTo,
 } from "./group-draft.ts";
 import { ADD_ROUTINES, controlOrAdd, GROUP_DESCRIPTION, GROUP_NAME } from "./group-field.ts";
-import {
-  type AdministeredGroup,
-  administeredGroupQuery,
-  type GroupRoutine,
-  standingOf,
-} from "./groups-query.ts";
+import { type AdministeredGroup, type GroupRoutine, standingOf } from "./groups-query.ts";
 import { type Retirement, useGroupRetirement } from "./use-group-retirement.ts";
+import { useGroupStorage } from "./use-group-storage.ts";
+import { useReloadGroup } from "./use-reload-group.ts";
 import { useSaveGroup } from "./use-save-group.ts";
+
+/** What is done to the group as stored, but for saving it. */
+export type GroupAction = Retirement | "reload";
 
 const movedText = (name: string, position: number): TrainingText => ({
   key: "modules.training.administration.groups.moved",
@@ -76,20 +75,19 @@ export function useGroupEditor({
   opened,
   form,
   onCreated,
-  onReloadAfterRetiring,
-  onRetryRetirement,
+  onOffered,
+  onChangedMeanwhile,
 }: {
   /** The group to edit; null for a new one. */
   opened: AdministeredGroup | null;
   form: RefObject<HTMLFormElement | null>;
   onCreated: (id: string) => void;
-  /** It had changed elsewhere when it was retired or restored, and the user chose to see that. */
-  onReloadAfterRetiring: () => void;
-  /** Retiring or restoring it failed, and the user chose to try again. */
-  onRetryRetirement: (action: Retirement) => void;
+  /** The user chose what a toast offered after a failure. */
+  onOffered: (action: GroupAction) => void;
+  /** It was read again, but the draft was changed while it was: nothing is taken over it. */
+  onChangedMeanwhile: () => void;
 }) {
   const client = useClient();
-  const queryClient = useQueryClient();
   const focusNext = useFocusNext(form, controlOrAdd);
   const [group, setGroup] = useState(opened);
   const saved = group === null ? EMPTY_GROUP : draftOfGroup(group);
@@ -113,23 +111,34 @@ export function useGroupEditor({
     setTaken(null);
     saving.clearFailure();
   };
-  const reload = (id: string) =>
-    void orRetry(async () => {
-      // What it says of its routines comes from the catalogue, so they are read again together.
-      const [stored] = await Promise.all([
-        queryClient.fetchQuery({ ...administeredGroupQuery(client, id), staleTime: 0 }),
-        queryClient.fetchQuery({ ...systemRoutinesQuery(client), staleTime: 0 }),
-      ]);
+  const storage = useGroupStorage(group);
+  const reload = useReloadGroup({
+    storage,
+    onRead: (stored, over) => {
+      if (!isSameDraft(draft, saved) && !isSameDraft(draft, over)) {
+        onChangedMeanwhile();
+        return;
+      }
+      storage.settled();
       startFrom(stored);
-      if (group === null) onCreated(id);
-    });
-  const retirement = useGroupRetirement({
-    group,
-    onChanged: setGroup,
-    onReload: onReloadAfterRetiring,
-    onRetry: onRetryRetirement,
+      if (group === null) onCreated(stored.id);
+    },
+    onRetry: () => onOffered("reload"),
   });
+  const retireOrRestore = useGroupRetirement({
+    storage,
+    onChanged: setGroup,
+    onReload: () => onOffered("reload"),
+    onRetry: onOffered,
+  });
+  /** Takes the group as it is stored now, over the draft. */
+  const reloadNow = () => {
+    // A new one that conflicted may be stored under the id it was sent with.
+    const id = group?.id ?? storage.idSent();
+    if (id !== null) storage.begin(() => reload(id, draft));
+  };
   const saving = useSaveGroup({
+    storage,
     group,
     nameOfRoutine: (id) => known.get(id)?.name ?? "",
     onSaved: (stored, sent) => {
@@ -138,14 +147,13 @@ export function useGroupEditor({
       setUndo(null);
       setAsked(false);
       setTaken(null);
-      retirement.dismiss();
       if (group === null) onCreated(stored.id);
     },
     onNameTaken: (name) => {
       setTaken(name);
       focusNext(GROUP_NAME);
     },
-    onReload: reload,
+    onReload: reloadNow,
   });
 
   /** Changes the draft as the user asks: a save that failed is no longer about it. */
@@ -185,7 +193,8 @@ export function useGroupEditor({
     errors,
     undo,
     saving,
-    retirement,
+    /** Whether the group is being saved, retired, restored or reloaded: only one runs at a time. */
+    isBusy: storage.isBusy,
     change,
     add: ({ id }: { id: string }) => {
       if (!draft.routines.includes(id)) change({ routines: [...draft.routines, id] });
@@ -229,8 +238,10 @@ export function useGroupEditor({
       // A name that was taken may be free by now: only the server can say.
       const wrong = firstWrong(errorsIn(draft, { isAsked: true, taken: null }));
       if (wrong === null) {
-        setUndo(null);
-        saving.save(draft, then);
+        storage.begin(() => {
+          setUndo(null);
+          saving.save(draft, then);
+        });
         return null;
       }
       setAsked(true);
@@ -238,9 +249,10 @@ export function useGroupEditor({
       return wrong;
     },
     discard: () => startFrom(group),
-    /** Takes the group as it is stored now, over the draft. */
-    reload: () => {
-      if (group !== null) reload(group.id);
+    reload: reloadNow,
+    /** Retires or restores the group as last saved: `stored`, where that was just now. */
+    retireOrRestore: (action: Retirement, stored = group) => {
+      if (stored !== null) storage.begin(() => retireOrRestore(action, stored));
     },
     focusNext,
   };
