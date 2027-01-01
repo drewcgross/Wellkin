@@ -140,7 +140,7 @@ export const FromARoutine = meta.story({
   play: async ({ canvas }) => {
     await opened(canvas, "Lower body strength");
     await expect(canvas.queryByRole("navigation", { name: "In this group" })).toBeNull();
-    await userEvent.click(canvas.getByRole("link", { name: "Upper and lower split" }));
+    await userEvent.click(await canvas.findByRole("link", { name: "Upper and lower split" }));
     const page = await groupPage(canvas, "Upper and lower split");
     await expect(namesIn(page)).toEqual([
       "Back to results",
@@ -156,7 +156,8 @@ export const PartOfFocused = meta.story({
   args: { entries: [pageOf("Upper body strength")] },
   play: async ({ canvas }) => {
     await opened(canvas, "Upper body strength");
-    const partOf = canvas.getByRole("link", { name: "Upper and lower split" });
+    // It can come a moment after the routine, which doesn't wait for its groups.
+    const partOf = await canvas.findByRole("link", { name: "Upper and lower split" });
     await focusByKeyboard(partOf);
     await expect(partOf).toHaveFocus();
   },
