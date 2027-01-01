@@ -88,8 +88,19 @@ describe("a group's muscles", () => {
         { id: "abdominals", sets: 3 },
         { id: "chest", sets: 3 },
         { id: "shoulders", sets: 3 },
+        { id: "calves", sets: 0 },
       ],
       secondary: ["triceps"],
+    });
+  });
+
+  test("keeps a muscle that is only warmed up, never as secondary", () => {
+    const warmUp = muscles({ primary: [{ id: "calves", sets: 0 }] });
+    const other = muscles({ secondary: ["calves", "glutes"] });
+
+    expect(groupMuscles([warmUp, other])).toMatchObject({
+      primary: [{ id: "calves", sets: 0 }],
+      secondary: ["glutes"],
     });
   });
 

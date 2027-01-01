@@ -11,6 +11,7 @@ export const routineGroupMessages = {
   "modules.training.routineGroups.partOf": "Part of {group}",
   "modules.training.routineGroups.inThis": "In this group",
   "modules.training.routineGroups.muscles": "Primary muscles, working sets in total",
+  "modules.training.routineGroups.muscles.noSets": "Primary muscles",
   "modules.training.routineGroups.muscles.stretched": "Muscles stretched",
   "modules.training.routineGroups.notAvailable": "This routine group isn't available",
   "modules.training.routineGroups.muscleInformation": "Muscle information",

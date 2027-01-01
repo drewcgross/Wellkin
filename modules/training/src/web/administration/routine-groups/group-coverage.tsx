@@ -92,7 +92,7 @@ function Coverage({ coverage }: { coverage: Counted }) {
           <div className="min-w-0 flex-1 @max-[300px]:w-full">
             <MuscleSets
               primary={primary}
-              className="grid grid-cols-2 gap-x-6 @max-[560px]:grid-cols-1"
+              className="grid grid-cols-2 gap-x-6 text-sm @max-[560px]:grid-cols-1"
             />
             <p className="text-text-muted mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
               {(["primary", "secondary"] as const).map((kind) => (

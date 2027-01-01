@@ -24,7 +24,10 @@ export interface GroupCoverage extends Pick<RoutineMuscles, "primary" | "seconda
 
 const once = (ids: readonly string[]) => [...new Set(ids)];
 
-/** The working sets of each routine once, by primary muscle: most first, then by name. */
+/**
+ * The working sets of each routine once, by primary muscle: most first, then by name. A muscle
+ * only warmed up has none to count: what works it is among `uncounted`.
+ */
 export function groupCoverage(routines: readonly CoveredRoutine[]): GroupCoverage {
   const isCounted = ({ ready, retiredAt }: CoveredRoutine) => ready && retiredAt === null;
   const counted = routines.filter(isCounted).map(({ muscles }) => muscles);
@@ -33,7 +36,7 @@ export function groupCoverage(routines: readonly CoveredRoutine[]): GroupCoverag
     counted: counted.length,
     leftOut: routines.filter((routine) => !isCounted(routine)).map(({ name }) => name),
     // A stretch isn't a set worked, so routines that only stretch leave nothing to shade.
-    primary: stretches ? [] : primary,
+    primary: stretches ? [] : primary.filter(({ sets }) => sets > 0),
     secondary: stretches ? [] : secondary,
     uncounted: once(counted.flatMap(({ uncounted }) => uncounted)),
     unspecified: once(counted.flatMap(({ unspecified }) => unspecified)),

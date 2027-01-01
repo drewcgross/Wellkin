@@ -8,9 +8,9 @@ import { groupFacts, groupTimeText } from "./group-text.ts";
 import type { ListPlace } from "./list-place.ts";
 import { NO_MUSCLES } from "./routine-muscle-filter.ts";
 import { RoutineRow } from "./routine-row.tsx";
+import { MuscleSets } from "./routine-support.tsx";
 import type { RoutineGroupItem } from "./routines-query.ts";
 import { backToList, type RoutinesView } from "./routines-view.ts";
-import { muscleName } from "./summary-text.ts";
 
 /**
  * A group of Wellkin's routines on its own page, in the list's place: what it is, the muscles its
@@ -146,21 +146,16 @@ function Muscles({ routines }: Pick<RoutineGroupItem, "routines">) {
             {say({
               key: stretches
                 ? "modules.training.routineGroups.muscles.stretched"
-                : "modules.training.routineGroups.muscles",
+                : primary.some(({ sets }) => sets > 0)
+                  ? "modules.training.routineGroups.muscles"
+                  : "modules.training.routineGroups.muscles.noSets",
             })}
           </h3>
-          <ul className="sm:grid sm:grid-cols-2 sm:gap-x-6">
-            {primary.map(({ id, sets }) => (
-              <li key={id} className="flex flex-wrap justify-between gap-x-2 py-0.5">
-                <span className="min-w-0 font-semibold break-words">{muscleName(id)}</span>
-                {!stretches && (
-                  <span className="text-text-muted whitespace-nowrap tabular-nums">
-                    {say({ key: "modules.training.routines.sets.total", values: { count: sets } })}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
+          <MuscleSets
+            primary={primary}
+            hasCounts={!stretches}
+            className="sm:grid sm:grid-cols-2 sm:gap-x-6"
+          />
         </div>
       )}
     </div>
