@@ -11,22 +11,16 @@ import { useMostFigures } from "./use-narrow-page.ts";
  * What the routines of a group work: the front and back of the body for each, as many as there is
  * room for, and their names, both ending with how many more there are. One button explains any
  * whose muscles aren't all known, as an unshaded figure would otherwise read as "works none".
- * Users see it on a group's card or row, and administrators on theirs.
+ * Users see it on a group's card, or its row but for a phone's, and administrators on theirs.
  */
 export function GroupFigures({
   routines,
   nameId,
-  room = "page",
 }: {
   /** Those users see, in the group's order. */
   routines: readonly Pick<RoutineSummary, "id" | "name" | "muscles">[];
   /** The id of the group's name, which tells one group's button from another's. */
   nameId: string;
-  /**
-   * What must have room for the figures, the container round this: the `page`, for a routine's own,
-   * as too narrow for one is too narrow for several; or their `own` column, for two side by side.
-   */
-  room?: keyof typeof TOO_NARROW;
 }) {
   const say = useTrainingText();
   const { shown, more } = shownFew(routines, useMostFigures());
@@ -47,7 +41,8 @@ export function GroupFigures({
       <div
         ref={figures}
         aria-hidden
-        className={`flex flex-wrap items-center gap-3 ${TOO_NARROW[room]}`}
+        // Gone where its container has no room for two side by side.
+        className="flex flex-wrap items-center gap-3 @max-[140px]:hidden"
       >
         {shown.map(({ id, muscles }) => (
           <RoutineThumbnail key={id} size="group" muscles={muscles} />
@@ -71,8 +66,6 @@ export function GroupFigures({
     </div>
   );
 }
-
-const TOO_NARROW = { page: "@max-[327px]:hidden", own: "@max-[140px]:hidden" };
 
 /** Whether `element` has a box on the page: a container query can take it away at any width. */
 function useIsDisplayed(element: RefObject<HTMLElement | null>): boolean {

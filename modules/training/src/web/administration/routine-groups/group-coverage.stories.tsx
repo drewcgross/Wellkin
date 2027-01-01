@@ -123,6 +123,10 @@ export const Mixed = meta.story({
     await expect(
       await canvas.findByText(/^Indoor rowing, Running, Shadowboxing, /),
     ).toBeInTheDocument();
+    // The rounds of boxing are sets; a row and a run, each done in one go, are not.
+    await expect(
+      canvas.getByText("Activities without working sets: Indoor rowing and Running."),
+    ).toBeInTheDocument();
   },
 });
 export const PhoneMixed = meta.story({
@@ -136,6 +140,9 @@ export const NoSets = meta.story({
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("No working sets to count.")).toBeInTheDocument();
     await expect(await canvas.findByText("Muscle information is incomplete")).toBeInTheDocument();
+    await expect(
+      await canvas.findByText("Activities without working sets: Running."),
+    ).toBeInTheDocument();
   },
 });
 export const PhoneNoSets = meta.story({

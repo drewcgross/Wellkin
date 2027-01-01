@@ -11,6 +11,7 @@ Decided with the approved browse and detail design (`docs/reference/routines-bro
 ## Working sets by muscle (R-7)
 
 * Counting a routine's primary working sets by muscle is allowed for filtering, ordering results, grouping the catalogue and the "Sets by muscle" list. Such counts describe what a routine contains.
+* **A continuous run has no working sets** (#336): cardio done in one go, as a single working set outside a series, counts none, though it is stored as a set. Several sets and the rounds of a series are prescribed as sets, so they count. Every place that counts working sets by muscle follows this.
 * Separately, using counts to prescribe, recommend or judge volume, stimulus, fatigue or suitability stays deferred (R-7).
 
 ## Time estimate (R-7)
@@ -42,7 +43,7 @@ Decided with the approved browse and detail design (`docs/reference/routines-bro
 
 Decided after the browse boards were approved, so those boards don't show these rules. The difference is not a fault in either. The administration list and the users' group cards share one component.
 
-* One front and back pair per routine users see, up to 4 routines when the page is 1180px or wider and 2 below that. If only one more would be left out, it shows instead. Otherwise the diagrams end with "+8 more", and the names under them cover the same routines and end the same way, after a comma.
+* One front and back pair per routine users see, up to 4 routines when the page is 1180px or wider and 2 below that. If only one more would be left out, it shows instead, so a group never draws more than 5. Otherwise the diagrams end with "+8 more", and the names under them cover the same routines and end the same way, after a comma. Users' rows on a phone have neither (#351 below).
 * Muscle information is **specified** (shaded), **partly specified** (known muscles shaded, "Some muscles not specified"), **not specified** (neutral, "Muscles not specified") or **not applicable** (an activity icon, "Muscles don't apply").
 * A group explains missing information behind one info button to the right of the routine names, level with their first line, naming the routines; it opens on hover, focus and tap. A routine's own row shows the words as text.
 * Not applicable needs its own classification on an exercise and is never inferred from empty data. Until that exists, "not specified" is used. It is not part of Routines: it has its own issue (#298).
@@ -134,8 +135,8 @@ See [Routine filters](ROUTINE_FILTER_DECISIONS.md).
 * **"Part of"** on a routine's page links each group it is in, but for the one it was opened in, which the way back names already.
 * **A routine not in the group its address names** (retired, or taken out) opens as from the list, without a word about the group.
 * **A group's time** spans its routines' times as their own rows show them: "About 30 min each", "About 15–50 min each". When any has none, the group reads "No time estimate".
-* **A group's muscles** add up the working sets for each primary muscle, most first and then by name; the boards draw ties in another order. A mobility routine does no working sets, so it adds nothing unless every routine is one: then the box reads "Muscles stretched", without counts. A muscle the routines only warm up is named too, last and without a count; when that is all there is, the heading reads "Primary muscles".
-* **Rows on a narrow page** show the diagrams and names too, up to 2 routines, as "Diagrams on a group" says; board 44 draws them without. (Board 43 draws the diagrams on its cards, but no names; board 62 draws no groups.) A page too narrow for a routine's diagram leaves out a group's; the administration list has its own rule.
+* **A group's muscles** add up the working sets for each primary muscle, most first and then by name; the boards draw ties in another order. A mobility routine does no working sets, so it adds nothing unless every routine is one: then the box reads "Muscles stretched", without counts. A muscle the routines work without working sets, by warm-ups or continuous cardio, is named too, last and without a count; when that is all there is, the heading reads "Primary muscles".
+* **Rows on a narrow page** show the diagrams and names too, up to 2 routines, as "Diagrams on a group" says. **On a phone,** below 640px, a row is its name and facts alone, as board 44 draws it: no diagrams for now, and so no routine names or muscle information either; the group's page has them. (Board 43 draws the diagrams on its cards, but no names; board 62 draws no groups.) The administration list keeps its diagrams on a phone.
 * **Only secondary muscles known:** a group's diagram shades them in the lighter tint, so the figure isn't taken for "not specified".
 * **The explanation** covers every routine users see in the group, also those behind "+8 more". It says "Unshaded muscles may still be worked." only where the diagrams show. It opens under the names, from their left edge to the button's right. The pointer can move onto it; Escape, a press elsewhere, or a second tap closes it.
 * **If the groups fail to load,** the list and a group's page offer Try again; a routine's page opens without its groups. It waits for them only when its address names one; else "Part of" can come a moment after the routine.

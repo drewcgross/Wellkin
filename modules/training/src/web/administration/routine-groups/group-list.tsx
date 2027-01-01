@@ -248,7 +248,7 @@ function SeenRoutines({ standing: { usable }, nameId }: { standing: Standing; na
     </p>
   ) : (
     <div className="@container">
-      <GroupFigures routines={usable} nameId={nameId} room="own" />
+      <GroupFigures routines={usable} nameId={nameId} />
     </div>
   );
 }

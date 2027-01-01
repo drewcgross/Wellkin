@@ -139,6 +139,9 @@ export const Mixed = meta.story({
     const shown = await previewOf(canvas, "Kettlebells and cardio");
     await expect(await shown.findByText("Muscle information is incomplete")).toBeVisible();
     await expect(shown.getByText(/^Indoor rowing and Running\./)).toBeVisible();
+    await expect(
+      shown.getByText("Activities without working sets: Indoor rowing and Running."),
+    ).toBeVisible();
   },
 });
 export const PhoneMixed = meta.story({

@@ -11,7 +11,6 @@ import {
   RoutedRoutines,
   ROUTINES,
   routinesApi,
-  SMALL_PHONE,
 } from "./routines-page.fixtures.tsx";
 import { FIVE, FULL_BODY, MANY, type StoryGroup } from "./story-groups.fixtures.ts";
 
@@ -46,9 +45,8 @@ const figuresIn = (item: Canvas) => item.queryAllByTestId("muscle-thumbnail");
 
 const explains = (many: Canvas) => many.getByRole("button", { name: "Muscle information" });
 
-const NOT_SPECIFIED =
-  "Muscles not specified: First runs and Easy run. Some muscles not specified: Boxing and core.";
-const MISSING = `${NOT_SPECIFIED} Unshaded muscles may still be worked.`;
+const MISSING =
+  "Muscles not specified: First runs and Easy run. Some muscles not specified: Boxing and core. Unshaded muscles may still be worked.";
 
 /** Whether the explanation in `item` stands clear of its button, all of which still shows. */
 const isClear = (item: Canvas) =>
@@ -86,10 +84,15 @@ export const Rows = meta.story({
     await expect(figuresIn(await itemOf(canvas, FULL_BODY.name))).toHaveLength(3);
   },
 });
+// On a phone a group says its name and facts alone: its routines and figures are on its page.
 export const PhoneRows = meta.story({
   globals: PHONE,
   play: async ({ canvas }) => {
-    await expect(figuresIn(await itemOf(canvas, MANY.name))).toHaveLength(2);
+    const many = await itemOf(canvas, MANY.name);
+    await expect(many.getByText(/^8 routines · About 15.+50.+min each$/)).toBeVisible();
+    await expect(figuresIn(many)).toHaveLength(0);
+    await expect(many.queryByText(/^First runs/)).toBeNull();
+    await expect(many.queryByRole("button")).toBeNull();
   },
 });
 
@@ -154,23 +157,6 @@ export const InformationHovered = meta.story({
     await expect(await many.findByRole("tooltip")).toBeVisible();
   },
 });
-export const PhoneInformationHovered = meta.story({ ...InformationHovered.input, globals: PHONE });
-// On the narrowest phone it wraps within the row, and says nothing of shading: no figure shows.
-export const SmallPhoneExplained = meta.story({
-  globals: SMALL_PHONE,
-  play: async ({ canvas }) => {
-    const many = await itemOf(canvas, MANY.name);
-    await focusByKeyboard(explains(many));
-    await expect(figuresIn(many)[0]).not.toBeVisible();
-    await expect(many.getByRole("tooltip")).toHaveTextContent(NOT_SPECIFIED);
-    await expect(many.getByRole("tooltip")).not.toHaveTextContent("Unshaded");
-    await expect(isClear(many)).toBe(true);
-    const { left, right } = many.getByRole("tooltip").getBoundingClientRect();
-    await expect(left).toBeGreaterThanOrEqual(0);
-    await expect(right).toBeLessThanOrEqual(window.innerWidth);
-  },
-});
-
 export const ExplanationClosed = meta.story({
   play: async ({ canvas }) => {
     const many = await itemOf(canvas, MANY.name);

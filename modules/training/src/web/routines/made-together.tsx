@@ -8,7 +8,7 @@ import { groupFacts, groupTimeText } from "./group-text.ts";
 import { ROUTINE_LINK } from "./list-place.ts";
 import type { RoutineGroupItem } from "./routines-query.ts";
 import type { ViewLink } from "./routines-view.ts";
-import { useOneColumn } from "./use-narrow-page.ts";
+import { useNarrowPage, useOneColumn } from "./use-narrow-page.ts";
 
 // The explanation of its muscles isn't the group's link: over it, the card or row stays as it is.
 const POINTED_AT =
@@ -22,7 +22,7 @@ interface Opening {
 
 /**
  * Wellkin's groups of routines above the routines themselves: cards where the page has room, rows
- * where it is one column. Absent without any, as a user can't make one.
+ * where it is one column, of words alone on a phone. Absent without any, as a user can't make one.
  */
 export function MadeTogether({
   groups,
@@ -73,7 +73,8 @@ function GroupItem({
       {group.name}
     </Link>
   );
-  const figures = <GroupFigures routines={group.routines} nameId={nameId} />;
+  const isPhone = useNarrowPage();
+  const figures = isPhone ? null : <GroupFigures routines={group.routines} nameId={nameId} />;
   if (isCard) {
     return (
       <li

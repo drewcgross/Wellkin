@@ -28,20 +28,26 @@ export interface RoutineMuscles {
   /** Each exercise that doesn't say which muscles it works, once, in the order first used. */
   unspecified: string[];
   /**
-   * Each exercise it has no working sets of, once, in the order first used: only warm-up sets, or
-   * any in a routine that only stretches, as a stretch isn't a set worked.
+   * Each exercise it has no working sets of, once, in the order first used: only warm-up sets,
+   * cardio done in one go, or any in a routine that only stretches, as a stretch isn't a set worked.
    */
   uncounted: string[];
 }
 
-/** Each use of an exercise with its working sets: a series counts one a round, warm-ups none. */
+/**
+ * Each use of an exercise with its working sets: a series counts one a round, warm-ups none.
+ * Cardio done in one go, as an easy run is, has none either, though it is stored as one set.
+ */
 export const workingSets = (
   steps: readonly RoutineStep[],
+  exerciseOf: (id: string) => MusclesOfExercise | undefined,
 ): { exerciseId: string; sets: number }[] =>
   steps.flatMap((step) => {
     if (step.kind === StepKind.Exercise) {
       const sets = step.sets.filter(({ kind }) => kind === SetKind.Working).length;
-      return [{ exerciseId: step.exerciseId, sets }];
+      const isContinuous =
+        sets === 1 && exerciseOf(step.exerciseId)?.activityKind === ActivityKind.Cardio;
+      return [{ exerciseId: step.exerciseId, sets: isContinuous ? 0 : sets }];
     }
     return step.kind === StepKind.Series
       ? step.steps.flatMap((member) =>
@@ -66,7 +72,7 @@ export function musclesOf(
   const together = new Map<string, { ids: string[]; sets: number }>();
   const secondary = new Set<string>();
   const unspecified = new Set<string>();
-  const uses = workingSets(steps);
+  const uses = workingSets(steps, exerciseOf);
   for (const use of uses) {
     const exercise = exerciseOf(use.exerciseId);
     if (exercise?.activityKind) kinds.add(exercise.activityKind);

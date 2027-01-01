@@ -65,7 +65,7 @@ const musclesOutput = z.object({
   }),
   uncounted: exerciseIds.meta({
     description:
-      "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only.",
+      "The exercises it has no working sets of: only warm-up sets, cardio done in one go, or any in a routine that holds mobility exercises only.",
   }),
 });
 
