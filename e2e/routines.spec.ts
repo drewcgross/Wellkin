@@ -140,7 +140,7 @@ test("open a group of routines, go through it and find it from a routine", async
   // Found by itself, it says which group it is part of.
   await list.getByRole("searchbox", { name: "Search routines" }).fill("full body two");
   await list.getByRole("link", { name: "Full body two" }).click();
-  await page.getByRole("link", { name: "Part of Three-day full body" }).click();
+  await page.getByRole("link", { name: "Three-day full body" }).click();
   await expect(group).toBeVisible();
 });
 

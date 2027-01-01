@@ -174,6 +174,20 @@ export const NameTakenThenChanged = meta.story({
   },
 });
 
+// The other group may have been renamed since, so the same name can be sent again.
+export const NameTakenThenFree = meta.story({
+  ...NameTaken.input,
+  parameters: {},
+  play: async (context) => {
+    const { canvas, msw } = context;
+    await NameTaken.input.play?.(context);
+    msw.use(...groupsApi({ groups: [GROUP.upperAndLowerSplit] }));
+    await press(canvas, "Save");
+    await isSaved(canvas);
+    await expect(canvas.queryByText("Another group has this name.")).toBeNull();
+  },
+});
+
 const changedElsewhere = groupsApi({
   groups: [{ ...FULL_BODY, name: "Full body, three days", version: 2 }],
 });
@@ -201,6 +215,28 @@ export const ConflictReloaded = meta.story({
     await press(canvas, "Discard and reload");
     await waitFor(async () => expect(await nameField(canvas)).toHaveValue("Full body, three days"));
     await expect(routinesShown(canvas)).toHaveLength(3);
+  },
+});
+
+// Its routines are read again with it, as what it says comes from them.
+export const ConflictReloadsRoutines = meta.story({
+  ...Conflict.input,
+  parameters: {},
+  play: async (context) => {
+    const { canvas, msw } = context;
+    await Conflict.input.play?.(context);
+    msw.use(
+      ...groupsApi({
+        groups: [{ ...FULL_BODY, version: 2 }],
+        routines: Object.values(ROUTINE).map((routine) =>
+          routine.id === ROUTINE.fullBodyOne.id ? { ...routine, name: "Full body A" } : routine,
+        ),
+      }),
+    );
+    await press(canvas, "Discard and reload");
+    await waitFor(() =>
+      expect(routinesShown(canvas)).toEqual(["Full body A", "Full body two", "Full body three"]),
+    );
   },
 });
 

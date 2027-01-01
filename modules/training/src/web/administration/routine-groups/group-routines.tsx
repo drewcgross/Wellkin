@@ -2,7 +2,7 @@ import { ActionMenu, type ActionMenuItem, useText } from "@wellkin/core/web";
 import { CircleAlert, GripVertical } from "lucide-react";
 import { type ComponentProps, useId } from "react";
 import { MuscleInformation, musclesKnown } from "../../../routine/group-facts.ts";
-import { MuscleThumbnail } from "../../muscle-figure.tsx";
+import { RoutineThumbnail } from "../../muscle-figure.tsx";
 import { musclesLine } from "../../routines/summary-text.ts";
 import { timeText } from "../../routines/time-text.ts";
 import { useNarrowPage } from "../../routines/use-narrow-page.ts";
@@ -192,14 +192,7 @@ function RoutineRow({
       >
         {position}
       </span>
-      {!isNarrow && (
-        <MuscleThumbnail
-          size="member"
-          primary={muscles.primary.map((muscle) => muscle.id)}
-          // Without a primary muscle, the secondary ones are all there is to shade.
-          sought={muscles.primary.length > 0 ? [] : muscles.secondary}
-        />
-      )}
+      {!isNarrow && <RoutineThumbnail size="member" muscles={muscles} />}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 break-words">
         <button
           type="button"

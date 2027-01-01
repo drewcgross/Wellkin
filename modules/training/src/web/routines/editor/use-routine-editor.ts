@@ -402,8 +402,9 @@ export function useRoutineEditor({
       if (saving.isSaving) return;
       const blocked = blockedBy(draft);
       if (blocked === null) {
-        // Users find a system routine only while it is ready.
-        if (system && routine?.ready === true && !isReady(draft, view.isRemoved)) setHiding(true);
+        // Users find a system routine only while it is ready and not retired.
+        const isFound = system && routine?.ready === true && routine.retiredAt === null;
+        if (isFound && !isReady(draft, view.isRemoved)) setHiding(true);
         else saving.save(draft);
         return;
       }

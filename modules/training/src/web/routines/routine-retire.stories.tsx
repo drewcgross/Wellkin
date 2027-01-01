@@ -28,6 +28,7 @@ import {
   button,
   expectFocusOn,
   failingOnce,
+  losingReplies,
   retireFrom,
 } from "./routine-actions.fixtures.ts";
 
@@ -351,6 +352,19 @@ export const RetireAfterChange = meta.story({
     await retireFrom(canvas, "Deadlifts");
     await canvas.findByText(NOTE);
     await expect(versionSent.parse(conflicted.sent[1]).expectedVersion).toBe(7);
+  },
+});
+
+// Retired though its reply was lost, it is retired: trying again isn't someone else's change.
+export const RetireReplyLost = meta.story({
+  args: { entries: [pageOf(MINE)] },
+  play: async ({ canvas, msw }) => {
+    const api = routinesApi(WITH_RETIRED);
+    msw.use(losingReplies(RETIRE, api).handler, ...api);
+    await retireFrom(canvas, MINE);
+    await userEvent.click(await body().findByRole("button", { name: "Retry" }));
+    await expect(await body().findByText("Routine retired")).toBeVisible();
+    await expect(await canvas.findByText(NOTE)).toBeVisible();
   },
 });
 

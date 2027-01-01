@@ -118,6 +118,22 @@ export const HidingAsksFirst = meta.story({
     await expect(screen.queryByRole("alertdialog")).toBeNull();
   },
 });
+// Retired, users don't find it already.
+export const RetiredSavesAtOnce = meta.story({
+  beforeEach: ({ msw }) =>
+    msw.use(
+      ...editorApi([changed(UPPER, { retiredAt: "2026-02-01T08:00:00.000Z" })], {
+        saves,
+        isAdministered: true,
+      }),
+    ),
+  play: async ({ canvas }) => {
+    await removeExercise(canvas);
+    await press(canvas, "Save");
+    await expect(await canvas.findByText("Routine saved")).toBeVisible();
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+  },
+});
 export const HidingDialog = meta.story({
   play: async ({ canvas }) => {
     await removeExercise(canvas);

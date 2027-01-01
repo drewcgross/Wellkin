@@ -1,4 +1,4 @@
-import { delay, http } from "msw";
+import { delay, http, type HttpHandler } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { failure } from "../exercises-page.fixtures.tsx";
@@ -93,7 +93,7 @@ const showsFullBodyTwo = async ({ canvas }: { canvas: Canvas }) => {
   await expect(inGroup(canvas).getByRole("link", { current: "page" })).toHaveTextContent(
     "Full body two",
   );
-  await expect(canvas.queryByRole("link", { name: /^Part of/ })).toBeNull();
+  await expect(canvas.queryByText("Part of")).toBeNull();
 };
 export const RoutineInGroup = meta.story({
   args: { entries: [pageIn(FULL_BODY, "Full body two")] },
@@ -140,7 +140,7 @@ export const FromARoutine = meta.story({
   play: async ({ canvas }) => {
     await opened(canvas, "Lower body strength");
     await expect(canvas.queryByRole("navigation", { name: "In this group" })).toBeNull();
-    await userEvent.click(canvas.getByRole("link", { name: "Part of Upper and lower split" }));
+    await userEvent.click(canvas.getByRole("link", { name: "Upper and lower split" }));
     const page = await groupPage(canvas, "Upper and lower split");
     await expect(namesIn(page)).toEqual([
       "Back to results",
@@ -156,9 +156,35 @@ export const PartOfFocused = meta.story({
   args: { entries: [pageOf("Upper body strength")] },
   play: async ({ canvas }) => {
     await opened(canvas, "Upper body strength");
-    const partOf = canvas.getByRole("link", { name: "Part of Upper and lower split" });
+    const partOf = canvas.getByRole("link", { name: "Upper and lower split" });
     await focusByKeyboard(partOf);
     await expect(partOf).toHaveFocus();
+  },
+});
+
+// In one group, it still leads to the others it is in.
+const alsoIn = { ...SPLIT, names: ["Full body two", ...SPLIT.names] };
+export const InSeveral = meta.story({
+  args: { entries: [pageIn(FULL_BODY, "Full body two")] },
+  beforeEach: ({ msw }) => {
+    msw.use(...routinesApi(undefined, undefined, undefined, { groups: [FULL_BODY, alsoIn] }));
+  },
+  play: async ({ canvas }) => {
+    await opened(canvas, "Full body two");
+    await expect(canvas.getByText("2 of 3")).toBeVisible();
+    await expect(canvas.getAllByRole("link", { name: "Three-day full body" })).toHaveLength(1);
+    const other = canvas.getByRole("link", { name: "Upper and lower split" });
+    await expect(other.closest("p")).toHaveTextContent(/^Part of\s*Upper and lower split$/);
+    await userEvent.click(other);
+    await groupPage(canvas, "Upper and lower split");
+  },
+});
+export const PhoneInSeveral = meta.story({
+  ...InSeveral.input,
+  globals: PHONE,
+  play: async ({ canvas }) => {
+    await opened(canvas, "Full body two");
+    await expect(canvas.getByText("Part of")).toBeVisible();
   },
 });
 
@@ -172,7 +198,7 @@ export const Copied = meta.story({
     await userEvent.click(canvas.getByRole("button", { name: "Make a copy" }));
     await opened(canvas, "Lower body strength (copy)");
     await expect(canvas.queryByRole("navigation", { name: "In this group" })).toBeNull();
-    await expect(canvas.queryByRole("link", { name: /^Part of/ })).toBeNull();
+    await expect(canvas.queryByText("Part of")).toBeNull();
     await expect(canvas.queryByRole("button", { name: "Next routine" })).toBeNull();
     await expect(canvas.getByRole("link", { name: "All routines" })).toBeVisible();
   },
@@ -227,7 +253,7 @@ export const Hidden = meta.story({
       (await listOf(canvas)).getByRole("link", { name: "Lower body strength" }),
     );
     await opened(canvas, "Lower body strength");
-    await expect(canvas.queryByRole("link", { name: /^Part of/ })).toBeNull();
+    await expect(canvas.queryByText("Part of")).toBeNull();
   },
 });
 
@@ -298,6 +324,26 @@ export const TriedAgain = meta.story({
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Try again" }));
     await groupPage(canvas, "Three-day full body");
+  },
+});
+// A routine waits for the groups only where its address says it is read in one.
+const WAITING_GROUPS = ({ msw }: { msw: { use: (...handlers: HttpHandler[]) => void } }) => {
+  msw.use(http.post(LIST_GROUPS, () => delay("infinite")));
+};
+export const LoadingOnARoutine = meta.story({
+  args: { entries: [pageOf("Full body two")] },
+  beforeEach: WAITING_GROUPS,
+  play: async ({ canvas }) => {
+    await opened(canvas, "Full body two");
+    await expect(canvas.getByRole("link", { name: "All routines" })).toBeVisible();
+  },
+});
+export const LoadingInAGroup = meta.story({
+  args: { entries: [pageIn(FULL_BODY, "Full body two")] },
+  beforeEach: WAITING_GROUPS,
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("status", { name: "Loading" })).toBeVisible();
+    await expect(canvas.queryByRole("link", { name: "All routines" })).toBeNull();
   },
 });
 // The routine is what the user came for: it opens without its groups.

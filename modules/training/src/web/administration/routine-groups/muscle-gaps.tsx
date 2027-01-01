@@ -11,22 +11,26 @@ export function MuscleGaps({
   unspecified,
   isIncomplete = unspecified.length > 0,
 }: {
-  /** The names of the exercises without working sets. */
-  uncounted: readonly string[];
+  /** The names of the exercises without working sets, or how many where they can't be named. */
+  uncounted: readonly string[] | number;
   /** The names of those without muscle information. */
   unspecified: readonly string[];
   /** Whether any have none, where their names aren't known. */
   isIncomplete?: boolean;
 }) {
   const say = useTrainingText();
-  if (uncounted.length === 0 && !isIncomplete) return null;
+  const isAnyUncounted = typeof uncounted === "number" ? uncounted > 0 : uncounted.length > 0;
+  if (!isAnyUncounted && !isIncomplete) return null;
   return (
     <div className="border-border flex flex-col gap-2 border-t pt-3 text-sm">
-      {uncounted.length > 0 && (
+      {isAnyUncounted && (
         <p className="text-text-muted">
           {say({
             key: "modules.training.administration.groups.coverage.uncounted",
-            values: { exercises: exercisesText(uncounted) },
+            values: {
+              exercises:
+                typeof uncounted === "number" ? String(uncounted) : exercisesText(uncounted),
+            },
           })}
         </p>
       )}

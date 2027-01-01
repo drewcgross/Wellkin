@@ -79,7 +79,7 @@ const Card = ({ children }: { children: React.ReactNode }) => (
 function Coverage({ coverage }: { coverage: Counted }) {
   const say = useTrainingText();
   const { counted, primary, secondary, uncounted, unspecified } = coverage;
-  const namesOf = useExerciseNames([...uncounted, ...unspecified]);
+  const { namesOf, isFailed } = useExerciseNames([...uncounted, ...unspecified]);
   const worked = { primary: primary.map(({ id }) => id), secondary };
   return (
     <>
@@ -92,7 +92,7 @@ function Coverage({ coverage }: { coverage: Counted }) {
           <div className="min-w-0 flex-1 @max-[300px]:w-full">
             <MuscleSets
               primary={primary}
-              className="grid grid-cols-2 gap-x-6 @max-[560px]:grid-cols-1"
+              className="grid grid-cols-2 gap-x-6 text-sm @max-[560px]:grid-cols-1"
             />
             <p className="text-text-muted mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
               {(["primary", "secondary"] as const).map((kind) => (
@@ -120,7 +120,7 @@ function Coverage({ coverage }: { coverage: Counted }) {
         )}
       </div>
       <MuscleGaps
-        uncounted={namesOf(uncounted)}
+        uncounted={isFailed ? uncounted.length : namesOf(uncounted)}
         unspecified={namesOf(unspecified)}
         isIncomplete={unspecified.length > 0}
       />
@@ -129,11 +129,15 @@ function Coverage({ coverage }: { coverage: Counted }) {
 }
 
 /** Names exercises by id, once they are read: only where there are `ids` to name. */
-function useExerciseNames(ids: readonly string[]): (ids: readonly string[]) => string[] {
-  const { data } = useQuery({
+function useExerciseNames(ids: readonly string[]) {
+  const { data, isError } = useQuery({
     ...systemExercisesQuery(useClient(), true),
     enabled: ids.length > 0,
   });
   const names = new Map(data?.items.map(({ id, name }) => [id, name]));
-  return (asked) => asked.flatMap((id) => names.get(id) ?? []);
+  return {
+    namesOf: (asked: readonly string[]) => asked.flatMap((id) => names.get(id) ?? []),
+    /** They couldn't be read, now or before. */
+    isFailed: isError && data === undefined,
+  };
 }

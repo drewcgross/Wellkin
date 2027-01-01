@@ -45,7 +45,7 @@ import {
 } from "./routine-muscle-choosing.tsx";
 import { byInvolvement, NO_MUSCLES } from "./routine-muscle-filter.ts";
 import { RoutineRow } from "./routine-row.tsx";
-import { NOT_READY, useRoutineScope } from "./routine-scope.tsx";
+import { useRoutineScope } from "./routine-scope.tsx";
 import type { RoutineGroupItem, TaggedRoutine } from "./routines-query.ts";
 import type { RoutineShow, RoutinesView } from "./routines-view.ts";
 import { chosenPhrase } from "./summary-text.ts";
@@ -113,7 +113,7 @@ export function RoutineList({
 }) {
   const say = useTrainingText();
   const text = useText();
-  const { system, changes } = useRoutineScope();
+  const { system, changes, notReady } = useRoutineScope();
   const oneColumn = useOneColumn();
   const phone = useNarrowPage();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -163,8 +163,8 @@ export function RoutineList({
       : byGroup(shown).map(({ group, items }) => ({
           key: group,
           heading: say(
-            system && group === RoutineGroup.NotReady
-              ? NOT_READY
+            group === RoutineGroup.NotReady
+              ? notReady
               : { key: `modules.training.routines.group.${group}` },
           ),
           items,
@@ -296,8 +296,9 @@ export function RoutineList({
             offered={offered}
             onNoneLeft={keepPlace}
           />
-          {/* Stays for the focus it takes, whatever there is to count. */}
-          <div className="flex items-center justify-between gap-2 max-sm:-my-2">
+          {/* Stays for the focus it takes, whatever there is to count. Where both don't fit on a
+              line, New routine goes under it. */}
+          <div className="flex items-center justify-between gap-x-2 max-sm:-my-2 @max-[327px]:flex-wrap">
             <div ref={count} tabIndex={-1} className="min-w-0 outline-none">
               <ResultsCount
                 onClearFilters={

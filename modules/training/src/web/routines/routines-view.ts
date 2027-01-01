@@ -107,11 +107,12 @@ export interface ViewLink {
  * so two quick changes would otherwise each start from the same view.
  */
 export function useRoutinesView() {
-  const { listPath, routinePath } = useRoutineScope();
+  const { system, listPath, routinePath } = useRoutineScope();
   const location = useLocation();
   const navigate = useNavigate();
   const { routineSearch, routineResults } = keptIn(location.state);
-  const show = showOf(location.search);
+  // Whose to show is a choice of the users' own list.
+  const show = system ? "all" : showOf(location.search);
   const filters = filtersOfAddress(location.search);
   const musclesOf = new URLSearchParams(location.search).get(MUSCLES_OF);
   // The field shows what is typed at once, not when the navigation lands.

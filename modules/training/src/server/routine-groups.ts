@@ -3,6 +3,7 @@ import { and, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { byName } from "../by-name.ts";
 import { MAX_ROUTINE_GROUPS } from "../routine/group-input.ts";
+import { FEWEST_SEEN } from "../routine/group-visibility.ts";
 import { RoutineLevel } from "../routine/routine-document.ts";
 import { seenIn, withRoutines } from "./group-reads.ts";
 import { routineSummaryOutput } from "./routine-output.ts";
@@ -26,7 +27,7 @@ export const routineGroupOutput = z.object({
 export const listRoutineGroups = defineCapability({
   id: "modules.training.listRoutineGroups",
   kind: "query",
-  description: `List Wellkin's groups of routines, by name: routines planned to be used together, each group in its own order, which is not a schedule. A group is listed while it isn't retired and has at least two routines that aren't retired, all of them ready to use; a retired routine is left out of its groups until it is restored. A routine can be in several groups. Users can't make or change a group, and their copies of a routine are in none. Unpaged: there are at most ${MAX_ROUTINE_GROUPS}.`,
+  description: `List Wellkin's groups of routines, by name: routines planned to be used together, each group in its own order, which is not a schedule. A group is listed while it isn't retired and has at least ${FEWEST_SEEN} routines that aren't retired, all of them ready to use; a retired routine is left out of its groups until it is restored. A routine can be in several groups. Users can't make or change a group, and their copies of a routine are in none. Unpaged: there are at most ${MAX_ROUTINE_GROUPS}.`,
   input: z.strictObject({}),
   output: z.object({ items: z.array(routineGroupOutput) }),
   async handler(ctx) {

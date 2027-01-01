@@ -90,6 +90,9 @@ export const DragUndone = meta.story({
     await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
     await expect(routinesShown(canvas).at(-1)).toBe("Arms and shoulders");
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Arms and shoulders" })).toHaveFocus(),
+    );
   },
 });
 export const EscapePutsADragBack = meta.story({

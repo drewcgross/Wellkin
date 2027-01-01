@@ -3,7 +3,7 @@ import { useClient } from "@wellkin/client";
 import { AddAction, Button, PageLoad, ResultsCount, SearchField, Sheet } from "@wellkin/core/web";
 import { Check } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
-import { MuscleThumbnail } from "../../muscle-figure.tsx";
+import { RoutineThumbnail } from "../../muscle-figure.tsx";
 import { useKeptScroll } from "../../routines/editor/use-kept-scroll.ts";
 import { systemRoutinesQuery } from "../../routines/routines-query.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
@@ -222,11 +222,7 @@ function Row({
   const { name, muscles } = routine;
   return (
     <li className={`border-border flex items-center gap-3 py-2.5 not-first:border-t ${TOOLTIP}`}>
-      <MuscleThumbnail
-        size="library"
-        primary={muscles.primary.map((muscle) => muscle.id)}
-        sought={muscles.primary.length > 0 ? [] : muscles.secondary}
-      />
+      <RoutineThumbnail size="library" muscles={muscles} />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 break-words">
         <button
           type="button"

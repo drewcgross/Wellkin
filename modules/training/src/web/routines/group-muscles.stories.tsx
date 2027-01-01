@@ -70,6 +70,46 @@ export const Mobility = meta.story({
     await expect(group.queryByText(/\d sets?$/)).toBeNull();
   },
 });
+// Warming a muscle up is no set to count, but it is still worked.
+const listedUnder = (group: Canvas, heading: string) =>
+  [...(group.getByRole("heading", { name: heading }).nextElementSibling?.children ?? [])].map(
+    (row) => row.textContent,
+  );
+const warmUp = (...ids: string[]) => ({ primary: ids.map((id) => ({ id, sets: 0 })) });
+export const SomeOnlyWarmedUp = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...routinesApi(
+        routinesWith([
+          { primary: [{ id: "chest", sets: 3 }], secondary: ["calves"] },
+          warmUp("calves"),
+          { primary: [{ id: "glutes", sets: 2 }] },
+        ]),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    const group = await groupIn(canvas);
+    await expect(listedUnder(group, "Primary muscles, working sets in total")).toEqual([
+      "Chest3 sets",
+      "Glutes2 sets",
+      "Calves",
+    ]);
+  },
+});
+export const OnlyWarmedUp = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...routinesApi(
+        routinesWith([warmUp("chest"), { ...warmUp("calves"), secondary: ["glutes"] }, {}]),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    const group = await groupIn(canvas);
+    await expect(listedUnder(group, "Primary muscles")).toEqual(["Calves", "Chest"]);
+  },
+});
 // The figure shades them; there are no primary muscles to list.
 export const OnlySecondary = meta.story({
   beforeEach: ({ msw }) => {

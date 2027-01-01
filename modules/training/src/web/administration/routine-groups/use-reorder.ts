@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { scrollerOf } from "../../routines/list-place.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { movedTo } from "./group-draft.ts";
 
@@ -23,12 +24,6 @@ interface Lift {
   by: "pointer" | "keyboard";
   /** The order to go back to. */
   was: readonly string[];
-}
-
-function scrollerOf(element: Element): HTMLElement | null {
-  let parent = element.parentElement;
-  while (parent && getComputedStyle(parent).overflowY !== "auto") parent = parent.parentElement;
-  return parent;
 }
 
 /**

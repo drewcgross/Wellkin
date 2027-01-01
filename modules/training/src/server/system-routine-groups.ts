@@ -8,6 +8,7 @@ import { and, arrayContains, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { byName } from "../by-name.ts";
 import { groupFields, MAX_ROUTINE_GROUPS } from "../routine/group-input.ts";
+import { FEWEST_SEEN } from "../routine/group-visibility.ts";
 import { RoutineLevel } from "../routine/routine-document.ts";
 import { NAME_TAKEN } from "../vocabulary/administered-vocabularies.ts";
 import { ADMINISTRATOR_ONLY } from "./administrator-only.ts";
@@ -39,8 +40,7 @@ export const systemRoutineGroupOutput = z.object({
     description: "All its routines in its order, retired and not ready ones included.",
   }),
   visible: z.boolean().meta({
-    description:
-      "Whether users see it now: it isn't retired and has at least two routines that aren't, all ready to use. Worked out on each read.",
+    description: `Whether users see it now: it isn't retired and has at least ${FEWEST_SEEN} routines that aren't, all ready to use. Worked out on each read.`,
   }),
   retiredAt: z.iso.datetime().nullable(),
   version: z.number().int().positive(),
@@ -99,7 +99,7 @@ export const createRoutineGroup = defineCapability({
   id: "modules.training.createRoutineGroup",
   kind: "command",
   ...ADMINISTRATOR_ONLY,
-  description: `Create a group of system routines to be used together, in order. Users see it once it has at least two routines that aren't retired, all ready to use; one with fewer is saved, hidden. Idempotent on its id: a retry with the same input returns the stored group (outcome \`replayed\`), and different input under the same id fails with conflict. ${GROUP_RULES} Also \`too_many\` on \`id\` when there are already ${MAX_ROUTINE_GROUPS} groups, retired ones included. Administrators only.`,
+  description: `Create a group of system routines to be used together, in order. Users see it once it has at least ${FEWEST_SEEN} routines that aren't retired, all ready to use; one with fewer is saved, hidden. Idempotent on its id: a retry with the same input returns the stored group (outcome \`replayed\`), and different input under the same id fails with conflict. ${GROUP_RULES} Also \`too_many\` on \`id\` when there are already ${MAX_ROUTINE_GROUPS} groups, retired ones included. Administrators only.`,
   input: z.strictObject({
     id: z.uuidv7().meta({
       description:
@@ -177,8 +177,7 @@ export const listGroupsUsingRoutine = defineCapability({
         name: z.string(),
         visible: z.boolean().meta({ description: "Whether users see the group now." }),
         hiddenIfRetired: z.boolean().meta({
-          description:
-            "Whether retiring the routine would hide the group from users who see it now, by leaving it fewer than two.",
+          description: `Whether retiring the routine would hide the group from users who see it now, by leaving it fewer than ${FEWEST_SEEN}.`,
         }),
       }),
     ),

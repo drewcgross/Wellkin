@@ -4,12 +4,13 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { type Capabilities, useClient, type WellkinClient } from "@wellkin/client";
+import { type Capabilities, useClient, valueOf, type WellkinClient } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
 import { isFailure } from "../is-failure.ts";
 import { errorToastText, toast } from "@wellkin/core/web";
 import type { TrainingText } from "../training-text.ts";
 import { invalidateRoutineLists } from "../routine-keys.ts";
+import { retireOnce } from "./retire-once.ts";
 import { type RoutineScope, useRoutineScope } from "./routine-scope.tsx";
 import { type Routine, routineQuery } from "./routines-query.ts";
 
@@ -60,7 +61,12 @@ export function useRetirement(routine: Routine, onFocusLeft: () => void) {
   const change = useMutation({
     mutationKey,
     mutationFn: ({ action, version }: { action: keyof typeof DONE; version: number }) =>
-      scope[action](client, { id: routine.id, expectedVersion: version }),
+      retireOnce({
+        action,
+        over: version,
+        change: () => scope[action](client, { id: routine.id, expectedVersion: version }),
+        read: () => valueOf(client.invoke("modules.training.getRoutine", { id: routine.id })),
+      }),
     onSuccess: (saved, { action }) => {
       showSaved(queryClient, client, scope, saved);
       toast.success(

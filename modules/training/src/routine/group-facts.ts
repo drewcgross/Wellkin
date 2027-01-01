@@ -36,8 +36,8 @@ export type GroupMuscles = Pick<RoutineMuscles, "stretches" | "primary" | "secon
 
 /**
  * The muscles a group's routines work: the working sets for each as primary, most first and then
- * by name, and those only ever secondary. A routine that only stretches does no sets that count,
- * so it adds nothing unless every routine does.
+ * by name, and those only ever secondary. One only warmed up has none, but is worked all the same.
+ * A routine that only stretches does no sets that count, so it adds nothing unless every one does.
  */
 export function groupMuscles(routines: readonly RoutineMuscles[]): GroupMuscles {
   const working = routines.filter(({ stretches }) => !stretches);
@@ -46,7 +46,7 @@ export function groupMuscles(routines: readonly RoutineMuscles[]): GroupMuscles 
   const sets = new Map<string, number>();
   for (const { primary } of counted) {
     for (const { id, sets: more } of primary) {
-      if (more > 0) sets.set(id, (sets.get(id) ?? 0) + more);
+      sets.set(id, (sets.get(id) ?? 0) + more);
     }
   }
   return {

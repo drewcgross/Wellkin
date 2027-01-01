@@ -77,7 +77,8 @@ export function RoutinePage({
   const client = useClient();
   const routine = useQuery(routineQuery(client, id));
   const prefs = useQuery(prefsQuery(client));
-  // The groups the user sees it in; without them the routine still opens, as it does if they fail.
+  // The groups the user sees it in. Only one opened in a group waits for them, and only until
+  // they fail: any other routine opens, and comes to say which it is part of.
   const isIn = groups.data?.items.filter((group) => group.routines.some((one) => one.id === id));
   const inGroup = isIn?.find((group) => group.id === view.group);
   const isGroupPending = view.group !== null && !system && groups.isPending;
@@ -97,7 +98,7 @@ export function RoutinePage({
     return <NotAvailable view={view} />;
   }
   const page: PageQuery<{ routine: Routine; unitSystem: UnitSystem }> = {
-    ...(routine.isSuccess && prefs.isSuccess && (system || !groups.isPending)
+    ...(routine.isSuccess && prefs.isSuccess && !isGroupPending
       ? {
           status: "success",
           data: { routine: routine.data, unitSystem: prefs.data.unitSystem },
@@ -152,9 +153,12 @@ export function RoutinePage({
             onFindRoutines={onFindRoutines}
             onFindByMuscle={onFindByMuscle}
             partOf={
-              inGroup === undefined &&
               isIn !== undefined && (
-                <PartOfGroups groups={isIn} linkTo={view.linkToGroup} onOpen={onOpenGroup} />
+                <PartOfGroups
+                  groups={isIn.filter((group) => group !== inGroup)}
+                  linkTo={view.linkToGroup}
+                  onOpen={onOpenGroup}
+                />
               )
             }
             {...loaded}
@@ -207,7 +211,7 @@ function Opened({
   onCopied: (made: Made) => void;
   onFindRoutines: () => void;
   onFindByMuscle: () => void;
-  /** Links to the groups it is in. */
+  /** Links to the groups it is in, but for the one it was opened in. */
   partOf: ReactNode;
   children: ReactNode;
 }) {

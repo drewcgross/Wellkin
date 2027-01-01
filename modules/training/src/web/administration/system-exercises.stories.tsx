@@ -11,6 +11,7 @@ import preview from "../../../../../.storybook/preview.tsx";
 import { tokenTextColour } from "../../../../../.storybook/token-colour.ts";
 import { trainingMessages } from "../../../messages.ts";
 import { exerciseOf, STORY_CHOICES, STORY_LIBRARY, summaryOf } from "../../../seed.ts";
+import { FRAME, SMALL_PHONE } from "../routines/routines-page.fixtures.tsx";
 import { AdministrationIndex, AdministrationLayout } from "./administration-layout.tsx";
 import {
   EditSystemExercisePage,
@@ -314,6 +315,38 @@ const expectUsed = async (canvas: ReturnType<typeof within>) => {
   await expect(within(second!).getByText("Uses an older version of this exercise")).toBeVisible();
 };
 
+const isHeld = async (canvas: ReturnType<typeof within>) => {
+  const card = (await canvas.findByText("Movement")).closest(".card");
+  if (!card) throw new Error("The exercise's facts aren't on a card");
+  const edge =
+    card.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(card).paddingRight);
+  await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
+  for (const part of card.querySelectorAll("dl, dd, svg")) {
+    await expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(edge + 0.5);
+  }
+};
+// The card holds its figures and facts wherever the page is narrow: beside the list, or beside the
+// app's rail on the smallest phone.
+export const CardBesideList = meta.story({
+  args: pushUpAt,
+  parameters: FRAME,
+  globals: { viewport: { value: "w820" } },
+  play: async ({ canvas }) => isHeld(canvas),
+});
+export const SmallPhoneCard = meta.story({
+  args: pushUpAt,
+  parameters: FRAME,
+  globals: SMALL_PHONE,
+  decorators: [
+    (Story) => (
+      <div className="pr-8 pl-24">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => isHeld(canvas),
+});
+
 // A system exercise's page lists the system routines that use it, and retiring it lists them again.
 export const UsedInRoutines = meta.story({
   args: pushUpAt,
@@ -372,6 +405,17 @@ export const UsedInFailed = meta.story({
     await expect(
       await confirm.findByText("The routines that use this exercise couldn't be loaded."),
     ).toBeVisible();
+    // The icon stands beside the message, not above it.
+    const alert = confirm.getByRole("alert");
+    const icon = alert.querySelector("svg")?.getBoundingClientRect();
+    await expect(icon?.bottom).toBeGreaterThan(
+      within(alert)
+        .getByText(/couldn't be loaded/)
+        .getBoundingClientRect().top + 10,
+    );
+    await expect(icon?.top).toBeLessThan(
+      within(alert).getByRole("button", { name: "Try again" }).getBoundingClientRect().top - 24,
+    );
     await expect(confirm.getByRole("button", { name: "Retire" })).toBeEnabled();
     await userEvent.click(confirm.getByRole("button", { name: "Try again" }));
     await expectUsed(confirm);

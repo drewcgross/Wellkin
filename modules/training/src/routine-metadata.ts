@@ -39,7 +39,6 @@ export const routineMetadata: { readonly [Key in keyof typeof routineMessages]?:
   "modules.training.routines.group.cardio": group,
   "modules.training.routines.group.mobility": group,
   "modules.training.routines.group.mixed": group,
-  "modules.training.routines.group.not_ready": group,
   "modules.training.routines.level.beginner": level,
   "modules.training.routines.level.intermediate": level,
   "modules.training.routines.level.advanced": level,

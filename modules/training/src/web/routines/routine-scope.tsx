@@ -32,6 +32,8 @@ export interface RoutineScope {
   /** The list's own query. */
   listKey: readonly string[];
   listPath: string;
+  /** Marks a routine that isn't ready to use, as who changes it here reads it. */
+  notReady: TrainingText;
   routinePath: (id: string) => string;
   newPath: string;
   editPath: (id: string) => string;
@@ -48,6 +50,7 @@ const PRIVATE_ROUTINES: RoutineScope = {
   changes: (routine) => routine.origin === "private",
   listKey: ROUTINES_KEY,
   listPath: ROUTINES_PATH,
+  notReady: { key: "modules.training.routines.detailsMissing" },
   routinePath,
   newPath: NEW_ROUTINE_PATH,
   editPath: editRoutinePath,
@@ -65,6 +68,7 @@ const SYSTEM_ROUTINES: RoutineScope = {
   changes: (routine) => routine.origin === "system",
   listKey: SYSTEM_ROUTINES_KEY,
   listPath: ADMINISTRATION_ROUTINES_PATH,
+  notReady: { key: "modules.training.administration.routines.notReady" },
   routinePath: administeredPath,
   newPath: `${ADMINISTRATION_ROUTINES_PATH}/new`,
   editPath: (id) => `${administeredPath(id)}/edit`,
@@ -77,11 +81,6 @@ const SYSTEM_ROUTINES: RoutineScope = {
 };
 
 const ScopeContext = createContext<RoutineScope>(PRIVATE_ROUTINES);
-
-/** Marks a system routine that isn't ready to use, which users don't find. */
-export const NOT_READY = {
-  key: "modules.training.administration.routines.notReady",
-} as const satisfies TrainingText;
 
 /** Whose routines the screens below change; the user's own unless a provider says otherwise. */
 export const useRoutineScope = (): RoutineScope => use(ScopeContext);

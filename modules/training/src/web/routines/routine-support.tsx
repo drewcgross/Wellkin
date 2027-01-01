@@ -200,24 +200,29 @@ function SetsByMuscle({ primary }: { primary: Routine["muscles"]["primary"] }) {
   );
 }
 
-/** How many working sets each muscle has, in the order given. */
+/** How many working sets each muscle has, in the order given: none is said of one without any. */
 export function MuscleSets({
   primary,
-  className = "",
+  hasCounts = true,
+  className = "text-sm",
 }: {
   primary: Routine["muscles"]["primary"];
-  /** How the list lays its rows out, where they aren't one column. */
+  /** Without them where the sets aren't work to count, as when stretching. */
+  hasCounts?: boolean;
+  /** The size of its text, and how it lays its rows out where they aren't one column. */
   className?: string;
 }) {
   const say = useTrainingText();
   return (
-    <ul className={`text-sm ${className}`}>
+    <ul className={className}>
       {primary.map(({ id, sets }) => (
-        <li key={id} className="flex justify-between gap-2 py-0.5">
-          <span className="font-semibold">{muscleName(id)}</span>
-          <span className="text-text-muted whitespace-nowrap tabular-nums">
-            {say({ key: "modules.training.routines.sets.total", values: { count: sets } })}
-          </span>
+        <li key={id} className="flex flex-wrap justify-between gap-x-2 py-0.5">
+          <span className="min-w-0 font-semibold break-words">{muscleName(id)}</span>
+          {hasCounts && sets > 0 && (
+            <span className="text-text-muted whitespace-nowrap tabular-nums">
+              {say({ key: "modules.training.routines.sets.total", values: { count: sets } })}
+            </span>
+          )}
         </li>
       ))}
     </ul>

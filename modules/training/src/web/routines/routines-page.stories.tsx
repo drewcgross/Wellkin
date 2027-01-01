@@ -10,6 +10,7 @@ import {
   opened,
   pageOf,
   PHONE,
+  SMALL_PHONE,
   RoutedRoutines,
   routinesApi,
   type Canvas,
@@ -60,6 +61,31 @@ export const PhoneList = meta.story({
   parameters: { board: "44-phone" },
   play: async ({ canvas }) => {
     await expect((await listOf(canvas)).getByRole("status")).toBeVisible();
+  },
+});
+
+// Beside the app's rail on the smallest phone, a count that doesn't fit goes above New routine.
+export const SmallPhoneNarrowed = meta.story({
+  args: { entries: ["/training/routines?work=chest"] },
+  globals: SMALL_PHONE,
+  decorators: [
+    (Story) => (
+      <div className="pl-24">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const list = await listOf(canvas);
+    const clear = await list.findByRole("button", { name: "Clear filters" });
+    const count = list.getByText(/^9 routines · /);
+    const make = list.getByRole("link", { name: "New routine" });
+    await expect(make.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      count.getBoundingClientRect().bottom,
+    );
+    await expect(make.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      clear.getBoundingClientRect().bottom,
+    );
   },
 });
 

@@ -33,8 +33,9 @@ export const routineGroupMetadata: {
     parameters: { count: { description: "How many routines are left out", sample: "8" } },
   },
   "modules.training.routineGroups.partOf": {
-    runtime: { description: "On a routine's page, a link to a group it is in." },
-    parameters: { group },
+    runtime: {
+      description: "On a routine's page, before the name of a group it is in, which is a link.",
+    },
   },
   "modules.training.routineGroups.inThis": {
     runtime: { description: "Before links to each routine in the group." },

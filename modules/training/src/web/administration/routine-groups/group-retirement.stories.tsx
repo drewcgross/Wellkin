@@ -2,7 +2,7 @@ import { http } from "msw";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { failure } from "../../exercises-page.fixtures.tsx";
-import { body, failingOnce } from "../../routines/routine-actions.fixtures.ts";
+import { body, failingOnce, losingReplies } from "../../routines/routine-actions.fixtures.ts";
 import { type Canvas, DESKTOP, FRAME, PHONE } from "../../routines/routines-page.fixtures.tsx";
 import { CatalogueAt } from "../system-routines.fixtures.tsx";
 import {
@@ -184,6 +184,95 @@ export const RetireConflict = meta.story({
     await waitFor(async () =>
       expect(await body().findByRole("button", { name: "Reload" })).toBeVisible(),
     );
+  },
+});
+/** Waits for what a toast offers, and does it. */
+const pressInToast = async (name: string) => {
+  await waitFor(async () => expect(await body().findByRole("button", { name })).toBeVisible());
+  await press(body(), name);
+};
+
+// Changed since it failed, the group asks about the changes first, as it does without a failure.
+export const RetryAsksToSave = meta.story({
+  ...RestoreFailed.input,
+  play: async (context) => {
+    const { canvas } = context;
+    await RestoreFailed.input.play?.(context);
+    await userEvent.type(await nameField(canvas), " days");
+    await pressInToast("Retry");
+    const asked = await question(SAVE_FIRST);
+    await expect(asked.getByText(/before you restore it/)).toBeVisible();
+    await press(asked, "Save changes");
+    await expect(await body().findByText("Routine group restored")).toBeVisible();
+    await expect(await nameField(canvas)).toHaveValue("Short on time days");
+    await expect(sent).toHaveLength(1);
+  },
+});
+// Changes made while it was still being asked for are asked about too.
+export const ReloadAsksToDiscard = meta.story({
+  play: async ({ canvas, msw }) => {
+    const answer = Promise.withResolvers<void>();
+    msw.use(
+      http.post(RETIRE_GROUP, async () => {
+        await answer.promise;
+        return failure("conflict", 409);
+      }),
+    );
+    await askToRetire(canvas);
+    await press(await question("Retire Three-day full body?"), "Retire");
+    await userEvent.type(await nameField(canvas), " plan");
+    answer.resolve();
+    await pressInToast("Reload");
+    const asked = await question("Discard unsaved changes?");
+    await press(asked, "Keep editing");
+    await expect(await nameField(canvas)).toHaveValue("Three-day full body plan");
+    // Back to what was being edited when the toast's button was pressed.
+    await waitFor(async () => expect(await nameField(canvas)).toHaveFocus());
+  },
+});
+export const ReloadAskedThenDiscarded = meta.story({
+  play: async (context) => {
+    const { canvas, msw } = context;
+    await RetireConflict.input.play?.(context);
+    await userEvent.type(await nameField(canvas), " plan");
+    msw.use(
+      ...groupsApi({ groups: [{ ...GROUP.threeDayFullBody, name: "Changed since", version: 2 }] }),
+    );
+    await pressInToast("Reload");
+    await press(await question("Discard unsaved changes?"), "Discard changes");
+    await waitFor(async () => expect(await nameField(canvas)).toHaveValue("Changed since"));
+  },
+});
+
+// Retired though its reply was lost, it is retired: trying again isn't someone else's change.
+export const RetireReplyLost = meta.story({
+  play: async ({ canvas, msw }) => {
+    const api = groupsApi();
+    msw.use(losingReplies(RETIRE_GROUP, api).handler, ...api);
+    await askToRetire(canvas);
+    await press(await question("Retire Three-day full body?"), "Retire");
+    await pressInToast("Retry");
+    await expect(await body().findByText("Routine group retired")).toBeVisible();
+    await expect(await canvas.findByRole("button", { name: "Restore" })).toBeVisible();
+  },
+});
+
+// One change at a time: Enter in a field waits for the other to be answered.
+export const NotSavedMeanwhile = meta.story({
+  play: async ({ canvas, msw }) => {
+    const answer = Promise.withResolvers<void>();
+    msw.use(http.post(RETIRE_GROUP, () => answer.promise));
+    await askToRetire(canvas);
+    await press(await question("Retire Three-day full body?"), "Retire");
+    const field = await nameField(canvas);
+    await userEvent.type(field, " plan");
+    await press(canvas, "Save");
+    await expect(sent).toHaveLength(0);
+    answer.resolve();
+    await expect(await body().findByText("Routine group retired")).toBeVisible();
+    await expect(field).toHaveValue("Three-day full body plan");
+    await press(canvas, "Save");
+    await waitFor(() => expect(sent).toHaveLength(1));
   },
 });
 export const PhoneRetireConflict = meta.story({ ...RetireConflict.input, globals: PHONE });

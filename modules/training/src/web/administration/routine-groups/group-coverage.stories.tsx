@@ -1,11 +1,14 @@
+import { http } from "msw";
 import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
+import { failure } from "../../exercises-page.fixtures.tsx";
 import { type Canvas, DESKTOP, FRAME, PHONE } from "../../routines/routines-page.fixtures.tsx";
 import { CatalogueAt } from "../system-routines.fixtures.tsx";
 import {
   addRoutine,
   editorOf,
   groupsApi,
+  LIST_EXERCISES,
   menuOf,
   nameField,
   routinesShown,
@@ -62,6 +65,26 @@ export const OnlyStretches = meta.story({
     await expect(await canvas.findByText(/^Activities without working sets/)).toHaveTextContent(
       /^Activities without working sets: Front-to-back leg swing, .* and Arm circles\.$/,
     );
+  },
+});
+// Their names come with the exercises: without those, how many there are is still said.
+export const WithoutNames = meta.story({
+  ...OnlyStretches.input,
+  beforeEach: ({ msw }) => msw.use(http.post(LIST_EXERCISES, () => failure("not_found", 404))),
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/^Activities without working sets: [0-9]+\.$/),
+    ).toBeVisible();
+  },
+});
+export const PhoneWithoutNames = meta.story({
+  ...WithoutNames.input,
+  globals: PHONE,
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByText("Primary muscle coverage"));
+    await expect(
+      await canvas.findByText(/^Activities without working sets: [0-9]+\.$/),
+    ).toBeVisible();
   },
 });
 export const NamesWhatItLeavesOut = meta.story({

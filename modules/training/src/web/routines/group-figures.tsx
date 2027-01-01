@@ -1,7 +1,7 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { shownFew } from "../../routine/group-facts.ts";
 import { Explanation } from "../explanation.tsx";
-import { MuscleThumbnail } from "../muscle-figure.tsx";
+import { RoutineThumbnail } from "../muscle-figure.tsx";
 import { useTrainingText } from "../training-text.ts";
 import { missingMuscles } from "./group-text.ts";
 import type { RoutineSummary } from "./routines-query.ts";
@@ -50,13 +50,7 @@ export function GroupFigures({
         className={`flex flex-wrap items-center gap-3 ${TOO_NARROW[room]}`}
       >
         {shown.map(({ id, muscles }) => (
-          <MuscleThumbnail
-            key={id}
-            size="group"
-            primary={muscles.primary.map((muscle) => muscle.id)}
-            // Without a primary muscle, the secondary ones are all there is to shade.
-            sought={muscles.primary.length > 0 ? [] : muscles.secondary}
-          />
+          <RoutineThumbnail key={id} size="group" muscles={muscles} />
         ))}
         {others !== null && <span className="whitespace-nowrap">{others}</span>}
       </div>

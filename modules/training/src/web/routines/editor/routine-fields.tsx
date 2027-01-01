@@ -1,28 +1,24 @@
-import { AddAction, Breadcrumb, FieldLook, Select, TextAreaField } from "@wellkin/core/web";
-import { useId, useState } from "react";
+import { AddAction, Breadcrumb, FieldLook, TextAreaField } from "@wellkin/core/web";
+import { useState } from "react";
 import {
   LONG_NOTE_MAX,
   ROUTINE_DESCRIPTION_MAX,
   ROUTINE_NAME_MAX,
-  RoutineLevel,
 } from "../../../routine/routine-document.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { isTooLong } from "../too-long.ts";
+import { LevelField } from "../level-field.tsx";
 import { useEditor } from "./editor-context.ts";
 import { ROUTINE_NAME } from "../field-anchor.ts";
 import { useRoutineScope } from "../routine-scope.tsx";
 import { NoteField } from "./note-field.tsx";
 import { tooLong } from "./target-entry.ts";
 
-const isLevel = (value: string): value is RoutineLevel =>
-  Object.values<string>(RoutineLevel).includes(value);
-
 const NAME_SIZE = {
   wide: "[&_textarea]:text-4xl/[1.2]",
   narrow: "[&_textarea]:text-3xl/[1.2]",
   tight: "[&_textarea]:text-2xl/[1.2]",
 } as const;
-const LONGEST_LEVEL = 13;
 
 const TEXTS = {
   description: {
@@ -54,7 +50,6 @@ export function RoutineFields({
   isNameAsked: boolean;
 }) {
   const say = useTrainingText();
-  const id = useId();
   const scope = useRoutineScope();
   const { draft, change, width, focusNext } = useEditor();
   // The texts opened to write; emptied again, one stays open.
@@ -89,27 +84,10 @@ export function RoutineFields({
     />
   );
   const level = (
-    <div className="flex items-center gap-3">
-      <label htmlFor={`${id}-level`} className="font-semibold">
-        {say({ key: "modules.training.routines.editor.level" })}
-      </label>
-      <Select
-        id={`${id}-level`}
-        look={FieldLook.Inline}
-        chars={LONGEST_LEVEL}
-        value={draft.level ?? ""}
-        onChange={({ target }) =>
-          change((was) => ({ ...was, level: isLevel(target.value) ? target.value : null }))
-        }
-      >
-        <option value="">{say({ key: "modules.training.routines.editor.level.none" })}</option>
-        {Object.values(RoutineLevel).map((value) => (
-          <option key={value} value={value}>
-            {say({ key: `modules.training.routines.level.${value}` })}
-          </option>
-        ))}
-      </Select>
-    </div>
+    <LevelField
+      level={draft.level ?? null}
+      onChange={(chosen) => change((was) => ({ ...was, level: chosen }))}
+    />
   );
   const addText = (text: (typeof OWN_TEXTS)[number]) => (
     <AddAction

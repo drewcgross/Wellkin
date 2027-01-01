@@ -24,7 +24,7 @@ import type { Retirement } from "./use-group-retirement.ts";
 import { useGroupSide } from "./use-group-side.ts";
 
 /** What is being asked, over the editor. */
-type Asking = "discard" | "retire" | { first: Retirement } | null;
+type Asking = "discard" | "reload" | "retire" | { first: Retirement } | null;
 
 /**
  * A group's whole draft on one page, saved at once: its name, level and description, its routines
@@ -44,6 +44,11 @@ export function GroupEditor({
   const retireOrRestoreControl = useRef<HTMLButtonElement>(null);
   /** What gets focus back when a question closes. */
   const askedFrom = useRef<HTMLElement | null>(null);
+  /** What a toast's buttons do: a toast outlives the render that made it, and edits since. */
+  const fromToast = useRef<{ reload: () => void; retry: (action: Retirement) => void }>({
+    reload: () => {},
+    retry: () => {},
+  });
   const [asking, setAsking] = useState<Asking>(null);
   useDeclareFocusedTask();
   useBlurAfterClick(form);
@@ -51,8 +56,8 @@ export function GroupEditor({
     opened,
     form,
     onCreated,
-    // The failure's Retry goes once pressed, and focus would go with it.
-    onRetryRetirement: () => retireOrRestoreControl.current?.focus(),
+    onReloadAfterRetiring: () => fromToast.current.reload(),
+    onRetryRetirement: (action) => fromToast.current.retry(action),
   });
   const { group, isDirty, saving, retirement } = editor;
   const side = useGroupSide({ isNew: opened === null, focusNext: editor.focusNext });
@@ -89,6 +94,27 @@ export function GroupEditor({
     if (action === "retire") setAsking("retire");
     else retirement.change("restore", saved);
   };
+  /** Does `action`, once unsaved changes are saved or discarded. */
+  const choose = (action: Retirement) => {
+    ask(isDirty ? { first: action } : null);
+    if (!isDirty) retireOrRestore(action);
+  };
+  // A toast's button goes once pressed, and focus would go with it.
+  const focusControl = () => retireOrRestoreControl.current?.focus();
+  useEffect(() => {
+    fromToast.current = {
+      reload: () => {
+        focusControl();
+        if (isDirty) ask("reload");
+        else editor.reload();
+      },
+      retry: (action) => {
+        focusControl();
+        if (isDirty) choose(action);
+        else retirement.change(action);
+      },
+    };
+  });
   const first = typeof asking === "object" ? asking?.first : undefined;
 
   return (
@@ -104,7 +130,7 @@ export function GroupEditor({
             className="@container flex max-w-200 min-w-0 flex-1 flex-col gap-5"
             onSubmit={(event) => {
               event.preventDefault();
-              if (isDirty && !saving.isSaving) editor.save();
+              if (isDirty && !saving.isSaving && !retirement.isPending) editor.save();
             }}
           >
             <div className="flex h-11 items-center justify-between gap-3">
@@ -125,10 +151,7 @@ export function GroupEditor({
                   control={retireOrRestoreControl}
                   isRetired={group.retiredAt !== null}
                   isPending={retirement.isPending || saving.isSaving}
-                  onChoose={(action) => {
-                    ask(isDirty ? { first: action } : null);
-                    if (!isDirty) retireOrRestore(action);
-                  }}
+                  onChoose={choose}
                 />
               )}
             </div>
@@ -165,12 +188,16 @@ export function GroupEditor({
       </div>
       <UnsavedChangesGuard dirty={isDirty} page={page} />
       <ConfirmDialog
-        {...dialog(asking === "discard")}
+        {...dialog(asking === "discard" || asking === "reload")}
         title={{ key: "core.unsavedChanges.title" }}
         description={{ key: "core.unsavedChanges.description", values: { page: say(page) } }}
         confirmLabel={{ key: "core.unsavedChanges.discard" }}
         cancelLabel={{ key: "core.unsavedChanges.keepEditing" }}
         onConfirm={() => {
+          if (asking === "reload") {
+            editor.reload();
+            return;
+          }
           editor.discard();
           // Discard has nothing left to do, so focus goes to the first field instead.
           askedFrom.current = form.current && controlIn(form.current, GROUP_NAME);
@@ -240,6 +267,7 @@ function RetireOrRestore({
       items={[
         {
           label: { key: "modules.training.retire" } satisfies TrainingText,
+          destructive: true,
           // Its question takes focus, and gives it back to the menu's button.
           movesFocus: true,
           onSelect: () => {

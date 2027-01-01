@@ -23,8 +23,13 @@ import {
   type GroupRoutine,
   standingOf,
 } from "./groups-query.ts";
-import { useGroupRetirement } from "./use-group-retirement.ts";
+import { type Retirement, useGroupRetirement } from "./use-group-retirement.ts";
 import { useSaveGroup } from "./use-save-group.ts";
+
+const movedText = (name: string, position: number): TrainingText => ({
+  key: "modules.training.administration.groups.moved",
+  values: { name, position: String(position) },
+});
 
 /** What is wrong with a draft, by the field it is in; each absent while it is right. */
 export interface GroupErrors {
@@ -71,14 +76,17 @@ export function useGroupEditor({
   opened,
   form,
   onCreated,
+  onReloadAfterRetiring,
   onRetryRetirement,
 }: {
   /** The group to edit; null for a new one. */
   opened: AdministeredGroup | null;
   form: RefObject<HTMLFormElement | null>;
   onCreated: (id: string) => void;
-  /** Retiring or restoring it failed, and is about to be tried again. */
-  onRetryRetirement: () => void;
+  /** It had changed elsewhere when it was retired or restored, and the user chose to see that. */
+  onReloadAfterRetiring: () => void;
+  /** Retiring or restoring it failed, and the user chose to try again. */
+  onRetryRetirement: (action: Retirement) => void;
 }) {
   const client = useClient();
   const queryClient = useQueryClient();
@@ -107,15 +115,18 @@ export function useGroupEditor({
   };
   const reload = (id: string) =>
     void orRetry(async () => {
-      startFrom(
-        await queryClient.fetchQuery({ ...administeredGroupQuery(client, id), staleTime: 0 }),
-      );
+      // What it says of its routines comes from the catalogue, so they are read again together.
+      const [stored] = await Promise.all([
+        queryClient.fetchQuery({ ...administeredGroupQuery(client, id), staleTime: 0 }),
+        queryClient.fetchQuery({ ...systemRoutinesQuery(client), staleTime: 0 }),
+      ]);
+      startFrom(stored);
       if (group === null) onCreated(id);
     });
   const retirement = useGroupRetirement({
     group,
     onChanged: setGroup,
-    onReload: reload,
+    onReload: onReloadAfterRetiring,
     onRetry: onRetryRetirement,
   });
   const saving = useSaveGroup({
@@ -126,6 +137,7 @@ export function useGroupEditor({
       setDraft((now) => draftAfterSaving(now, sent, draftOfGroup(stored)));
       setUndo(null);
       setAsked(false);
+      setTaken(null);
       retirement.dismiss();
       if (group === null) onCreated(stored.id);
     },
@@ -142,9 +154,15 @@ export function useGroupEditor({
     setUndo(undoing);
     setDraft((now) => ({ ...now, ...changes }));
   };
-  /** Changes the routines, offering to put them back as they are. */
-  const changeUndoably = (routines: readonly string[], message: TrainingText) =>
-    change({ routines }, { message, onUndo: () => change({ routines: draft.routines }) });
+  /** Offers back `was`, the routines before routine `id` was moved or removed. */
+  const undoTo = (was: readonly string[], id: string, message: TrainingText): SaveBarUndo => ({
+    message,
+    onUndo: () => {
+      change({ routines: was });
+      // Undo goes with what it undid, so focus goes to the routine.
+      focusNext(id);
+    },
+  });
 
   return {
     group,
@@ -175,30 +193,31 @@ export function useGroupEditor({
     /** Takes the order as it is dragged: a change only once `dragged`, so an Undo stands till then. */
     reorder: (routines: readonly string[]) => setDraft((now) => ({ ...now, routines })),
     /** Offers back `was`, the order before the routine was dragged to `position`. */
-    dragged: ({ name }: { name: string }, position: number, was: readonly string[]) => {
+    dragged: (
+      { id, name }: { id: string; name: string },
+      position: number,
+      was: readonly string[],
+    ) => {
       saving.clearFailure();
-      setUndo({
-        message: {
-          key: "modules.training.administration.groups.moved",
-          values: { name, position: String(position) },
-        },
-        onUndo: () => change({ routines: was }),
-      });
+      setUndo(undoTo(was, id, movedText(name, position)));
     },
     move: ({ id, name }: GroupRoutine, by: 1 | -1) => {
       const from = draft.routines.indexOf(id);
-      changeUndoably(movedTo(draft.routines, from, from + by), {
-        key: "modules.training.administration.groups.moved",
-        values: { name, position: String(from + by + 1) },
-      });
+      change(
+        { routines: movedTo(draft.routines, from, from + by) },
+        undoTo(draft.routines, id, movedText(name, from + by + 1)),
+      );
     },
     remove: ({ id, name }: GroupRoutine) => {
       const at = draft.routines.indexOf(id);
       const routines = draft.routines.toSpliced(at, 1);
-      changeUndoably(routines, {
-        key: "modules.training.administration.groups.removed",
-        values: { name },
-      });
+      change(
+        { routines },
+        undoTo(draft.routines, id, {
+          key: "modules.training.administration.groups.removed",
+          values: { name },
+        }),
+      );
       // Its menu goes with it, so focus goes to the routine that took its place.
       focusNext(routines[at] ?? routines.at(-1) ?? ADD_ROUTINES);
     },
@@ -207,7 +226,8 @@ export function useGroupEditor({
      * saved as it is, with focus moved there.
      */
     save: (then?: (stored: AdministeredGroup) => void): string | null => {
-      const wrong = firstWrong(errorsIn(draft, { isAsked: true, taken }));
+      // A name that was taken may be free by now: only the server can say.
+      const wrong = firstWrong(errorsIn(draft, { isAsked: true, taken: null }));
       if (wrong === null) {
         setUndo(null);
         saving.save(draft, then);
@@ -218,6 +238,10 @@ export function useGroupEditor({
       return wrong;
     },
     discard: () => startFrom(group),
+    /** Takes the group as it is stored now, over the draft. */
+    reload: () => {
+      if (group !== null) reload(group.id);
+    },
     focusNext,
   };
 }

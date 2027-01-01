@@ -7,7 +7,7 @@ import { stepNumber, toFinish } from "../../routine/routine-readiness.ts";
 import { hasOwnSets } from "../../routine/set-summary.ts";
 import type { Available } from "../equipment-query.ts";
 import { useTrainingText } from "../training-text.ts";
-import { DetailsMissing } from "./details-missing.tsx";
+import { DetailsMissing, NotReadyYet } from "./details-missing.tsx";
 import { ExerciseStep } from "./exercise-step.tsx";
 import { useRoutineScope } from "./routine-scope.tsx";
 import type { Routine } from "./routines-query.ts";
@@ -39,6 +39,7 @@ export function RoutineSteps({
   );
   // Only who may edit it can finish it.
   const missing = isEditable ? toFinish(routine, view.isRemoved) : [];
+  const isUnfinished = !changes(routine) && !routine.ready;
   const allOpen = own.every((id) => open.has(id));
   const toggle = (id: string) => {
     const next = new Set(open);
@@ -63,9 +64,9 @@ export function RoutineSteps({
             </Button>
           )}
         </div>
-        {missing.length > 0 && (
+        {(missing.length > 0 || isUnfinished) && (
           <div className="pb-2">
-            <DetailsMissing missing={missing} />
+            {isUnfinished ? <NotReadyYet /> : <DetailsMissing missing={missing} />}
           </div>
         )}
         {routine.steps.length > 0 && (
