@@ -49,7 +49,6 @@ const hasText = (text: string) => (_: string, element: Element | null) =>
 // Every group by name, the retired too: its level, all its routines, how long the ones users see
 // take and what they work, and whether users see it, with why not or how much.
 export const Main = meta.story({
-  parameters: { board: "01-main" },
   play: async ({ canvas }) => {
     const table = within(await canvas.findByRole("table", { name: "Routine groups" }));
     await expect(
@@ -87,7 +86,6 @@ export const Main = meta.story({
   },
 });
 export const Phone = meta.story({
-  parameters: { board: "02-phone" },
   globals: PHONE,
   play: async ({ canvas }) => {
     const row = await rowOf(canvas, "Three-day full body");
@@ -97,11 +95,9 @@ export const Phone = meta.story({
 });
 export const SmallPhone = meta.story({
   ...Phone.input,
-  parameters: { board: "70-320" },
   globals: SMALL_PHONE,
 });
 export const Tablet = meta.story({
-  parameters: { board: "67-820" },
   globals: TABLET,
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("table", { name: "Routine groups" })).toBeVisible();
@@ -109,7 +105,6 @@ export const Tablet = meta.story({
 });
 
 export const MuscleInformation = meta.story({
-  parameters: { board: "03-tip" },
   play: async ({ canvas }) => {
     const row = await rowOf(canvas, "Running routines");
     await userEvent.click(row.getByRole("button", { name: "Muscle information" }));
@@ -120,7 +115,6 @@ export const MuscleInformation = meta.story({
 });
 export const PhoneMuscleInformation = meta.story({
   ...MuscleInformation.input,
-  parameters: { board: "04-phone-tip" },
   globals: PHONE,
 });
 
@@ -167,7 +161,6 @@ export const InformationHovered = meta.story({
 export const PhoneInformationHovered = meta.story({ ...InformationHovered.input, globals: PHONE });
 
 export const None = meta.story({
-  parameters: { board: "05-none" },
   beforeEach: ({ msw }) => msw.use(...groupsApi({ groups: [] })),
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "No groups yet" })).toBeVisible();
@@ -177,12 +170,10 @@ export const None = meta.story({
 });
 export const PhoneNone = meta.story({
   ...None.input,
-  parameters: { board: "06-phone-none" },
   globals: PHONE,
 });
 
 export const Loading = meta.story({
-  parameters: { board: "07-loading" },
   beforeEach: ({ msw }) =>
     msw.use(
       http.post(LIST_GROUPS, async () => {
@@ -195,12 +186,10 @@ export const Loading = meta.story({
 });
 export const PhoneLoading = meta.story({
   ...Loading.input,
-  parameters: { board: "08-phone-loading" },
   globals: PHONE,
 });
 
 export const LoadFailed = meta.story({
-  parameters: { board: "09-failed" },
   beforeEach: ({ msw }) => msw.use(http.post(LIST_GROUPS, () => failure("internal", 500))),
   play: async ({ canvas, msw }) => {
     const again = await canvas.findByRole("button", { name: "Try again" });
@@ -210,7 +199,6 @@ export const LoadFailed = meta.story({
 });
 export const PhoneLoadFailed = meta.story({
   ...LoadFailed.input,
-  parameters: { board: "10-phone-failed" },
   globals: PHONE,
 });
 export const LoadsAfterFailing = meta.story({

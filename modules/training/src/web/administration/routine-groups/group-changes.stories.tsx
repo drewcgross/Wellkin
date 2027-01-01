@@ -82,7 +82,6 @@ export const Moves = meta.story({
 });
 
 export const Removed = meta.story({
-  parameters: { board: "73-states" },
   play: async ({ canvas }) => {
     await choose(canvas, "Full body two", "Remove from group");
     await expect(routinesShown(canvas)).toEqual(["Full body one", "Full body three"]);
@@ -134,7 +133,6 @@ export const NewOneCanBeEmptied = meta.story({
 });
 
 export const NameHover = meta.story({
-  parameters: { board: "73-states" },
   play: async ({ canvas }) => {
     const field = await nameField(canvas);
     await hoverForShot(field);
@@ -145,7 +143,6 @@ const below = (canvas: Canvas) =>
   canvas.getByRole("textbox", { name: "Description" }).getBoundingClientRect().top;
 // The line thickens on focus without moving what is below it.
 export const NameFocus = meta.story({
-  parameters: { board: "73-states" },
   play: async ({ canvas }) => {
     const field = await nameField(canvas);
     const before = below(canvas);
@@ -155,7 +152,6 @@ export const NameFocus = meta.story({
   },
 });
 export const NameEmpty = meta.story({
-  parameters: { board: "73-states" },
   play: async ({ canvas }) => {
     const height = (await nameField(canvas)).offsetHeight;
     await rename(canvas, "");
@@ -166,7 +162,6 @@ export const NameEmpty = meta.story({
   },
 });
 export const NameTooLong = meta.story({
-  parameters: { board: "73-states" },
   play: async ({ canvas }) => {
     await rename(
       canvas,
@@ -187,7 +182,6 @@ export const DescriptionTooLong = meta.story({
   },
 });
 export const Unsaved = meta.story({
-  parameters: { board: "73-states" },
   play: async ({ canvas }) => {
     await addRoutine(canvas, "Bodyweight circuit");
     await expect(canvas.getByText("Unsaved changes")).toBeVisible();
@@ -198,7 +192,6 @@ export const Unsaved = meta.story({
 // Retired since it was added, one leaves the group with too few.
 export const OneLeftAfterRetiring = meta.story({
   args: { at: editorOf(GROUP.mobility) },
-  parameters: { board: "73-states" },
   beforeEach: ({ msw }) =>
     msw.use(
       ...groupsApi({
@@ -219,7 +212,6 @@ export const OneLeftAfterRetiring = meta.story({
 });
 
 export const DiscardAsks = meta.story({
-  parameters: { board: "59-discard" },
   play: async ({ canvas }) => {
     await addRoutine(canvas, "Bodyweight circuit");
     await userEvent.click(button(canvas, "Discard"));
@@ -232,7 +224,6 @@ export const DiscardAsks = meta.story({
 });
 export const PhoneDiscardAsks = meta.story({
   ...DiscardAsks.input,
-  parameters: { board: "60-phone-discard" },
   globals: PHONE,
 });
 export const Discards = meta.story({
@@ -247,7 +238,6 @@ export const Discards = meta.story({
 });
 
 export const LeavingAsks = meta.story({
-  parameters: { board: "61-leave" },
   play: async ({ canvas }) => {
     await addRoutine(canvas, "Bodyweight circuit");
     await userEvent.click(canvas.getByRole("link", { name: "Routine groups" }));
@@ -257,7 +247,6 @@ export const LeavingAsks = meta.story({
 });
 export const PhoneLeavingAsks = meta.story({
   ...LeavingAsks.input,
-  parameters: { board: "62-phone-leave" },
   globals: PHONE,
 });
 export const Leaves = meta.story({

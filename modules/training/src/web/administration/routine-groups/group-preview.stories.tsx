@@ -34,7 +34,6 @@ const meta = preview.meta({
 });
 
 export const FromTheGroup = meta.story({
-  parameters: { board: "19-preview" },
   play: async ({ canvas }) => {
     const shown = await previewOf(canvas, "Full body two");
     await expect(await shown.findByText("Equipment")).toBeVisible();
@@ -45,11 +44,9 @@ export const FromTheGroup = meta.story({
 });
 export const PhoneFromTheGroup = meta.story({
   ...FromTheGroup.input,
-  parameters: { board: "20-phone-preview" },
   globals: PHONE,
 });
 export const TabletFromTheGroup = meta.story({
-  parameters: { board: "69-720-preview" },
   globals: { viewport: { value: "w720" } },
   play: async ({ canvas }) => {
     const shown = await previewOf(canvas, "Full body one");
@@ -69,7 +66,6 @@ export const Closed = meta.story({
 });
 
 export const FromTheLibrary = meta.story({
-  parameters: { board: "17-lib-preview" },
   play: async ({ canvas }) => {
     const library = await openLibrary(canvas);
     await userEvent.click(await library.findByRole("button", { name: "Twelve-station circuit" }));
@@ -82,7 +78,6 @@ export const FromTheLibrary = meta.story({
 });
 export const PhoneFromTheLibrary = meta.story({
   ...FromTheLibrary.input,
-  parameters: { board: "18-phone-lib-preview" },
   globals: PHONE,
 });
 // Added from here, it says so where its button was, which keeps focus.
@@ -100,7 +95,6 @@ export const AddedFromPreview = meta.story({
 // What keeps a routine from being ready, with its steps to see it in.
 export const Review = meta.story({
   args: { at: editorOf(GROUP.upperAndLowerRotation) },
-  parameters: { board: "35-review" },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Review routine" }));
     const shown = await previewShown(canvas, "Lower body two");
@@ -110,7 +104,6 @@ export const Review = meta.story({
 });
 export const PhoneReview = meta.story({
   ...Review.input,
-  parameters: { board: "36-phone-review" },
   globals: PHONE,
 });
 export const ReviewClosed = meta.story({
@@ -134,7 +127,6 @@ export const Retired = meta.story({
 
 export const Mixed = meta.story({
   args: { at: editorOf(GROUP.mixedConditioning) },
-  parameters: { board: "53-mixed-preview" },
   play: async ({ canvas }) => {
     const shown = await previewOf(canvas, "Kettlebells and cardio");
     await expect(await shown.findByText("Muscle information is incomplete")).toBeVisible();
@@ -146,7 +138,6 @@ export const Mixed = meta.story({
 });
 export const PhoneMixed = meta.story({
   ...Mixed.input,
-  parameters: { board: "54-phone-mixed-preview" },
   globals: PHONE,
 });
 

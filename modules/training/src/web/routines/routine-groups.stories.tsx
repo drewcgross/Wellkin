@@ -22,6 +22,7 @@ import {
   SMALL_PHONE,
 } from "./routines-page.fixtures.tsx";
 import { FULL_BODY, SPLIT } from "./story-groups.fixtures.ts";
+import type { StoryRoutine } from "./story-routine.fixtures.ts";
 
 const meta = preview.meta({
   title: "Training/Routines/Groups",
@@ -65,13 +66,11 @@ const showsFullBody = async ({ canvas }: { canvas: Canvas }) => {
 };
 export const Group = meta.story({
   args: { entries: [groupPageOf(FULL_BODY)] },
-  parameters: { board: "35-group" },
   play: showsFullBody,
 });
 export const PhoneGroup = meta.story({
   args: { entries: [groupPageOf(FULL_BODY)] },
   globals: PHONE,
-  parameters: { board: "39-phone-group" },
   play: showsFullBody,
 });
 // Too narrow for the figures beside the muscles, or beside a routine.
@@ -97,13 +96,11 @@ const showsFullBodyTwo = async ({ canvas }: { canvas: Canvas }) => {
 };
 export const RoutineInGroup = meta.story({
   args: { entries: [pageIn(FULL_BODY, "Full body two")] },
-  parameters: { board: "36-group-routine" },
   play: showsFullBodyTwo,
 });
 export const PhoneRoutineInGroup = meta.story({
   args: { entries: [pageIn(FULL_BODY, "Full body two")] },
   globals: PHONE,
-  parameters: { board: "40-phone-group-routine" },
   play: async (context) => {
     await showsFullBodyTwo(context);
     await expect(context.canvas.getByText("Next")).toBeVisible();
@@ -205,15 +202,26 @@ export const Copied = meta.story({
   },
 });
 
-// It leaves the group's list, count and muscles, and what the others say of the group.
+const LONGER: StoryRoutine["summary"]["time"] = {
+  low: { value: 45 * 60_000, unit: "ms" },
+  high: { value: 45 * 60_000, unit: "ms" },
+  estimated: true,
+};
+// It leaves the group's list, count, time and muscles, and what the others say of the group.
 export const OneRetired = meta.story({
   args: { entries: [groupPageOf(FULL_BODY)] },
   beforeEach: ({ msw }) => {
-    msw.use(...routinesApi(withRetired("Full body two")));
+    // The longest of the three, so the group's time says whether it is counted.
+    const routines = withRetired("Full body two").map(({ full, summary }) =>
+      full.name === "Full body two"
+        ? { full, summary: { ...summary, time: LONGER } }
+        : { full, summary },
+    );
+    msw.use(...routinesApi(routines));
   },
   play: async ({ canvas }) => {
     const page = await groupPage(canvas, "Three-day full body");
-    await expect(page.getByText(/2 routines/)).toBeVisible();
+    await expect(page.getByText(/2 routines · About 30\smin each$/)).toBeVisible();
     await expect(page.queryByText("Hamstrings", { selector: "span" })).toBeNull();
     await userEvent.click(page.getByRole("link", { name: "Full body one" }));
     await opened(canvas, "Full body one");

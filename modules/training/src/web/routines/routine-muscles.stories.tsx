@@ -88,7 +88,6 @@ async function lowerBackFound(canvas: Canvas) {
 
 export const Work = meta.story({
   args: LOWER_BACK,
-  parameters: { board: "41-muscle" },
   play: async ({ canvas }) => {
     const list = await lowerBackFound(canvas);
     const status = await within(rowOf(list, "Deadlift day")).findByRole("button", {
@@ -102,7 +101,6 @@ export const Work = meta.story({
 });
 export const Wide = meta.story({
   args: LOWER_BACK,
-  parameters: { board: "42-wide" },
   globals: { viewport: { value: "w1920" } },
   play: async ({ canvas }) => {
     await lowerBackFound(canvas);
@@ -111,7 +109,6 @@ export const Wide = meta.story({
 export const PhoneMuscles = meta.story({
   args: LOWER_BACK,
   globals: PHONE,
-  parameters: { board: "45-phone-muscles" },
   play: async ({ canvas }) => {
     const sheet = await openSheet(canvas, "Muscles");
     await expect(sheet.getByRole("status")).toHaveTextContent("11 routines");
@@ -127,7 +124,6 @@ export const PhoneMuscles = meta.story({
 export const PhoneResults = meta.story({
   args: LOWER_BACK,
   globals: PHONE,
-  parameters: { board: "47-phone-results" },
   play: async ({ canvas }) => {
     const list = await lowerBackFound(canvas);
     await expect(list.getByRole("button", { name: "Muscles" })).toHaveAccessibleDescription(
@@ -139,7 +135,6 @@ export const PhoneResults = meta.story({
 export const Tablet = meta.story({
   args: LOWER_BACK,
   globals: TABLET,
-  parameters: { board: "62-820" },
   play: async ({ canvas }) => {
     await lowerBackFound(canvas);
     await expect(canvas.queryByRole("region", { name: "Filters" })).toBeNull();
@@ -148,7 +143,6 @@ export const Tablet = meta.story({
 export const SmallPhone = meta.story({
   args: LOWER_BACK,
   globals: SMALL_PHONE,
-  parameters: { board: "64-phone320" },
   play: async ({ canvas }) => {
     await lowerBackFound(canvas);
   },
@@ -164,14 +158,16 @@ const FROM_A_ROUTINE = {
 };
 export const FromARoutine = meta.story({
   args: FROM_A_ROUTINE,
-  parameters: { board: "48-context" },
   play: async ({ canvas }) => {
     await findByMuscleFrom(canvas, "Upper body superset");
     const muscles = await musclesIn(canvas);
     const source = within(await muscles.findByRole("group", { name: "Upper body superset" }));
     await expect(source.getByText("Primary muscles in")).toBeVisible();
     await expect(source.getByText(/^Chest, triceps, upper back/)).toBeVisible();
-    await expect(region(muscles, "chest")).toHaveClass("fill-figure-secondary");
+    for (const primary of ["chest", "triceps", "upper-back"]) {
+      await expect(region(muscles, primary)).toHaveClass("fill-figure-secondary");
+    }
+    await expect(region(muscles, "calves")).not.toHaveClass("fill-figure-secondary");
     const list = await listOf(canvas);
     await expect(list.getByRole("status")).toHaveTextContent("26 routines");
     await expect(list.queryByRole("list", { name: "Chosen filters" })).toBeNull();
@@ -181,7 +177,6 @@ export const FromARoutine = meta.story({
 export const PhoneFromARoutine = meta.story({
   args: FROM_A_ROUTINE,
   globals: PHONE,
-  parameters: { board: "49-phone-context" },
   play: async ({ canvas }) => {
     await findByMuscleFrom(canvas, "Upper body superset");
     const sheet = within(await canvas.findByRole("dialog", { name: "Muscles" }));

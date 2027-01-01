@@ -20,6 +20,7 @@ import {
   sees,
 } from "./routine-editor.fixtures.tsx";
 import { BY_ROUND, INTERVALS, LONG_SERIES, UPPER_BODY } from "./series-routines.fixtures.ts";
+import { EX } from "./story-library.fixtures.ts";
 
 // A series in the routine editor: its rounds, its recovery, what is added to it, and targets by
 // round.
@@ -125,6 +126,14 @@ export const AddOnPhone = meta.story({
     await userEvent.click(again.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(canvas.getByRole("group", { name: "1c Plank" })).toHaveFocus());
     await expect(canvas.getByRole("heading", { name: "Series" })).toBeVisible();
+    await save(canvas);
+    const before = stepsOf(UPPER_BODY).flatMap((step) =>
+      step.kind === "series" ? step.steps : [],
+    );
+    const exercises = [...before, savedMember(before.length)];
+    await expect(savedSeries().steps).toEqual(exercises);
+    await expect(savedMember(before.length).exerciseId).toBe(EX.plank.id);
+    await expect(savedSeries().steps.filter(({ kind }) => kind === "exercise")).toHaveLength(3);
   },
 });
 

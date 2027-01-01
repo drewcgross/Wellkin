@@ -2,7 +2,7 @@
 
 Part of the [Routines requirements](ROUTINE_REQUIREMENTS.md).
 
-How administrators maintain system routines and groups of routines. They refine R-1, R-9 and R-11 for administration; what users see is in [Routine browse decisions](ROUTINE_BROWSE_DECISIONS.md). The rules for groups were revised with their approved administration design (#331, `docs/reference/routine-groups-admin/`), and replace the ones first settled in #296 and #297.
+How administrators maintain system routines and groups of routines. They refine R-1, R-9 and R-11 for administration; what users see is in [Routine browse decisions](ROUTINE_BROWSE_DECISIONS.md). The rules for groups were revised with their [approved administration design](ROUTINE_PRESENTATION_DECISIONS.md#the-approved-designs) (#331), and replace the ones first settled in #296 and #297.
 
 ## Where
 

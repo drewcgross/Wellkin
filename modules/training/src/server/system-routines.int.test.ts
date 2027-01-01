@@ -279,6 +279,52 @@ describe("the routines that use a system exercise", () => {
     });
   });
 
+  test("keep it once it is retired, marked, and can still be saved", async () => {
+    const STEP_UP = ctx.ids.next();
+    await ctx.seed((tx) =>
+      writeSeedExercises(
+        tx,
+        [{ ...recorded, id: STEP_UP, name: "Test step-up", ownerId: null }],
+        now,
+      ),
+    );
+    const routine = await made("Step day", using(STEP_UP));
+    const mine = await value(
+      routineOutput,
+      asUser("createRoutine", { id: ctx.ids.next(), name: "My steps", steps: using(STEP_UP) }),
+    );
+
+    expect(
+      await administer("retireSystemExercise", { id: STEP_UP, expectedVersion: 1 }),
+    ).toMatchObject({ ok: true });
+
+    for (const { id, steps } of [routine, mine]) {
+      expect(await asUser("getRoutine", { id })).toMatchObject({
+        ok: true,
+        value: { steps, version: 1, ready: true, hasRetiredExercise: true },
+      });
+    }
+    expect((await value(listed, administer("listSystemRoutines", {}))).items).toContainEqual(
+      expect.objectContaining({ id: routine.id, hasRetiredExercise: true }),
+    );
+    // Only Wellkin's: nothing says the user's own uses it.
+    expect(await usedIn(STEP_UP)).toEqual({
+      ok: true,
+      value: { items: [{ id: routine.id, name: "Step day", hasOlderMeaning: false }] },
+    });
+    const [step] = routine.steps;
+    if (step?.kind !== "exercise") throw new Error("The routine holds the exercise");
+    const kept = { ...build.exercise(STEP_UP, 2, { repetitions: reps(8) }), id: step.id };
+    expect(
+      await administer("editSystemRoutine", {
+        id: routine.id,
+        name: "Step day, renamed",
+        steps: [kept],
+        expectedVersion: 1,
+      }),
+    ).toMatchObject({ ok: true, value: { version: 2, hasRetiredExercise: true } });
+  });
+
   test("answers for a system exercise only", async () => {
     expect(await usedIn(MINE)).toMatchObject({ ok: false, error: { code: "not_found" } });
   });

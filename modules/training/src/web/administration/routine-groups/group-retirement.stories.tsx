@@ -48,7 +48,6 @@ export const GroupMenu = meta.story({
 });
 
 export const RetireAsks = meta.story({
-  parameters: { board: "57-retire" },
   play: async ({ canvas }) => {
     await askToRetire(canvas);
     const asked = await question("Retire Three-day full body?");
@@ -62,7 +61,6 @@ export const RetireAsks = meta.story({
 });
 export const PhoneRetireAsks = meta.story({
   ...RetireAsks.input,
-  parameters: { board: "58-phone-retire" },
   globals: PHONE,
 });
 export const RetireCancelled = meta.story({

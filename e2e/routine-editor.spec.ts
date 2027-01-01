@@ -107,9 +107,9 @@ test("a run by time with a range of paces, and a hike with no targets", async ({
 test.describe("the pace of an exercise just added", () => {
   restoreAccountAfterEach(PersonaKey.New);
 
-  for (const { unitSystem, swum } of [
-    { unitSystem: "metric", swum: "100 m" },
-    { unitSystem: "imperial", swum: "100 yd" },
+  for (const { unitSystem, ran, swum } of [
+    { unitSystem: "metric", ran: "km", swum: "100 m" },
+    { unitSystem: "imperial", ran: "mi", swum: "100 yd" },
   ] as const) {
     test(`is what was typed once saved, ${unitSystem}`, async ({ page, stack }) => {
       const invoke = invokerAs(PersonaKey.New, stack.apiUrl);
@@ -124,6 +124,7 @@ test.describe("the pace of an exercise just added", () => {
       const paces = [
         { name: "Indoor rowing", per: "500 m" },
         { name: "Freestyle swimming", per: swum },
+        { name: "Running", per: ran },
       ].map(({ name, per }, at) => ({
         name,
         field: page

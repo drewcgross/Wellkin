@@ -76,6 +76,45 @@ test("each save is one snapshot, and reading as of a time gives back the whole r
   expect(second.steps[0]?.id).toBe(first.steps[1]?.id);
 });
 
+test("the past keeps the meaning its sets were written for, once the step adopts another", async () => {
+  const lunge = { id: ctx.ids.next(), name: "Lunge" };
+  await saved("createExercise", { ...lunge, performanceFields: ["repetitions", "load"] });
+  const routine = { id: ctx.ids.next(), name: "Lunges" };
+  const loaded = build.exercise(lunge.id, 1, { load: kilograms(20) });
+  now = new Date("2026-03-01T08:00:00Z");
+  const first = routineOutput.parse(
+    await saved("createRoutine", { ...routine, steps: [{ ...loaded, exerciseVersion: 1 }] }),
+  );
+  now = new Date("2026-03-02T08:00:00Z");
+  await saved("editExercise", { ...lunge, performanceFields: ["repetitions"], expectedVersion: 1 });
+  now = new Date("2026-03-03T08:00:00Z");
+  const counted = build.exercise(lunge.id, 1, { repetitions: reps(8) });
+  const second = routineOutput.parse(
+    await saved("editRoutine", {
+      ...routine,
+      steps: [{ ...counted, id: loaded.id, exerciseVersion: 2 }],
+      expectedVersion: 1,
+    }),
+  );
+
+  expect(first.steps).toMatchObject([
+    { meaning: { performanceFields: ["repetitions", "load"], loadBasis: "total" } },
+  ]);
+  expect(second.steps).toMatchObject([
+    { meaning: { performanceFields: ["repetitions"], loadBasis: null } },
+  ]);
+  for (const before of ["2026-03-01T12:00:00Z", "2026-03-02T12:00:00Z"]) {
+    expect(await asOf(routine.id, before)).toMatchObject({
+      ok: true,
+      value: { version: 1, steps: first.steps },
+    });
+  }
+  expect(await asOf(routine.id, "2026-03-03T12:00:00Z")).toMatchObject({
+    ok: true,
+    value: { version: 2, steps: second.steps },
+  });
+});
+
 test("only its owner reads its past, and no one once it was removed", async () => {
   const hidden = { ok: false, error: { code: "not_found" } };
   expect(await asOf(id, "2026-02-03T00:00:00Z", someoneElse.id)).toMatchObject(hidden);

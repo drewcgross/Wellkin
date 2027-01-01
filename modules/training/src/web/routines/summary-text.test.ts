@@ -32,7 +32,7 @@ const MORE = "Additional equipment needed";
 const PARTLY = "Equipment not fully specified";
 const UNKNOWN = "Muscles not specified";
 
-// Every row of the approved list board (43).
+// Every row of the approved list.
 test.each([
   ["Bodyweight circuit", "Abdominals, glutes, quadriceps, and chest", "About 25 min", NONE],
   ["Deadlift day", "Lower back, glutes, hamstrings, forearms +2", "About 45 min", FITS],
@@ -79,11 +79,19 @@ test.each([
     MORE,
   ],
   ["Hill sprints", UNKNOWN, "No time estimate", NONE],
-])("%s reads as its row on the board does", (name, muscles, time, status) => {
+])("%s reads as its row was approved", (name, muscles, time, status) => {
   const summary = summaryOf(name);
   expect(plain(musclesLine(summary.muscles, 4, say))).toBe(muscles);
   expect(plain(timeText(summary.time, { text: render }))).toBe(time);
   expect(statusOf(name, listed)).toBe(status);
+});
+
+test("the superset's estimate is counted from its steps, before it is rounded", () => {
+  expect(summaryOf("Upper body superset").time).toEqual({
+    low: { value: 31 * 60_000, unit: "ms" },
+    high: { value: 34 * 60_000, unit: "ms" },
+    estimated: true,
+  });
 });
 
 test("a narrow row names three muscles", () => {

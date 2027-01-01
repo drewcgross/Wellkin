@@ -113,7 +113,6 @@ const failingWhenTold = () => {
 
 // The star goes back, with an error that offers to try again.
 export const FailsToSave = meta.story({
-  parameters: { board: "67-states" },
   beforeEach: ({ msw }) => {
     msw.use(failingWhenTold());
   },
@@ -194,7 +193,6 @@ export const UnmarkedAmongFavourites = meta.story({
 });
 
 export const NoFavourites = meta.story({
-  parameters: { board: "67-states" },
   args: at("?show=favourites"),
   beforeEach: ({ msw }) => {
     msw.use(...routinesApi(ROUTINES, "metric", undefined, { favourites: [] }));
@@ -245,10 +243,8 @@ export const RetiredFavourite = meta.story({
 });
 
 export const StarHovered = meta.story({
-  parameters: { board: "67-states" },
   play: async ({ canvas }) => hoverForShot(starOf(await listOf(canvas), "Full body two")),
 });
 export const StarFocused = meta.story({
-  parameters: { board: "67-states" },
   play: async ({ canvas }) => focusByKeyboard(starOf(await listOf(canvas), "Full body two")),
 });

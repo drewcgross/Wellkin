@@ -44,7 +44,6 @@ const search = async (library: Library, words: string) =>
 
 // Adding keeps it open. The one added keeps its place in the list, which says where it is now.
 export const Adds = meta.story({
-  parameters: { board: "13-library" },
   play: async ({ canvas }) => {
     const library = await openLibrary(canvas);
     await add(library, "Bodyweight circuit");
@@ -59,13 +58,11 @@ export const Adds = meta.story({
 });
 export const PhoneAdds = meta.story({
   ...Adds.input,
-  parameters: { board: "14-phone-library" },
   globals: PHONE,
 });
 export const SmallPhoneAdds = meta.story({ ...Adds.input, globals: SMALL_PHONE });
 
 export const NoMatch = meta.story({
-  parameters: { board: "15-no-match" },
   play: async ({ canvas }) => {
     const library = await openLibrary(canvas);
     await search(library, "swim");
@@ -75,7 +72,6 @@ export const NoMatch = meta.story({
 });
 export const PhoneNoMatch = meta.story({
   ...NoMatch.input,
-  parameters: { board: "16-phone-no-match" },
   globals: PHONE,
 });
 export const SearchCleared = meta.story({

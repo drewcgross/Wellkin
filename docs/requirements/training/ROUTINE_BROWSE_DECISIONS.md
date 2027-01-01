@@ -2,7 +2,7 @@
 
 Part of the [Routines requirements](ROUTINE_REQUIREMENTS.md).
 
-Decided with the approved browse and detail design (`docs/reference/routines-browse/`, option E). They refine R-7 to R-9 and detail R-11; the rule for copies is in R-1. The design's handoff notes hold the presentation rules (headings, notes, layout); these are the product rules.
+Decided with the [approved browse and detail design](ROUTINE_PRESENTATION_DECISIONS.md#the-approved-designs). They refine R-7 to R-9 and detail R-11; the rule for copies is in R-1. These are the product rules; the presentation rules are in [How routines are shown](ROUTINE_PRESENTATION_DECISIONS.md).
 
 ## Finding by muscle (R-7)
 
@@ -51,7 +51,7 @@ Decided after the browse boards were approved, so those boards don't show these 
 
 ## Composition (#296 build)
 
-Decided before the prototype build, from the build handoff's "Raise before building" list.
+Decided before the prototype build.
 
 * **A routine opens on its own page** at every width, not beside the list, because its steps need the width, and previous and next keep moving between routines quick: a variation of List and detail in `UI_COMPOSITION.md` since #341.
 * **Catalogue rows have no closing chevron, and the favourite star has no divider:** the catalogue row rule in `UI_COMPOSITION.md`, Cards, since #341.
@@ -64,7 +64,7 @@ Decided before the prototype build, from the build handoff's "Raise before build
 * **"Routine retired" with Undo:** Core's success toast takes an optional action.
 * **Muscle figure, favourites and tags** are local in the prototype. For the full implementation: Training's `MuscleFigure` gains sizes, the Avoid hatch, the context tint and clickable regions; favourites and personal tags take a routine as their subject.
 * **Built locally, as drawn,** where Core has a near component; the full implementation settles each: filters (a 288px side panel wide, Core `Sheet` from 820 down, not `FiltersDisclosure`), the result count (Core `ResultsCount`), no match (Core `NoMatch` uses a secondary button), tags (Core `Tag`), Copied as a banner, back and previous/next.
-* **States with no board** (a retired Wellkin routine, several series, imperial units) are built from the handoff notes' wording.
+* **States with no board** (a retired Wellkin routine, several series, imperial units) are built from the design's written notes.
 
 ## App frame (#296 fidelity review)
 

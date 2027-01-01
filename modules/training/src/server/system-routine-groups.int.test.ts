@@ -1,5 +1,6 @@
 import { grantAdministrator, type Invocation } from "@wellkin/core/server";
 import { createTestContext } from "@wellkin/core/testing";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, test } from "vitest";
 import { z } from "zod";
 import { trainingServer } from "../../server.ts";
@@ -7,6 +8,7 @@ import { reps, stepBuilder, type StepInput } from "../seed/routine-steps.ts";
 import { writeSeedExercises } from "../seed/write-exercises.ts";
 import { routineGroupOutput } from "./routine-groups.ts";
 import { routineOutput } from "./routine-output.ts";
+import { routineGroup } from "./schema.ts";
 import { systemRoutineGroupOutput } from "./system-routine-groups.ts";
 
 const now = new Date("2026-03-01T09:30:00Z");
@@ -72,7 +74,7 @@ const holding = (...routines: readonly Routine[]) => ({
   name: `Group ${++made}`,
   routines: routines.map(({ id }) => id),
 });
-const create = (sent: ReturnType<typeof holding> & { level?: string }) =>
+const create = (sent: ReturnType<typeof holding> & { level?: string; description?: string }) =>
   value(systemRoutineGroupOutput, administer("createRoutineGroup", sent));
 
 const listed = async () =>
@@ -123,6 +125,20 @@ describe("making a group", () => {
     expect(await seen(sent.id)).toEqual(["Three", "One", "Two"]);
   });
 
+  test("records Wellkin as its owner, and a user's own group is listed for nobody else", async () => {
+    const { id } = await create(holding(one, two));
+    const [stored] = await ctx.db.select().from(routineGroup).where(eq(routineGroup.id, id));
+    if (!stored) throw new Error("The group wasn't stored");
+    expect(stored.ownerId).toBeNull();
+
+    const own = { ...stored, id: ctx.ids.next(), name: "A user's own", ownerId: user.id };
+    await ctx.seed(async (tx) => {
+      await tx.insert(routineGroup).values(own);
+    });
+    expect(await seen(own.id)).toBeUndefined();
+    expect((await listed()).map((group) => group.id)).not.toContain(own.id);
+  });
+
   test("replays a retry, and refuses another group under the same id", async () => {
     const sent = holding(one, two);
     await create(sent);
@@ -140,10 +156,12 @@ describe("making a group", () => {
     expect(
       await administer("createRoutineGroup", { ...holding(one, two), name: " " }),
     ).toMatchObject(refusedWith("name", "required"));
-    expect(await administer("createRoutineGroup", holding())).toMatchObject({
-      ok: false,
-      error: { code: "invalid_input" },
-    });
+    const empty = { ok: false, error: { code: "invalid_input" } };
+    expect(await administer("createRoutineGroup", holding())).toMatchObject(empty);
+
+    const { id, name } = await create(holding(one));
+    const edit = { id, name, routines: [], expectedVersion: 1 };
+    expect(await administer("editRoutineGroup", edit)).toMatchObject(empty);
   });
 
   test("of one routine saves it, hidden from users until it has a second", async () => {
@@ -231,10 +249,19 @@ describe("the routines in a group", () => {
     const group = await create(holding(one, two, three));
     await retireRoutine(two);
     const edit = { id: group.id, name: group.name, expectedVersion: 1 };
+    const other = await create(holding(one, three));
 
     expect(await administer("createRoutineGroup", holding(one, two))).toMatchObject(
       refusedWith(`routines.${two.id}`, "retired"),
     );
+    expect(
+      await administer("editRoutineGroup", {
+        id: other.id,
+        name: other.name,
+        routines: [one.id, three.id, two.id],
+        expectedVersion: 1,
+      }),
+    ).toMatchObject(refusedWith(`routines.${two.id}`, "retired"));
     expect(
       await administer("editRoutineGroup", { ...edit, routines: [three.id, two.id, one.id] }),
     ).toMatchObject({
@@ -279,7 +306,8 @@ test("editing replaces the whole group, unless it changed since it was read", as
 });
 
 test("a retired group leaves users, stays listed with its routines, and is restored", async () => {
-  const { id } = await create(holding(one, two));
+  const about = { level: "beginner", description: "Two routines." };
+  const { id, name } = await create({ ...holding(one, two), ...about });
 
   expect(await administer("retireRoutineGroup", { id, expectedVersion: 1 })).toMatchObject({
     ok: true,
@@ -293,7 +321,7 @@ test("a retired group leaves users, stays listed with its routines, and is resto
 
   expect(await administer("restoreRoutineGroup", { id, expectedVersion: 2 })).toMatchObject({
     ok: true,
-    value: { retiredAt: null, visible: true, version: 3 },
+    value: { ...about, name, retiredAt: null, visible: true, version: 3 },
   });
   expect(await seen(id)).toEqual(["One", "Two"]);
 });

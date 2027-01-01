@@ -30,7 +30,6 @@ const meta = preview.meta({
 
 // Every routine under its heading, in the headings' order, the user's unfinished ones last.
 export const List = meta.story({
-  parameters: { board: "43-main" },
   play: async ({ canvas }) => {
     const list = await listOf(canvas);
     await expect(canvas.getByRole("link", { name: "Routines" })).toHaveAttribute(
@@ -58,7 +57,6 @@ export const List = meta.story({
 
 export const PhoneList = meta.story({
   globals: PHONE,
-  parameters: { board: "44-phone" },
   play: async ({ canvas }) => {
     await expect((await listOf(canvas)).getByRole("status")).toBeVisible();
   },
@@ -188,7 +186,6 @@ const showsNoRoutines = async ({ canvas }: { canvas: Canvas }) => {
   await expect(await canvas.findByRole("heading", { name: "No routines yet" })).toBeVisible();
 };
 export const NoRoutines = meta.story({
-  parameters: { board: "52-no-routines" },
   beforeEach: ({ msw }) => {
     msw.use(...routinesApi([]));
   },
@@ -197,11 +194,9 @@ export const NoRoutines = meta.story({
 export const PhoneNoRoutines = meta.story({
   ...NoRoutines.input,
   globals: PHONE,
-  parameters: { board: "58-phone-no-routines" },
 });
 
 export const Loading = meta.story({
-  parameters: { board: "53-loading" },
   beforeEach: ({ msw }) => {
     msw.use(http.post(LIST, () => delay("infinite")));
   },
@@ -212,12 +207,10 @@ export const Loading = meta.story({
 export const PhoneLoading = meta.story({
   ...Loading.input,
   globals: PHONE,
-  parameters: { board: "59-phone-loading" },
 });
 
 let isDown = true;
 export const Failed = meta.story({
-  parameters: { board: "54-failed" },
   beforeEach: ({ msw }) => {
     isDown = true;
     msw.use(http.post(LIST, () => (isDown ? failure("internal", 500) : undefined)));
@@ -241,13 +234,11 @@ export const FailedThenRetried = meta.story({
 export const PhoneFailed = meta.story({
   ...Failed.input,
   globals: PHONE,
-  parameters: { board: "60-phone-failed" },
 });
 
 // Another user's routine and one that never was read alike: the server answers both not found.
 export const Missing = meta.story({
   args: { entries: ["/training/routines/01963d40-0000-7000-8009-000000000001"] },
-  parameters: { board: "55-missing" },
   play: async ({ canvas }) => {
     await expect(
       await canvas.findByRole("heading", { name: "This routine isn't available" }),
@@ -258,5 +249,4 @@ export const Missing = meta.story({
 export const PhoneMissing = meta.story({
   ...Missing.input,
   globals: PHONE,
-  parameters: { board: "61-phone-missing" },
 });

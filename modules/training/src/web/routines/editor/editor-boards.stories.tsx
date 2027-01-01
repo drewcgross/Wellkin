@@ -66,7 +66,6 @@ const openSets = async (canvas: Canvas) => {
 
 export const Main = meta.story({
   args: { at: SUPERSET },
-  parameters: { board: "01-main" },
   play: async ({ canvas }) => {
     await openSets(canvas);
     await press(canvas, "Exercise");
@@ -76,14 +75,12 @@ export const Main = meta.story({
 
 export const Strength390 = meta.story({
   args: { at: SUPERSET },
-  parameters: { board: "02-strength-390" },
   globals: PHONE,
   play: async ({ canvas }) => openSets(canvas),
 });
 
 export const Strength320 = meta.story({
   args: { at: SUPERSET },
-  parameters: { board: "40-strength-320" },
   globals: SMALL_PHONE,
   play: async ({ canvas }) => openSets(canvas),
 });
@@ -97,7 +94,6 @@ const barInView = async (canvas: Canvas) => {
 
 export const Laptop = meta.story({
   args: { at: SUPERSET },
-  parameters: { board: "36-laptop" },
   play: async ({ canvas }) => {
     await barInView(canvas);
     await press(canvas, "Exercise");
@@ -107,7 +103,6 @@ export const Laptop = meta.story({
 
 export const PhonePinned = meta.story({
   args: { at: SUPERSET },
-  parameters: { board: "37-phone-pinned-390" },
   globals: PHONE,
   play: async ({ canvas }) => barInView(canvas),
 });
@@ -115,7 +110,6 @@ export const PhonePinned = meta.story({
 // On a tablet the page is one column, and the library opens over it.
 export const Tablet = meta.story({
   args: { at: SUPERSET },
-  parameters: { board: "38-tablet" },
   globals: { viewport: { value: "w1024" } },
   play: async ({ canvas }) => {
     await barInView(canvas);
@@ -132,7 +126,6 @@ const empty = async (canvas: Canvas) => {
 
 export const Empty = meta.story({
   args: { at: NEW_ROUTINE_PATH },
-  parameters: { board: "11-empty" },
   play: async ({ canvas }) => {
     await empty(canvas);
     await expect(await canvas.findByText("140 exercises")).toBeVisible();
@@ -141,7 +134,6 @@ export const Empty = meta.story({
 
 export const EmptyPhone = meta.story({
   args: { at: NEW_ROUTINE_PATH },
-  parameters: { board: "12-empty-390" },
   globals: PHONE,
   play: async ({ canvas }) => empty(canvas),
 });
@@ -155,13 +147,11 @@ const incomplete = async (canvas: Canvas) => {
 
 export const Incomplete = meta.story({
   args: { at: INCOMPLETE },
-  parameters: { board: "13-incomplete" },
   play: async ({ canvas }) => incomplete(canvas),
 });
 
 export const IncompletePhone = meta.story({
   args: { at: INCOMPLETE },
-  parameters: { board: "14-incomplete-390" },
   globals: PHONE,
   play: async ({ canvas }) => incomplete(canvas),
 });
@@ -186,13 +176,11 @@ const longNames = async (canvas: Canvas) => {
 
 export const LongNames = meta.story({
   args: { at: LONG_NAMES },
-  parameters: { board: "17-long-names" },
   play: async ({ canvas }) => longNames(canvas),
 });
 
 export const LongNamesPhone = meta.story({
   args: { at: LONG_NAMES },
-  parameters: { board: "18-long-names-390" },
   globals: PHONE,
   play: async ({ canvas }) => longNames(canvas),
 });
@@ -218,13 +206,11 @@ const reorder = async (canvas: Canvas) => {
 
 export const Reorder = meta.story({
   args: { at: SUPERSET },
-  parameters: { board: "26-reorder" },
   play: async ({ canvas }) => reorder(canvas),
 });
 
 export const ReorderPhone = meta.story({
   args: { at: SUPERSET },
-  parameters: { board: "27-reorder-390" },
   globals: PHONE,
   play: async ({ canvas }) => reorder(canvas),
 });
@@ -245,26 +231,22 @@ const invalid = async (canvas: Canvas) => {
 
 export const Invalid = meta.story({
   args: { at: PUSH_UPS },
-  parameters: { board: "32-invalid" },
   play: async ({ canvas }) => invalid(canvas),
 });
 
 export const InvalidPhone = meta.story({
   args: { at: PUSH_UPS },
-  parameters: { board: "33-invalid-390" },
   globals: PHONE,
   play: async ({ canvas }) => invalid(canvas),
 });
 
 export const SaveBar = meta.story({
   args: { at: PUSH_UPS },
-  parameters: { board: "34-save-bar" },
   play: async ({ canvas }) => makeUnsaved(canvas),
 });
 
 export const SaveBarPhone = meta.story({
   args: { at: PUSH_UPS },
-  parameters: { board: "35-save-bar-390" },
   globals: PHONE,
   play: async ({ canvas }) => makeUnsaved(canvas),
 });
@@ -283,7 +265,6 @@ const imperial = async (canvas: Canvas) => {
 
 export const Imperial = meta.story({
   args: { at: IMPERIAL },
-  parameters: { board: "41-imperial" },
   beforeEach: ({ msw }) => {
     msw.use(...editorApi([IMPERIAL], { unitSystem: "imperial" }));
   },
@@ -292,7 +273,6 @@ export const Imperial = meta.story({
 
 export const ImperialPhone = meta.story({
   args: { at: IMPERIAL },
-  parameters: { board: "42-imperial-390" },
   globals: PHONE,
   beforeEach: ({ msw }) => {
     msw.use(...editorApi([IMPERIAL], { unitSystem: "imperial" }));
@@ -313,13 +293,11 @@ const hike = async (canvas: Canvas) => {
 
 export const Hike = meta.story({
   args: { at: HIKE },
-  parameters: { board: "09-hike" },
   play: async ({ canvas }) => hike(canvas),
 });
 
 export const HikePhone = meta.story({
   args: { at: HIKE },
-  parameters: { board: "10-hike-390" },
   globals: PHONE,
   play: async ({ canvas }) => hike(canvas),
 });
@@ -341,20 +319,17 @@ const runRowSwim = async (canvas: Canvas) => {
 
 export const RunRowSwim = meta.story({
   args: { at: RUN_ROW_SWIM },
-  parameters: { board: "43-target-swim" },
   play: async ({ canvas }) => runRowSwim(canvas),
 });
 
 export const RunRowSwimPhone = meta.story({
   args: { at: RUN_ROW_SWIM },
-  parameters: { board: "44-target-swim-390" },
   globals: PHONE,
   play: async ({ canvas }) => runRowSwim(canvas),
 });
 
 export const Undo = meta.story({
   args: { at: SUPERSET },
-  parameters: { board: "47-undo" },
   play: async ({ canvas }) => {
     await chooseIn(await canvas.findByRole("button", { name: "Actions for Push-up" }), "Move up");
     await expect(await canvas.findByText("Push-up moved up")).toBeVisible();
@@ -364,7 +339,6 @@ export const Undo = meta.story({
 
 export const UndoPhone = meta.story({
   args: { at: SUPERSET },
-  parameters: { board: "48-undo-390" },
   globals: PHONE,
   play: async ({ canvas }) => {
     await chooseIn(await canvas.findByRole("button", { name: "Actions for Push-up" }), "Remove");
@@ -375,7 +349,6 @@ export const UndoPhone = meta.story({
 
 export const DiscardConfirm = meta.story({
   args: { at: PUSH_UPS },
-  parameters: { board: "49-discard-confirm-390" },
   globals: PHONE,
   play: async ({ canvas }) => {
     await makeUnsaved(canvas);
@@ -396,13 +369,11 @@ const retiredAndUpdated = async (canvas: Canvas) => {
 
 export const RetiredAndUpdated = meta.story({
   args: { at: SPRING },
-  parameters: { board: "15-retired-updated" },
   play: async ({ canvas }) => retiredAndUpdated(canvas),
 });
 
 export const RetiredAndUpdatedPhone = meta.story({
   args: { at: SPRING },
-  parameters: { board: "16-retired-updated-390" },
   globals: PHONE,
   play: async ({ canvas }) => retiredAndUpdated(canvas),
 });

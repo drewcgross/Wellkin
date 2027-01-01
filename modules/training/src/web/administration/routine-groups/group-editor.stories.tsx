@@ -46,7 +46,6 @@ const says = async (canvas: Canvas, title: string, why: string) => {
 };
 
 export const Edit = meta.story({
-  parameters: { board: "11-edit" },
   play: async ({ canvas }) => {
     await expect(await nameField(canvas)).toHaveValue("Three-day full body");
     await expect(canvas.getByRole("combobox", { name: "Level" })).toHaveDisplayValue("Beginner");
@@ -65,22 +64,18 @@ export const Edit = meta.story({
 });
 export const PhoneEdit = meta.story({
   ...Edit.input,
-  parameters: { board: "12-phone-edit" },
   globals: PHONE,
 });
 export const TabletEdit = meta.story({
   ...Edit.input,
-  parameters: { board: "68-820-edit" },
   globals: TABLET,
 });
 export const WideEdit = meta.story({
   ...Edit.input,
-  parameters: { board: "72-wide" },
   globals: WIDE,
 });
 export const SmallPhoneEdit = meta.story({
   args: { at: editorOf(GROUP.mixedConditioning) },
-  parameters: { board: "71-320-edit" },
   globals: SMALL_PHONE,
   play: async ({ canvas }) => {
     await says(canvas, "Visible to users", "All 3 routines are ready to use.");
@@ -90,7 +85,6 @@ export const SmallPhoneEdit = meta.story({
 
 export const Twelve = meta.story({
   args: { at: editorOf(GROUP.fullRotation) },
-  parameters: { board: "21-twelve" },
   play: async ({ canvas }) => {
     await says(canvas, "Visible to users", "All 12 routines are ready to use.");
     await expect(routinesShown(canvas)).toHaveLength(12);
@@ -98,7 +92,6 @@ export const Twelve = meta.story({
 });
 export const PhoneTwelve = meta.story({
   ...Twelve.input,
-  parameters: { board: "22-phone-twelve" },
   globals: PHONE,
 });
 
@@ -110,7 +103,6 @@ const LONG = {
 };
 export const LongName = meta.story({
   args: { at: editorOf(LONG) },
-  parameters: { board: "31-long" },
   beforeEach: ({ msw }) => msw.use(...groupsApi({ groups: [LONG] })),
   play: async ({ canvas }) => {
     const field = await nameField(canvas);
@@ -125,13 +117,11 @@ export const LongName = meta.story({
 });
 export const PhoneLongName = meta.story({
   ...LongName.input,
-  parameters: { board: "32-phone-long" },
   globals: PHONE,
 });
 
 export const New = meta.story({
   args: { at: NEW_GROUP },
-  parameters: { board: "27-new" },
   play: async ({ canvas }) => {
     await expect(await nameField(canvas)).toHaveValue("");
     await says(canvas, "Hidden after saving", "Requires at least 2 routines.");
@@ -143,12 +133,10 @@ export const New = meta.story({
 });
 export const PhoneNew = meta.story({
   ...New.input,
-  parameters: { board: "28-phone-new" },
   globals: PHONE,
 });
 export const NewRefused = meta.story({
   args: { at: NEW_GROUP },
-  parameters: { board: "29-new-errors" },
   play: async ({ canvas }) => {
     await userEvent.selectOptions(
       await canvas.findByRole("combobox", { name: "Level" }),
@@ -162,13 +150,11 @@ export const NewRefused = meta.story({
 });
 export const PhoneNewRefused = meta.story({
   ...NewRefused.input,
-  parameters: { board: "30-phone-new-errors" },
   globals: PHONE,
 });
 
 export const NotReady = meta.story({
   args: { at: editorOf(GROUP.upperAndLowerRotation) },
-  parameters: { board: "33-not-ready" },
   play: async ({ canvas }) => {
     await says(canvas, "Hidden from users", "Lower body two is not ready to use.");
     await expect(canvas.getByRole("button", { name: "Review routine" })).toBeVisible();
@@ -178,13 +164,11 @@ export const NotReady = meta.story({
 });
 export const PhoneNotReady = meta.story({
   ...NotReady.input,
-  parameters: { board: "34-phone-not-ready" },
   globals: PHONE,
 });
 
 export const RetiredInIt = meta.story({
   args: { at: editorOf(GROUP.strengthBasics) },
-  parameters: { board: "37-retired-in" },
   play: async ({ canvas }) =>
     says(
       canvas,
@@ -194,14 +178,12 @@ export const RetiredInIt = meta.story({
 });
 export const PhoneRetiredInIt = meta.story({
   ...RetiredInIt.input,
-  parameters: { board: "38-phone-retired-in" },
   globals: PHONE,
 });
 
 // The last routine can't be taken out, and says why.
 export const One = meta.story({
   args: { at: editorOf(GROUP.mobility) },
-  parameters: { board: "39-one" },
   play: async ({ canvas }) => {
     await says(canvas, "Hidden from users", "Requires at least 2 routines.");
     await expect(canvas.getByText(/A group keeps at least one routine/)).toBeVisible();
@@ -210,24 +192,20 @@ export const One = meta.story({
 });
 export const PhoneOne = meta.story({
   ...One.input,
-  parameters: { board: "40-phone-one" },
   globals: PHONE,
 });
 
 export const AllRetired = meta.story({
   args: { at: editorOf(GROUP.barbellBasics) },
-  parameters: { board: "41-all-retired" },
   play: async ({ canvas }) => says(canvas, "Hidden from users", "All routines are retired."),
 });
 export const PhoneAllRetired = meta.story({
   ...AllRetired.input,
-  parameters: { board: "42-phone-all-retired" },
   globals: PHONE,
 });
 
 export const RetiredGroup = meta.story({
   args: { at: editorOf(GROUP.shortOnTime) },
-  parameters: { board: "43-retired-group" },
   play: async ({ canvas }) => {
     await says(canvas, "Hidden from users", "This group is retired. Restore it to list it again.");
     await expect(canvas.getByRole("button", { name: "Restore" })).toBeVisible();
@@ -236,13 +214,11 @@ export const RetiredGroup = meta.story({
 });
 export const PhoneRetiredGroup = meta.story({
   ...RetiredGroup.input,
-  parameters: { board: "44-phone-retired-group" },
   globals: PHONE,
 });
 
 // Saving is mentioned only where it changes what users see.
 export const SavingHidesIt = meta.story({
-  parameters: { board: "47-will-hide" },
   play: async ({ canvas }) => {
     await addRoutine(canvas, "Lower body two");
     await says(canvas, "Visible now, hidden after saving", "Lower body two is not ready to use.");
@@ -252,12 +228,10 @@ export const SavingHidesIt = meta.story({
 });
 export const PhoneSavingHidesIt = meta.story({
   ...SavingHidesIt.input,
-  parameters: { board: "48-phone-will-hide" },
   globals: PHONE,
 });
 export const SavingShowsIt = meta.story({
   args: { at: editorOf(GROUP.mobility) },
-  parameters: { board: "49-will-show" },
   play: async ({ canvas }) => {
     await addRoutine(canvas, "Back and core");
     await says(canvas, "Hidden now, visible after saving", "Both routines are ready to use.");
@@ -266,13 +240,11 @@ export const SavingShowsIt = meta.story({
 });
 export const PhoneSavingShowsIt = meta.story({
   ...SavingShowsIt.input,
-  parameters: { board: "50-phone-will-show" },
   globals: PHONE,
 });
 
 export const Gone = meta.story({
   args: { at: editorOf({ id: "01963d40-0000-7000-8000-000000000999" }) },
-  parameters: { board: "65-gone" },
   play: async ({ canvas }) => {
     await expect(
       await canvas.findByRole("heading", { name: "This group isn't available" }),
@@ -282,7 +254,6 @@ export const Gone = meta.story({
 });
 export const PhoneGone = meta.story({
   ...Gone.input,
-  parameters: { board: "66-phone-gone" },
   globals: PHONE,
 });
 

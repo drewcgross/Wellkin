@@ -265,7 +265,7 @@ function Sheet() {
 const meta = preview.meta({
   title: "Training/Routine editor/Times",
   component: Sheet,
-  parameters: { ...FRAME, board: "50-times" },
+  parameters: FRAME,
   globals: DESKTOP,
   render: () => (
     <TextProvider render={renderText}>

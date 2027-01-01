@@ -52,7 +52,6 @@ async function dragUp(canvas: Canvas, name: string, position: number) {
 }
 
 export const Dragged = meta.story({
-  parameters: { board: "23-drag" },
   play: async ({ canvas }) => {
     await dragUp(canvas, "Arms and shoulders", 2);
     await expect(routinesShown(canvas)[1]).toBe("Arms and shoulders");
@@ -62,11 +61,9 @@ export const Dragged = meta.story({
 });
 export const PhoneDragged = meta.story({
   ...Dragged.input,
-  parameters: { board: "24-phone-drag" },
   globals: PHONE,
 });
 export const Dropped = meta.story({
-  parameters: { board: "25-moved" },
   play: async (context) => {
     const { canvas } = context;
     await Dragged.input.play?.(context);
@@ -80,7 +77,6 @@ export const Dropped = meta.story({
 });
 export const PhoneDropped = meta.story({
   ...Dropped.input,
-  parameters: { board: "26-phone-moved" },
   globals: PHONE,
 });
 export const DragUndone = meta.story({

@@ -50,6 +50,9 @@ async function list(userId = me.id) {
     .parse(result.value)
     .items.filter(({ id }) => !SHIPPED.has(id));
 }
+/** Tries to edit the routine `id` as `me`. */
+const takeOver = (id: string) =>
+  invoke("modules.training.editRoutine", { id, name: "Mine now", expectedVersion: 1 });
 const seed = (routines: { name: string; ownerId: string | null; steps: StepInput[] }[]) => {
   const rows = routines.map((routine) => ({ ...routine, id: ctx.ids.next() }));
   return ctx.seed((tx) => writeSeedRoutines(tx, rows, now)).then(() => rows.map(({ id }) => id));
@@ -164,13 +167,16 @@ describe("opening a routine", () => {
         error: { code: "not_found" },
       });
     }
-    expect(
-      await invoke("modules.training.editRoutine", {
-        id: theirs,
-        name: "Mine now",
-        expectedVersion: 1,
-      }),
-    ).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(await takeOver(theirs)).toMatchObject({ ok: false, error: { code: "not_found" } });
+  });
+
+  test("Wellkin's opens for a user, who can't edit it", async () => {
+    const [id = ""] = await seed([{ name: "Wellkin's", ownerId: null, steps: [step(press)] }]);
+    expect(await takeOver(id)).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(await invoke("modules.training.getRoutine", { id })).toMatchObject({
+      ok: true,
+      value: { name: "Wellkin's", version: 1 },
+    });
   });
 
   test("says what distance each exercise's pace is per, from what it is and not its name", async () => {

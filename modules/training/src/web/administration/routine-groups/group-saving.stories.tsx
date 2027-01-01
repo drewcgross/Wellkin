@@ -56,7 +56,6 @@ const press = async (canvas: Canvas, name: string) =>
 const isSaved = (canvas: Canvas) => canvas.findByText("Group saved");
 
 export const Saved = meta.story({
-  parameters: { board: "73-states" },
   play: async ({ canvas }) => {
     await addRoutine(canvas, "Bodyweight circuit");
     await press(canvas, "Save");
@@ -120,7 +119,6 @@ export const Created = meta.story({
 });
 
 export const Saving = meta.story({
-  parameters: { board: "73-states" },
   beforeEach: ({ msw }) =>
     msw.use(
       http.post(EDIT_GROUP, async () => {
@@ -135,7 +133,6 @@ export const Saving = meta.story({
 });
 
 export const SaveFailed = meta.story({
-  parameters: { board: "73-states" },
   beforeEach: ({ msw }) => msw.use(http.post(EDIT_GROUP, () => failure("unavailable", 503))),
   play: async ({ canvas }) => {
     await addRoutine(canvas, "Bodyweight circuit");
@@ -150,7 +147,6 @@ export const SaveFailed = meta.story({
 // The name is only known to be taken once the server says so, ignoring case, the retired too.
 export const NameTaken = meta.story({
   args: { at: editorOf(GROUP.upperAndLowerSplit) },
-  parameters: { board: "73-states" },
   play: async ({ canvas }) => {
     const field = await nameField(canvas);
     await userEvent.clear(field);
@@ -192,7 +188,6 @@ const changedElsewhere = groupsApi({
   groups: [{ ...FULL_BODY, name: "Full body, three days", version: 2 }],
 });
 export const Conflict = meta.story({
-  parameters: { board: "63-conflict" },
   beforeEach: ({ msw }) => msw.use(http.post(EDIT_GROUP, () => failure("conflict", 409))),
   play: async ({ canvas, msw }) => {
     await addRoutine(canvas, "Bodyweight circuit");
@@ -203,7 +198,6 @@ export const Conflict = meta.story({
 });
 export const PhoneConflict = meta.story({
   ...Conflict.input,
-  parameters: { board: "64-phone-conflict" },
   globals: PHONE,
 });
 export const ConflictReloaded = meta.story({

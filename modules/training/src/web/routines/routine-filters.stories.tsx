@@ -214,7 +214,6 @@ export const EquipmentNotListed = meta.story({
   ...notListed,
   // Its address may still ask for what fits: without equipment, nothing is hidden by it.
   args: at("?fits=equipment"),
-  parameters: { board: "50-no-equipment" },
   play: async ({ canvas }) => {
     const panel = await panelOf(canvas);
     await expect(await panel.findByRole("link", { name: "List your equipment" })).toHaveAttribute(
@@ -228,7 +227,6 @@ export const EquipmentNotListed = meta.story({
 export const PhoneEquipmentNotListed = meta.story({
   ...notListed,
   globals: PHONE,
-  parameters: { board: "56-phone-no-equipment" },
   play: async ({ canvas }) => {
     const sheet = await openSheet(canvas);
     await expect(await sheet.findByRole("link", { name: "List your equipment" })).toBeVisible();
@@ -246,7 +244,6 @@ const findsNothing = async (canvas: Canvas) => {
 };
 export const NoMatch = meta.story({
   args: at("?level=advanced"),
-  parameters: { board: "51-no-match" },
   play: async ({ canvas }) => {
     await findsNothing(canvas);
   },
@@ -254,7 +251,6 @@ export const NoMatch = meta.story({
 export const PhoneNoMatch = meta.story({
   args: at("?level=advanced"),
   globals: PHONE,
-  parameters: { board: "57-phone-no-match" },
   play: async ({ canvas }) => {
     const list = await findsNothing(canvas);
     await expect(list.getByRole("button", { name: "Filters" })).toHaveAccessibleDescription(
@@ -276,7 +272,6 @@ export const NoMatchCleared = meta.story({
 
 export const PhoneFilters = meta.story({
   globals: PHONE,
-  parameters: { board: "46-phone-filters" },
   play: async ({ canvas }) => {
     const sheet = await openSheet(canvas);
     await userEvent.click(await sheet.findByRole("checkbox", { name: "Fits my equipment" }));

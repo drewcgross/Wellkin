@@ -98,7 +98,6 @@ export const NamesWhatItLeavesOut = meta.story({
 
 export const Added = meta.story({
   args: { at: editorOf(GROUP.alongsideRunning) },
-  parameters: { board: "45-added" },
   play: async ({ canvas }) => {
     await addRoutine(canvas, "First runs");
     await expect(routinesShown(canvas)).toEqual([
@@ -112,12 +111,10 @@ export const Added = meta.story({
 });
 export const PhoneAdded = meta.story({
   ...Added.input,
-  parameters: { board: "46-phone-added" },
   globals: PHONE,
 });
 export const Mixed = meta.story({
   args: { at: editorOf(GROUP.mixedConditioning) },
-  parameters: { board: "51-mixed" },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Muscle information is incomplete")).toBeInTheDocument();
     await expect(
@@ -131,12 +128,10 @@ export const Mixed = meta.story({
 });
 export const PhoneMixed = meta.story({
   ...Mixed.input,
-  parameters: { board: "52-phone-mixed" },
   globals: PHONE,
 });
 export const NoSets = meta.story({
   args: { at: editorOf(GROUP.runningRoutines) },
-  parameters: { board: "55-runs" },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("No working sets to count.")).toBeInTheDocument();
     await expect(await canvas.findByText("Muscle information is incomplete")).toBeInTheDocument();
@@ -147,6 +142,5 @@ export const NoSets = meta.story({
 });
 export const PhoneNoSets = meta.story({
   ...NoSets.input,
-  parameters: { board: "56-phone-runs" },
   globals: PHONE,
 });

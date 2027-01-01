@@ -73,6 +73,27 @@ export const Routines = meta.story({
 });
 export const PhoneRoutines = meta.story({ ...Routines.input, globals: PHONE });
 
+// An exercise Wellkin retired marks the routines that use it, and a filter finds them.
+const MARK = "Includes a retired exercise";
+export const WithRetiredExercise = meta.story({
+  beforeEach: ({ msw }) => {
+    const marked = {
+      full: { ...CORE.full, hasRetiredExercise: true },
+      summary: { ...CORE.summary, hasRetiredExercise: true },
+    };
+    const routines = SYSTEM_ROUTINES.map((routine) => (routine === CORE ? marked : routine));
+    msw.use(...routinesApi(routines, "metric", undefined, administered));
+  },
+  play: async ({ canvas }) => {
+    const list = await listIn(canvas);
+    const row = (await list.findByRole("link", { name: "Core basics" })).closest("li");
+    await expect(row).toHaveTextContent(MARK);
+    await userEvent.click(canvas.getByRole("checkbox", { name: MARK }));
+    await waitFor(() => expect(list.queryByRole("link", { name: "Travel day" })).toBeNull());
+    await expect(list.getByRole("link", { name: "Core basics" })).toBeVisible();
+  },
+});
+
 // Whose to show is the users' own choice, which this list doesn't offer.
 export const AddressedAsYours = meta.story({
   args: { at: `${ROUTINES}?show=yours` },

@@ -44,13 +44,11 @@ const supersetCircuit = async (canvas: Canvas) => {
 
 export const SupersetCircuit = meta.story({
   args: { at: PUSH_PULL },
-  parameters: { board: "03-superset-circuit" },
   play: async ({ canvas }) => supersetCircuit(canvas),
 });
 
 export const SupersetCircuitPhone = meta.story({
   args: { at: PUSH_PULL },
-  parameters: { board: "04-superset-circuit-390" },
   globals: PHONE,
   play: async ({ canvas }) => supersetCircuit(canvas),
 });
@@ -68,13 +66,11 @@ const intervals = async (canvas: Canvas) => {
 
 export const Intervals = meta.story({
   args: { at: INTERVALS },
-  parameters: { board: "05-intervals" },
   play: async ({ canvas }) => intervals(canvas),
 });
 
 export const IntervalsPhone = meta.story({
   args: { at: INTERVALS },
-  parameters: { board: "06-intervals-390" },
   globals: PHONE,
   play: async ({ canvas }) => intervals(canvas),
 });
@@ -90,13 +86,11 @@ const mobility = async (canvas: Canvas) => {
 
 export const Mobility = meta.story({
   args: { at: MOBILITY },
-  parameters: { board: "07-mobility" },
   play: async ({ canvas }) => mobility(canvas),
 });
 
 export const MobilityPhone = meta.story({
   args: { at: MOBILITY },
-  parameters: { board: "08-mobility-390" },
   globals: PHONE,
   play: async ({ canvas }) => mobility(canvas),
 });
@@ -113,13 +107,11 @@ const moveInto = async (canvas: Canvas) => {
 
 export const MoveInto = meta.story({
   args: { at: UPPER_BODY },
-  parameters: { board: "28-move-into" },
   play: async ({ canvas }) => moveInto(canvas),
 });
 
 export const MoveIntoPhone = meta.story({
   args: { at: UPPER_BODY },
-  parameters: { board: "29-move-into-390" },
   globals: PHONE,
   play: async ({ canvas }) => moveInto(canvas),
 });
@@ -146,13 +138,11 @@ const moveOut = async (canvas: Canvas) => {
 
 export const MoveOut = meta.story({
   args: { at: UPPER_BODY },
-  parameters: { board: "30-move-out" },
   play: async ({ canvas }) => moveOut(canvas),
 });
 
 export const MoveOutPhone = meta.story({
   args: { at: UPPER_BODY },
-  parameters: { board: "31-move-out-390" },
   globals: PHONE,
   play: async ({ canvas }) => moveOut(canvas),
 });
@@ -173,13 +163,11 @@ const byRound = async (canvas: Canvas) => {
 
 export const ByRound = meta.story({
   args: { at: BY_ROUND },
-  parameters: { board: "45-by-round" },
   play: async ({ canvas }) => byRound(canvas),
 });
 
 export const ByRoundPhone = meta.story({
   args: { at: BY_ROUND },
-  parameters: { board: "46-by-round-390" },
   globals: PHONE,
   play: async ({ canvas }) => byRound(canvas),
 });

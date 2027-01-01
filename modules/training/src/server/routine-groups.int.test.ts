@@ -101,6 +101,12 @@ const groups = async () =>
 const seen = async (id: string) =>
   (await groups()).find((each) => each.id === id)?.routines.map(({ name }) => name);
 
+/** The ids of the routines a user is offered. */
+const catalogue = async () => {
+  const shape = z.object({ items: z.array(z.object({ id: z.string() })) });
+  return (await value(shape, asUser("listRoutines", {}))).items.map(({ id }) => id);
+};
+
 let one: Routine;
 let two: Routine;
 let three: Routine;
@@ -181,6 +187,7 @@ describe("who sees a group", () => {
     const unfinished = await routine("Unfinished", []);
     const id = await group([one, two, unfinished]);
     expect(await seen(id)).toBeUndefined();
+    expect(await catalogue()).not.toContain(unfinished.id);
 
     await administer("editSystemRoutine", {
       id: unfinished.id,
@@ -189,6 +196,7 @@ describe("who sees a group", () => {
       expectedVersion: 1,
     });
     expect(await seen(id)).toEqual(["One", "Two", "Finished"]);
+    expect(await catalogue()).toContain(unfinished.id);
   });
 
   test("nobody, of a retired group, until it is restored", async () => {
