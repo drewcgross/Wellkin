@@ -40,11 +40,19 @@ const routine = (name: string, over: Partial<Named> = {}): Named => ({
     primarySets: [],
     secondary: ["calves"],
     unspecified: [],
+    uncounted: [],
   },
   ...over,
 });
 const works = (secondary: string[], unspecified: string[] = []) => ({
-  muscles: { stretches: false, primary: [], primarySets: [], secondary, unspecified },
+  muscles: {
+    stretches: false,
+    primary: [],
+    primarySets: [],
+    secondary,
+    unspecified,
+    uncounted: [],
+  },
 });
 const BENCH: AvailableEquipment = { kind: "items", items: [{ id: "bench" }] };
 const found = (

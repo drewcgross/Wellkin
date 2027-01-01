@@ -2,11 +2,14 @@
 import { http } from "msw";
 import { screen, userEvent, within } from "storybook/test";
 import { z } from "zod";
+import { StoryFormats } from "../../../../../../.storybook/date-time-formats.ts";
 import { compareNames } from "../../../by-name.ts";
 import { failure, ok } from "../../exercises-page.fixtures.tsx";
 import type { Canvas } from "../../routines/routines-page.fixtures.tsx";
+import { EXERCISE } from "../../routines/story-exercises.fixtures.ts";
 import { ADMINISTRATION_ROUTINE_GROUPS_PATH } from "../paths.ts";
 import { vocabulariesApi } from "../system-routines.fixtures.tsx";
+import { inFull } from "./group-previews.fixtures.ts";
 import { type GroupRoutine, standingOf } from "./groups-query.ts";
 import { GROUP, ROUTINE, type StoredGroup } from "./story-groups.fixtures.ts";
 
@@ -18,6 +21,9 @@ export const EDIT_GROUP = `${API}/editRoutineGroup`;
 export const RETIRE_GROUP = `${API}/retireRoutineGroup`;
 export const RESTORE_GROUP = `${API}/restoreRoutineGroup`;
 export const LIST_ROUTINES = `${API}/listSystemRoutines`;
+export const GET_ROUTINE = `${API}/getRoutine`;
+export const LIST_EXERCISES = `${API}/listSystemExercises`;
+const PREFS = "/api/capabilities/core/prefs/get";
 
 export const editorOf = ({ id }: { id: string }): string =>
   `${ADMINISTRATION_ROUTINE_GROUPS_PATH}/${id}`;
@@ -47,6 +53,14 @@ export const violating = (field: string, rule: string) =>
     },
     { status: 422 },
   );
+
+/** As much of an exercise as naming it takes, in the shape the list has. */
+const EXERCISES = Object.values(EXERCISE).map(({ id, name }) => ({
+  id,
+  name: name ?? "",
+  alternateNames: [],
+  origin: "system",
+}));
 
 /**
  * Wellkin's `groups` over `routines`, faked: saving, retiring and restoring change them for as
@@ -102,6 +116,16 @@ export function groupsApi({
     http.post(LIST_ROUTINES, () =>
       ok({ items: routines.toSorted((a, b) => compareNames(a.name, b.name)) }),
     ),
+    http.post(GET_ROUTINE, async ({ request }) => {
+      const { id } = idBody.parse(await request.json());
+      const found = routines.find((routine) => routine.id === id);
+      const full = found && inFull(found);
+      return full ? ok(full) : failure("not_found", 404);
+    }),
+    http.post(LIST_EXERCISES, () => ok({ items: EXERCISES })),
+    http.post(PREFS, () =>
+      ok({ unitSystem: "metric", timeZone: "UTC", ...StoryFormats.Default, version: 1 }),
+    ),
     http.post(LIST_GROUPS, () =>
       ok({ items: stored.toSorted((a, b) => compareNames(a.name, b.name)).map(shown) }),
     ),
@@ -122,14 +146,41 @@ export const nameField = (canvas: Canvas) => canvas.findByRole("textbox", { name
 /** The routines of the open group, in order. */
 export const routinesShown = (canvas: Canvas): string[] =>
   within(canvas.getByRole("region", { name: "Routines" }))
-    .queryAllByRole("listitem")
-    .map((row) => within(row).getAllByRole("link")[0]?.textContent ?? "");
+    .queryAllByRole("button", { name: /^Reorder / })
+    .map((handle) => (handle.getAttribute("aria-label") ?? "").replace("Reorder ", ""));
 
-export async function addRoutine(canvas: Canvas, name: string) {
-  await userEvent.click(await canvas.findByRole("button", { name: "Add routines" }));
-  const dialog = within(await screen.findByRole("dialog", { name: "Add routines" }));
-  await userEvent.click(dialog.getByRole("button", { name: `Add ${name}` }));
+/** The routine library: beside the group, or in a sheet over it. */
+export const libraryShown = async (canvas: Canvas) =>
+  within(
+    canvas.queryByRole("complementary", { name: "Routine library" }) ??
+      (await screen.findByRole("dialog", { name: "Routine library" })),
+  );
+
+/** Opens the library, where it isn't open already. */
+export async function openLibrary(canvas: Canvas) {
+  await nameField(canvas);
+  const add = canvas.queryByRole("button", { name: "Add routines" });
+  if (add) await userEvent.click(add);
+  return libraryShown(canvas);
 }
+
+/** Adds a routine from the library, and closes it. */
+export async function addRoutine(canvas: Canvas, name: string) {
+  const library = await openLibrary(canvas);
+  await userEvent.click(await library.findByRole("button", { name: `Add ${name}` }));
+  await userEvent.click(library.getByRole("button", { name: /^(Done|Close routine library)$/ }));
+}
+
+/** Opens the preview of the routine called `name` in the group. */
+export async function previewOf(canvas: Canvas, name: string) {
+  await userEvent.click(await canvas.findByRole("button", { name }));
+  return previewShown(canvas, name);
+}
+export const previewShown = async (canvas: Canvas, name: string) =>
+  within(
+    canvas.queryByRole("complementary", { name: "Routine preview" }) ??
+      (await screen.findByRole("dialog", { name })),
+  );
 
 /** Opens the menu of the routine called `name` in the group. */
 export async function menuOf(canvas: Canvas, name: string) {

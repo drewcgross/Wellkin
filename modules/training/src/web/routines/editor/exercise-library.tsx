@@ -10,7 +10,7 @@ import {
   useText,
 } from "@wellkin/core/web";
 import { ArrowLeftRight, Check, ChevronRight } from "lucide-react";
-import { type RefObject, useId, useLayoutEffect, useRef } from "react";
+import { type RefObject, useId, useRef } from "react";
 import type { ExerciseSummary } from "../../exercises-query.ts";
 import { CountOn } from "../../facet-parts.tsx";
 import { FavouriteAnnouncer, FavouriteStar } from "../../favourite-toggle.tsx";
@@ -21,6 +21,7 @@ import { LibraryFilters, type LibraryFiltersProps } from "./library-filters.tsx"
 import { useEditor } from "./editor-context.ts";
 import { FullNote } from "./full-note.tsx";
 import { type Destination, fullAt } from "./step-operations.ts";
+import { useKeptScroll } from "./use-kept-scroll.ts";
 import { usePlaceText } from "./use-place-text.ts";
 import { groupKeyOf, type LibraryView } from "./use-library-view.ts";
 
@@ -144,26 +145,6 @@ export function useResultsText(view: LibraryView): string {
       filters: text({ key: "core.filters.on", values: { count: filtersOn } }),
     },
   });
-}
-
-/** Keeps where the panel or sheet around it is scrolled to in `kept`, and starts from there. */
-function useKeptScroll(kept: RefObject<number>) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    let scroller = ref.current?.parentElement ?? null;
-    while (scroller && getComputedStyle(scroller).overflowY !== "auto") {
-      scroller = scroller.parentElement;
-    }
-    if (!scroller) return undefined;
-    const box = scroller;
-    box.scrollTop = kept.current;
-    const keep = () => {
-      kept.current = box.scrollTop;
-    };
-    box.addEventListener("scroll", keep);
-    return () => box.removeEventListener("scroll", keep);
-  }, [kept]);
-  return ref;
 }
 
 function Results({

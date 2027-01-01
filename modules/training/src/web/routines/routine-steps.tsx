@@ -103,7 +103,7 @@ export function RoutineSteps({
 }
 
 /** The author's note on the whole routine, cut sooner where the page is one column. */
-function RoutineNote({ children }: { children: string }) {
+export function RoutineNote({ children }: { children: string }) {
   const say = useTrainingText();
   const over = useOneColumn() ? 90 : 200;
   return (

@@ -1,3 +1,4 @@
+import { EXERCISE } from "../../routines/story-exercises.fixtures.ts";
 import type { AdministeredGroup, GroupRoutine } from "./groups-query.ts";
 
 // Wellkin's groups of routines, and the routines they are made of, as the approved boards draw
@@ -28,6 +29,8 @@ function routine({
   works,
   helps,
   silent = [],
+  setless = [],
+  stretches = false,
   exercises,
   ready = true,
   isRetired = false,
@@ -40,6 +43,10 @@ function routine({
   helps: string[];
   /** The exercises that don't say what they work. */
   silent?: string[];
+  /** The exercises it has no working sets of: a run or a row counts one, as a routine's page does. */
+  setless?: string[];
+  /** Whether it only stretches. */
+  stretches?: boolean;
   ready?: boolean;
   isRetired?: boolean;
 }): GroupRoutine {
@@ -53,11 +60,12 @@ function routine({
     activityCategories: [],
     exerciseCount: exercises,
     muscles: {
-      stretches: false,
+      stretches,
       primary,
       primarySets: primary.map(({ id, sets }) => ({ ids: [id], sets })),
       secondary: helps,
       unspecified: silent,
+      uncounted: setless,
     },
     equipment: { needs: [], unspecified: [] },
     group: ready ? "mixed" : "not_ready",
@@ -73,7 +81,7 @@ export const ROUTINE = {
     exercises: 4,
     works: { abdominals: 3, obliques: 3 },
     helps: ["shoulders"],
-    silent: ["Shadowboxing", "Band twist"],
+    silent: [EXERCISE.shadowboxing.id, EXERCISE.bandTwist.id],
   }),
   runAndWalkIntervals: routine({
     name: "Run and walk intervals",
@@ -82,7 +90,7 @@ export const ROUTINE = {
     exercises: 2,
     works: {},
     helps: [],
-    silent: ["Running", "Walking"],
+    silent: [EXERCISE.running.id, EXERCISE.walking.id],
   }),
   kettlebellsAndCardio: routine({
     name: "Kettlebells and cardio",
@@ -91,7 +99,7 @@ export const ROUTINE = {
     exercises: 6,
     works: { glutes: 6, abdominals: 3, obliques: 3, quadriceps: 3, hamstrings: 3 },
     helps: ["shoulders", "forearms", "lower-back", "adductors"],
-    silent: ["Indoor rowing", "Running"],
+    silent: [EXERCISE.indoorRowing.id, EXERCISE.running.id],
   }),
   pressDay: routine({
     name: "Press day",
@@ -241,7 +249,7 @@ export const ROUTINE = {
     exercises: 2,
     works: {},
     helps: [],
-    silent: ["Running", "Walking"],
+    silent: [EXERCISE.running.id, EXERCISE.walking.id],
   }),
   easyRun: routine({
     name: "Easy run",
@@ -250,7 +258,7 @@ export const ROUTINE = {
     exercises: 1,
     works: {},
     helps: [],
-    silent: ["Running"],
+    silent: [EXERCISE.running.id],
   }),
   hipAndShoulderMobility: routine({
     name: "Hip and shoulder mobility",
@@ -259,6 +267,14 @@ export const ROUTINE = {
     exercises: 5,
     works: { shoulders: 4, "hip-flexors": 4, glutes: 2 },
     helps: ["upper-back", "quadriceps", "hamstrings"],
+    stretches: true,
+    setless: [
+      EXERCISE.frontToBackLegSwing.id,
+      EXERCISE.kneelingHipFlexorStretch.id,
+      EXERCISE.pigeonPose.id,
+      EXERCISE.crossBodyShoulderStretch.id,
+      EXERCISE.armCircles.id,
+    ],
   }),
   upperBodyTwo: routine({
     name: "Upper body two",

@@ -41,7 +41,7 @@ test.each([
   ["Full body two", "Shoulders, upper back, glutes, hamstrings +1", "About 30 min", FITS],
   [
     "Full body, spring",
-    "Traps, shoulders, chest, abdominals +2 · some not specified",
+    "Traps, shoulders, chest, abdominals +2 · Some muscles not specified",
     "About 35 min",
     PARTLY,
   ],
@@ -66,10 +66,15 @@ test.each([
     "About 15 min",
     NONE,
   ],
-  ["Boxing and core", "Abdominals and obliques · some not specified", "About 50 min", PARTLY],
+  [
+    "Boxing and core",
+    "Abdominals and obliques · Some muscles not specified",
+    "About 50 min",
+    PARTLY,
+  ],
   [
     "Row, lift and run",
-    "Glutes, abdominals, obliques, quadriceps +1 · some not specified",
+    "Glutes, abdominals, obliques, quadriceps +1 · Some muscles not specified",
     "About 50 min",
     MORE,
   ],
@@ -94,6 +99,7 @@ test("muscles that are all secondary are said to be", () => {
     primarySets: [],
     secondary: ["calves"],
     unspecified: [],
+    uncounted: [],
   };
   expect(musclesLine(muscles, 4, say)).toBe("Secondary: calves");
 });

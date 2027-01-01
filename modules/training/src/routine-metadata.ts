@@ -61,6 +61,14 @@ export const routineMetadata: { readonly [Key in keyof typeof routineMessages]?:
   "modules.training.routines.series.series.hint": hint,
   "modules.training.routines.series.rounds": count("How many rounds; the number shows beside it"),
   "modules.training.routines.series.round": ordinal("Which round, counting from 1"),
+  "modules.training.routines.series.named": {
+    parameters: {
+      series: { description: "What sort of series it is", sample: "Superset" },
+      rounds: { description: "How many rounds it has, already in words", sample: "3 rounds" },
+    },
+  },
+  "modules.training.routines.series.roundCount": count("How many rounds a series has", 3),
+  "modules.training.routines.series.recoveryOf": time("The recovery between rounds"),
   "modules.training.routines.series.thenRecover": time("The recovery between rounds"),
   "modules.training.routines.sets.warmUp": count("How many warm-up sets", 2),
   "modules.training.routines.sets.working": count("How many working sets"),
