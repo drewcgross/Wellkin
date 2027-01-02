@@ -27,9 +27,9 @@ The series has its own result. Values for each exercise are optional, and their 
 |---|---|
 | As many rounds as possible in a set time | Rounds, plus extra repetitions |
 | Every minute on the minute | Done or missed, for each interval |
-| For time | Time taken |
+| For time | Time taken, or rounds plus extra repetitions if the time cap comes first |
 
-Drop sets, rest-pause, the clock formats and continuous timing (WT-8b) are first added to Routines, as one addition with its own spec and acceptance. It also settles their names.
+Drop sets, rest-pause, the clock formats and continuous timing (WT-8b) are first added to Routines, as one addition with its own spec and acceptance. What a routine prescribes for each, and their names: [set parts, clock formats and continuous timing](ROUTINE_SET_PARTS_AND_CLOCK_DECISIONS.md).
 
 ## WT-13. Last time and past performance
 

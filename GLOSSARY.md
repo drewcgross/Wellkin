@@ -218,6 +218,22 @@ _Avoid_: Exercise occurrence, routine exercise, exercise entry
 One prescribed bout of an exercise step, either warm-up or working. Each set carries its own prescription.
 _Avoid_: Bout, effort
 
+**Drop set**:
+A working set followed at once by one or more drops. It counts as one set.
+_Avoid_: Strip set, descending set
+
+**Drop**:
+Extra work straight after a set, usually with less load. Never counted in the set's own repetitions.
+_Avoid_: Back-off set, mini-set
+
+**Rest-pause set**:
+A working set whose repetitions are a total, reached in several parts with short pauses between. It counts as one set.
+_Avoid_: Cluster, myo-reps
+
+**Part**:
+A drop, or one of the stretches of work that make up a rest-pause set. There is no recovery between parts.
+_Avoid_: Mini-set, sub-set
+
 **Warm-up** and **cooldown**:
 A step for warming up or cooling down without naming each exercise performed. Never an exercise. A warm-up set is a set, not this step.
 _Avoid_: Warm-up exercise, cooldown exercise
@@ -225,6 +241,34 @@ _Avoid_: Warm-up exercise, cooldown exercise
 **Series**:
 A step whose steps are performed in order for a number of rounds. Rounds repeat, but an exercise's targets may differ by round. Circuit, superset and interval describe a series; they are not kinds of it.
 _Avoid_: Circuit, superset, interval block, group
+
+**Clock format**:
+A way of running a series against a clock instead of for fixed rounds alone: as many rounds as possible, every minute, or for time. The series then has a result of its own.
+_Avoid_: Block, scoring, mode
+
+**As many rounds as possible**:
+A clock format that repeats the series until a set time is up. Never used for a set done to failure.
+_Avoid_: AMRAP (except in a hint)
+
+**Every minute**:
+A clock format that starts new work at the start of each interval, whatever time the last one left over.
+_Avoid_: EMOM (except in a hint)
+
+**Interval**:
+One slot of an every minute series, a minute long unless its author changes it. It holds the whole series or one of its steps. "Intervals" as the label of a run and walk series only describes it.
+_Avoid_: Round (for an interval), slot
+
+**For time**:
+A clock format that asks for a fixed amount of work done as fast as possible.
+_Avoid_: Race, time trial
+
+**Time cap**:
+The longest a for time series may take. Optional.
+_Avoid_: Time limit, cutoff
+
+**Continuous timing**:
+A setting of a series with fixed rounds: steps with an exact time move on by themselves, and the others wait for the user.
+_Avoid_: Autoplay, auto-advance
 
 **Round**:
 One pass through a series.
@@ -235,7 +279,7 @@ A step for an intentional break, such as to hydrate or move between stations.
 _Avoid_: Recovery (for a rest step), pause
 
 **Recovery**:
-The break between the sets of an exercise step or the rounds of a series, never after the last one. Walking between running intervals is an exercise step, not recovery.
+The break between the sets of an exercise step or the rounds of a series, never after the last one. A series in a clock format has none. Walking between running intervals is an exercise step, not recovery.
 _Avoid_: Rest (for recovery), rest period
 
 **Prescription**:

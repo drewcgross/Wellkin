@@ -2,7 +2,7 @@
 
 Status: Agreed product baseline for Routines exploration (2026-12-23).
 
-Parent: [Training module requirements](TRAINING_REQUIREMENTS.md). Inherits [Training module foundation requirements](TRAINING_FOUNDATION_REQUIREMENTS.md) and builds upon the completed [Exercise Library](EXERCISE_LIBRARY_REQUIREMENTS.md). Acceptance scenarios and handoff: [Routines acceptance](ROUTINE_ACCEPTANCE.md). Decisions: [editor](ROUTINE_EDITOR_DECISIONS.md), [browse and detail](ROUTINE_BROWSE_DECISIONS.md), [administration](ROUTINE_ADMINISTRATION_DECISIONS.md), [how routines are shown](ROUTINE_PRESENTATION_DECISIONS.md).
+Parent: [Training module requirements](TRAINING_REQUIREMENTS.md). Inherits [Training module foundation requirements](TRAINING_FOUNDATION_REQUIREMENTS.md) and builds upon the completed [Exercise Library](EXERCISE_LIBRARY_REQUIREMENTS.md). Acceptance scenarios and handoff: [Routines acceptance](ROUTINE_ACCEPTANCE.md). Decisions: [editor](ROUTINE_EDITOR_DECISIONS.md), [browse and detail](ROUTINE_BROWSE_DECISIONS.md), [administration](ROUTINE_ADMINISTRATION_DECISIONS.md), [how routines are shown](ROUTINE_PRESENTATION_DECISIONS.md), [set parts, clock formats and continuous timing](ROUTINE_SET_PARTS_AND_CLOCK_DECISIONS.md) (not yet built).
 
 ## 1\. Objective and exploration boundaries
 
@@ -46,6 +46,7 @@ Support traditional sets of an exercise and single-level repeated series of mult
 * Traditional sets may share a common prescription; users must also be able to prescribe different targets and notes for individual sets without creating separate exercise definitions or unnecessarily duplicating exercise steps.
 * Provide convenient ways to prescribe multiple identical sets and adjust individual sets. Support distinguishing warm-up and working sets without requiring an exhaustive taxonomy of advanced training methods.
 * A repeated multi-activity series specifies its sequence and positive repeat count. Rounds repeat the same prescription unless the author varies it: an exercise in a series may have different targets by round, such as more load in the last round.
+* A working set can be a drop set or a rest-pause set. A series can run against a clock, or move on by itself through timed steps. Rules: see [set parts, clock formats and continuous timing](ROUTINE_SET_PARTS_AND_CLOCK_DECISIONS.md).
 * Series are not nested. Revisit this only when concrete use cases demonstrate a need.
 * The user experience should present concepts in ways that suit their use cases. A common underlying representation does not require a generic programming-style builder or identical interaction patterns for strength sets, circuits and intervals.
 * Do not mandate distinct persistence types or semantic differences for labels such as circuit, superset and interval unless the exploration demonstrates distinct required behavior.
@@ -72,7 +73,7 @@ Use the Exercise Library's existing controlled performance-field definitions, ap
 
 Support intentional recovery without making it a mandatory property of training.
 
-* Allow optional recovery between sets of an exercise and between repetitions of a repeated series.
+* Allow optional recovery between sets of an exercise and between repetitions of a repeated series with fixed rounds. A series in a clock format has none.
 * Allow independent Rest steps at user-selected positions in the sequence.
 * Treat active recovery (e.g. walking between running intervals) as a prescribed exercise, rather than an inactive Rest step.
 * Allow fixed duration, duration range, or unspecified duration, together with an optional note.
@@ -81,27 +82,7 @@ Support intentional recovery without making it a mandatory property of training.
 
 ## R-6. Reusable prescriptions and evolving workout targets
 
-A routine defines a durable structure and may prescribe enduring targets, including load when the author intends it to be part of the reusable prescription. Users should not need to revise routines every time their performance changes.
-
-Distinguish:
-
-|Information|Meaning|
-|-|-|
-|Routine prescription|Reusable structure and any enduring targets or notes|
-|Previous performance|Comparable actual observations from earlier performed activity|
-|Workout-specific prescription|Intention for the particular planned or initiated workout|
-|Actual performance|What the user records or confirms was performed|
-
-Known downstream intent, to be elaborated in Workout Logging:
-
-* Where no explicit target applies and comparable previous performance exists, that performance should provide the default editable workout-specific target. This serves both as a reference to prior performance and as a useful starting value without requiring duplicate UI or manual re-entry.
-* Users may explicitly set or override workout-specific targets. An explicit workout-specific target takes precedence over routine defaults; an enduring routine target takes precedence over an inferred historical default. If neither an explicit target nor comparable history exists, leave the target unspecified.
-* Retain the ability to distinguish prior performance, its use as a default, explicitly prescribed targets and actual performance, even if presented together in a compact experience. Do not imply that a default has been reviewed or an actual observation has occurred merely because a value is displayed.
-* Changing a workout-specific prescription or recording actual progress does not automatically revise the reusable routine.
-* Future authorized agents should be able to prescribe workout-specific targets without modifying the routine. Agent interaction and automatic progression are outside Routines.
-* Comparable-history selection, matching prior sets and exercise steps, when defaults are resolved, preserving target provenance, workout planning interactions and live logging composition are fog. Do not implement historical defaulting, workout-specific records or prefill behavior now.
-
-Illustrative case: a routine prescribes three sets of 8–12 repetitions without specifying load. A first workout has no comparable load history; subsequent workouts default to comparable previous performance unless an explicit target applies. Performing or prescribing a different load in a workout does not require editing the routine.
+See [Reusable prescriptions and evolving workout targets](ROUTINE_WORKOUT_TARGETS.md).
 
 ## R-7. Discovery and derived summaries
 
