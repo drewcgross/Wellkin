@@ -2,7 +2,7 @@
 
 Research for issue #362, read 2027-01-02. It covers Workout Logging WT-8, WT-9 and WT-11, and scenarios WT-V12, V16 and V19. Facts and options, not decisions.
 
-Current versions: iOS Safari 27.3 and Chrome for Android 159 ([BCD 8.1.14][bcd]). Support versions below come from that data unless another source is linked. Nothing here was run on a phone.
+Versions: iOS Safari 27.3 and Chrome for Android 159 ([BCD 8.1.14][bcd]). Support versions below come from that data unless another source is linked. Nothing here was run on a phone.
 
 ## What matters most
 
@@ -182,7 +182,7 @@ Android only, [page visible, after a tap][vib-src]. It may fail in [silent or Do
 - No service worker, manifest, IndexedDB or wake lock. `localStorage` holds only the development user ([`api.ts`](../../apps/web/src/api.ts)). Unsent work dies with the page.
 - TanStack Query uses its defaults ([`app.tsx`](../../apps/web/src/app.tsx)). By default a mutation [waits in memory when offline][tq-network] and [is not retried on error][tq-mutations]. It can be persisted, but needs a default mutation function to resume after reload.
 - Each call times out at 15 seconds and returns `unavailable` ([client](../../packages/core/src/client/capability-client.ts)). That does not say whether the server stored it.
-- Creates are idempotent by id and edits check `expectedVersion`. [`use-storing.ts`](../../modules/training/src/web/use-storing.ts) already handles a lost reply, but its memory is lost on reload.
+- Creates are idempotent by id and edits check `expectedVersion`. [`use-storing.ts`](../../modules/training/src/web/use-storing.ts) handles a lost reply, but forgets it on reload.
 - ADR 0005 makes every capability a POST. The Cache API [stores only GET][cache-put], so offline reads need IndexedDB, not cached responses.
 - There is no production sign-in yet, so sign-out can't be checked.
 - Phone testing needs HTTPS. Over `http://` on a local network address, [service workers, wake lock, locks, push and persistent storage are off][secure].
