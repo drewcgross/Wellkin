@@ -71,7 +71,6 @@ export const PhoneAdding = meta.story({ ...Adding.input, globals: PHONE });
 
 // What was typed stays, to try again with.
 export const FailsToSave = meta.story({
-  parameters: { board: "67-states" },
   args: { entries: [pageOf("Easy run")] },
   beforeEach: ({ msw }) => {
     msw.use(http.post(ADD_ROUTINE_TAG, () => failure("internal", 500)));
@@ -90,7 +89,6 @@ export const FailsToSave = meta.story({
 // A routine with no exercises has no muscles or equipment to show, only the user's tags.
 export const NewRoutine = meta.story({
   args: { entries: [fromList("Tuesday routine")] },
-  parameters: { board: "15-new-routine" },
   play: async ({ canvas }) => {
     const card = within(await canvas.findByRole("region", { name: "Your tags" }));
     await expectTags(card, ["Gym"]);

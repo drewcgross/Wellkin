@@ -2,7 +2,7 @@
 
 Part of the [Routines requirements](ROUTINE_REQUIREMENTS.md).
 
-Settled against the editor's reference boards (`docs/reference/routine-editor/`), before its design on the Wellkin design system. They refine R-3 to R-5 and R-10 and the decisions in #290 and #293.
+Settled with the editor's [design](ROUTINE_PRESENTATION_DECISIONS.md#the-approved-designs). They refine R-3 to R-5 and R-10 and the decisions in #290 and #293.
 
 * **Recovery**: set once for an exercise step, or for each set where its sets vary. Both are supported.
 * **Rounds**: rounds of a series repeat by default. An exercise in a series may have different targets by round (R-3).

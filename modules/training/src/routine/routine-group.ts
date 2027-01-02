@@ -29,7 +29,7 @@ export function groupOf(
   exerciseOf: (id: string) => MusclesOfExercise | undefined,
 ): RoutineGroup {
   if (!routine.ready) return RoutineGroup.NotReady;
-  const used = workingSets(routine.steps).map(({ exerciseId, sets }) => ({
+  const used = workingSets(routine.steps, exerciseOf).map(({ exerciseId, sets }) => ({
     sets,
     exercise: exerciseOf(exerciseId),
   }));

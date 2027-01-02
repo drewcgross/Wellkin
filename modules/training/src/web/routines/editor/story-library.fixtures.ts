@@ -127,6 +127,9 @@ export const CARDIO_EX = {
     distanceScale: "short",
     paceBasis: PaceBasis.HundredMetersOrYards,
   }),
+  shadowboxing: exercise("Shadowboxing", ["duration"], {
+    activityCategory: ACTIVITIES.martialArts,
+  }),
   mobilityFlow: exercise("Mobility flow", ["duration"], mobility),
   weightedCarry: exercise("Farmer's carry", ["load", "distance", "duration"]),
 };

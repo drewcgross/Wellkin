@@ -58,7 +58,6 @@ const meta = preview.meta({
 
 // The copy opens at once, says so, and stands after its source in the results.
 export const Copied = meta.story({
-  parameters: { board: "34-copied" },
   args: { entries: [fromList(WELLKINS)] },
   play: async ({ canvas }) => {
     await copyFrom(canvas, WELLKINS);
@@ -77,7 +76,6 @@ export const Copied = meta.story({
 });
 export const PhoneCopied = meta.story({
   ...Copied.input,
-  parameters: { board: "38-phone-copied" },
   globals: PHONE,
 });
 export const SmallPhoneCopied = meta.story({
@@ -146,7 +144,6 @@ export const OwnWithLongName = meta.story({
 const copies: unknown[] = [];
 // The button says it is working and does nothing more until the copy opens.
 export const Copying = meta.story({
-  parameters: { board: "67-states" },
   args: { entries: [pageOf(WELLKINS)] },
   beforeEach: ({ msw }) => {
     copies.length = 0;
@@ -170,7 +167,6 @@ export const Copying = meta.story({
 
 const failingCopy = failingOnce(COPY, "internal");
 export const CopyFails = meta.story({
-  parameters: { board: "67-states" },
   args: { entries: [pageOf(WELLKINS)] },
   beforeEach: ({ msw }) => {
     failingCopy.sent.length = 0;
@@ -377,7 +373,6 @@ export const LeftWhileCopying = meta.story({
 
 // One without steps has nothing to copy.
 export const NothingToCopy = meta.story({
-  parameters: { board: "15-new-routine" },
   args: { entries: [fromList("Tuesday routine")] },
   play: async ({ canvas }) => {
     await opened(canvas, "Tuesday routine");

@@ -134,9 +134,18 @@ export function SeriesStep({
   );
 }
 
-function Member({ step, label, view }: { step: SeriesExercise; label: string; view: StepView }) {
+/** What a series' exercise aims at: the same every round, or a line for each. */
+export function MemberTargets({
+  step,
+  view,
+  tone,
+}: {
+  step: SeriesExercise;
+  view: StepView;
+  /** On the series' own colour, or beside other steps. */
+  tone: "muted" | "brand";
+}) {
   const say = useTrainingText();
-  const nameId = useId();
   const context = view.contextOf(step, true);
   const shown = (targets: Targets) => (
     <>
@@ -145,9 +154,29 @@ function Member({ step, label, view }: { step: SeriesExercise; label: string; vi
           {say({ key: "modules.training.routines.noTargets" })}
         </span>
       )}
-      <EstimateLine targets={targets} context={context} tone="brand" />
+      <EstimateLine targets={targets} context={context} tone={tone} />
     </>
   );
+  if (step.prescription.per === TargetsPer.EveryRound) return shown(step.prescription.targets);
+  return step.prescription.rounds.map((targets, index) => (
+    // Rounds have no id: a round is its place in the series.
+    // oxlint-disable-next-line react/no-array-index-key -- rounds never reorder here
+    <div key={index} className={`flex gap-3 ${tone === "brand" ? "sm:justify-end" : ""}`}>
+      <span
+        className={`whitespace-nowrap ${tone === "brand" ? "text-accent-border" : "text-text-muted"}`}
+      >
+        {say({
+          key: "modules.training.routines.series.round",
+          values: { number: String(index + 1) },
+        })}
+      </span>
+      <span className="min-w-29 text-left">{shown(targets)}</span>
+    </div>
+  ));
+}
+
+function Member({ step, label, view }: { step: SeriesExercise; label: string; view: StepView }) {
+  const nameId = useId();
   return (
     <li className="border-border border-t py-3">
       <div className="flex flex-col gap-x-3 gap-y-1 sm:flex-row sm:items-baseline sm:justify-between">
@@ -167,21 +196,7 @@ function Member({ step, label, view }: { step: SeriesExercise; label: string; vi
           </div>
         </div>
         <div className="pl-8 tabular-nums sm:max-w-1/2 sm:shrink-0 sm:pl-0 sm:text-right">
-          {step.prescription.per === TargetsPer.EveryRound
-            ? shown(step.prescription.targets)
-            : step.prescription.rounds.map((targets, index) => (
-                // Rounds have no id: a round is its place in the series.
-                // oxlint-disable-next-line react/no-array-index-key -- rounds never reorder here
-                <div key={index} className="flex gap-3 sm:justify-end">
-                  <span className="text-accent-border whitespace-nowrap">
-                    {say({
-                      key: "modules.training.routines.series.round",
-                      values: { number: String(index + 1) },
-                    })}
-                  </span>
-                  <span className="min-w-29 text-left">{shown(targets)}</span>
-                </div>
-              ))}
+          <MemberTargets step={step} view={view} tone="brand" />
         </div>
       </div>
       <div className="pl-8">

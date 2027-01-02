@@ -21,7 +21,7 @@ import { CARDIO_EX, EX, usedExercise } from "./story-library.fixtures.ts";
 
 const saves = newSaves();
 
-/** Cardio that states nothing, one with only a duration, and distances that aren't cardio. */
+/** Cardio that states nothing, some with only a duration, and distances that aren't cardio. */
 const UNSTATED = routineOf(usedExercise, {
   name: "Nothing stated",
   steps: [
@@ -32,6 +32,7 @@ const UNSTATED = routineOf(usedExercise, {
       duration: minutes(9, 90),
       pace: secondsPerKilometer(600, 750),
     }),
+    build.exercise(CARDIO_EX.shadowboxing.id, 1),
   ],
 });
 
@@ -183,9 +184,14 @@ export const NothingStated = meta.story({
     const carry = await cardOf(canvas, "3 Farmer's carry");
     await expect(carry.getByRole("textbox", { name: "Load (kg)" })).toHaveValue("24");
     await expect(carry.queryByRole("textbox", { name: /^Pace/ })).toBeNull();
+    // Martial arts go by time alone: it asks for no reps and no load.
+    const boxing = await cardOf(canvas, "5 Shadowboxing");
+    await expect(boxing.queryByRole("textbox", { name: /^(Reps|Load)/ })).toBeNull();
+    await retype(boxing.getByRole("textbox", { name: "Duration" }), "3");
     await retype(await canvas.findByRole("textbox", { name: "Routine name" }), "Still nothing");
     await save(canvas);
     await expect(savedTargets(0)).toEqual({});
+    await expect(savedTargets(4)).toEqual({ duration: minutes(3) });
   },
 });
 

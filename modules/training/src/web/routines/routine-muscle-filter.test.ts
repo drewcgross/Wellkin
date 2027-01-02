@@ -15,6 +15,7 @@ const muscles = (over: Partial<RoutineMuscles> = {}): RoutineMuscles => ({
   primarySets: [],
   secondary: [],
   unspecified: [],
+  uncounted: [],
   ...over,
 });
 const worksLats = (name: string, sets: number, over: Partial<RoutineMuscles> = {}) => ({

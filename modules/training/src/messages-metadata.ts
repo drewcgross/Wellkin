@@ -1,6 +1,7 @@
 import { type ContentMetadata, Presentation } from "@wellkin/core";
 import type { TrainingMessages } from "../messages.ts";
 import { exerciseEditorMetadata } from "./exercise-editor-messages.ts";
+import { administeredGroupMetadata } from "./administered-group-metadata.ts";
 import { administrationMetadata } from "./administration-metadata.ts";
 import { referenceLinkMetadata } from "./reference-link-messages.ts";
 import { referenceImageMetadata } from "./reference-image-messages.ts";
@@ -8,6 +9,7 @@ import { routineEditorMetadata } from "./routine-editor-metadata.ts";
 import { routineMetadata } from "./routine-metadata.ts";
 import { routineFilterMetadata } from "./routine-filter-metadata.ts";
 import { routineLibraryChangeMetadata } from "./routine-library-change-metadata.ts";
+import { routineGroupMetadata } from "./routine-group-metadata.ts";
 import { routineMuscleMetadata } from "./routine-muscle-metadata.ts";
 import { routineLifecycleMetadata } from "./routine-lifecycle-metadata.ts";
 import { routinePersonalMetadata } from "./routine-personal-metadata.ts";
@@ -95,6 +97,7 @@ export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
     ...exerciseEditorMetadata,
     ...referenceLinkMetadata,
     ...administrationMetadata,
+    ...administeredGroupMetadata,
     ...referenceImageMetadata,
     ...routineMetadata,
     ...routineEditorMetadata,
@@ -104,6 +107,7 @@ export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
     ...routineLifecycleMetadata,
     ...routineFilterMetadata,
     ...routineMuscleMetadata,
+    ...routineGroupMetadata,
     ...routineLibraryChangeMetadata,
   },
 };

@@ -7,13 +7,14 @@ import { PersonalTags } from "../personal-tags.tsx";
 import { EQUIPMENT_PATH } from "../paths.ts";
 import { useTrainingText } from "../training-text.ts";
 import { exercisesText, listOf } from "../names-text.ts";
+import { useRoutineScope } from "./routine-scope.tsx";
 import type { Routine } from "./routines-query.ts";
 import { listFromMusclesOf, listWith } from "./routines-view.ts";
 import { muscleName, needNote, needText } from "./summary-text.ts";
 
 /**
  * The muscles a routine works, the equipment it needs and the user's tags on it, beside its steps or
- * after them. Muscles and equipment are worked out from its exercises, and what an exercise doesn't say is said to be missing.
+ * after them. Muscles and equipment are worked out from its exercises, and what an exercise doesn't say is said to be missing. An administrator has no tags on Wellkin's.
  */
 export function RoutineSupport({
   routine,
@@ -29,6 +30,7 @@ export function RoutineSupport({
   ref: Ref<HTMLElement>;
 }) {
   const say = useTrainingText();
+  const { system } = useRoutineScope();
   const nameOf = (id: string) =>
     routine.exercises.find((exercise) => exercise.id === id)?.name ??
     say({ key: "modules.training.routines.exercise.removed" });
@@ -52,9 +54,11 @@ export function RoutineSupport({
             nameOf={nameOf}
             onFindRoutines={onFindRoutines}
           />
-          <dl className="border-border border-t pt-3">
-            <PersonalTags kind="routine" id={routine.id} />
-          </dl>
+          {!system && (
+            <dl className="border-border border-t pt-3">
+              <PersonalTags kind="routine" id={routine.id} />
+            </dl>
+          )}
         </div>
       </div>
     </section>
@@ -93,6 +97,7 @@ function Muscles({
   onFindByMuscle: () => void;
 }) {
   const say = useTrainingText();
+  const { listPath } = useRoutineScope();
   const { muscles, exerciseCount } = routine;
   const { stretches, secondary, unspecified } = muscles;
   const primary = muscles.primary.map(({ id }) => id);
@@ -139,7 +144,7 @@ function Muscles({
       {primary.length > 0 && (
         <div className="flex flex-col items-start">
           {!stretches && <SetsByMuscle primary={muscles.primary} />}
-          <TextLink {...listFromMusclesOf(routine.id)} onClick={leaving(onFindByMuscle)}>
+          <TextLink {...listFromMusclesOf(listPath, routine.id)} onClick={leaving(onFindByMuscle)}>
             {say({ key: "modules.training.routines.byMuscle.find" })}
           </TextLink>
         </div>
@@ -187,18 +192,40 @@ function SetsByMuscle({ primary }: { primary: Routine["muscles"]["primary"] }) {
         })}
       </Button>
       {open && (
-        <ul className="w-full pb-2 text-sm">
-          {counted.map(({ id, sets }) => (
-            <li key={id} className="flex justify-between gap-2 py-0.5">
-              <span className="font-semibold">{muscleName(id)}</span>
-              <span className="text-text-muted tabular-nums">
-                {say({ key: "modules.training.routines.sets.total", values: { count: sets } })}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div className="w-full pb-2">
+          <MuscleSets primary={counted} />
+        </div>
       )}
     </>
+  );
+}
+
+/** How many working sets each muscle has, in the order given: none is said of one without any. */
+export function MuscleSets({
+  primary,
+  hasCounts = true,
+  className = "text-sm",
+}: {
+  primary: Routine["muscles"]["primary"];
+  /** Without them where the sets aren't work to count, as when stretching. */
+  hasCounts?: boolean;
+  /** The size of its text, and how it lays its rows out where they aren't one column. */
+  className?: string;
+}) {
+  const say = useTrainingText();
+  return (
+    <ul className={className}>
+      {primary.map(({ id, sets }) => (
+        <li key={id} className="flex flex-wrap justify-between gap-x-2 py-0.5">
+          <span className="min-w-0 font-semibold break-words">{muscleName(id)}</span>
+          {hasCounts && sets > 0 && (
+            <span className="text-text-muted whitespace-nowrap tabular-nums">
+              {say({ key: "modules.training.routines.sets.total", values: { count: sets } })}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -215,7 +242,8 @@ function Equipment({
   onFindRoutines: () => void;
 }) {
   const say = useTrainingText();
-  const notSetUp = available?.kind === "notSetUp" && needs.length > 0;
+  const { system, listPath } = useRoutineScope();
+  const notSetUp = !system && available?.kind === "notSetUp" && needs.length > 0;
   const missing = available !== undefined && needs.some((need) => isMissing(need, available));
   return (
     <dl className="border-border border-t pt-3 sm:max-xl:border-t-0 sm:max-xl:pt-0">
@@ -249,7 +277,7 @@ function Equipment({
             })}
           </TextLink>
           {missing && (
-            <TextLink {...listWith({ fits: true })} onClick={leaving(onFindRoutines)}>
+            <TextLink {...listWith(listPath, { fits: true })} onClick={leaving(onFindRoutines)}>
               {say({ key: "modules.training.routines.equipment.findFitting" })}
             </TextLink>
           )}

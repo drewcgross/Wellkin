@@ -4,9 +4,9 @@ import { Link } from "react-router";
 import type { AdoptedMeaning } from "../../routine/routine-document.ts";
 import type { Targets } from "../../routine/targets.ts";
 import { Laterality } from "../../vocabulary/exercise-terms.ts";
-import { exercisePath } from "../paths.ts";
 import { useTrainingText } from "../training-text.ts";
 import { estimateText } from "./estimate-text.ts";
+import { useRoutineScope } from "./routine-scope.tsx";
 import type { RoutineExercise } from "./routines-query.ts";
 import { shortened } from "./shortened.ts";
 import { needsPhrase } from "./summary-text.ts";
@@ -103,6 +103,7 @@ export function WholeWords({ children }: { children: string }) {
 /** An exercise's name, leading to its page unless it was removed. */
 export function ExerciseName({ exercise }: { exercise: RoutineExercise | undefined }): ReactNode {
   const say = useTrainingText();
+  const { exercisePath } = useRoutineScope();
   if (exercise === undefined || exercise.name === null)
     return say({ key: "modules.training.routines.exercise.removed" });
   return (

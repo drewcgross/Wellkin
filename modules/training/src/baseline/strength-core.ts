@@ -258,4 +258,28 @@ export const STRENGTH_CORE: readonly BaselineExercise[] = [
     loadBasis: null,
     distanceScale: null,
   },
+  {
+    key: "boat-pose",
+    name: "Boat pose",
+    alternateNames: ["Navasana"],
+    description:
+      "A seated yoga balance with the legs lifted and the torso leaning back to form a V.",
+    instructions: [
+      "Sit with your knees bent and your feet flat, hands beside your hips.",
+      "Lean back a little with a long spine and lift your feet off the floor.",
+      "Reach your arms forward, and straighten your legs if your back stays long.",
+      "Hold and keep breathing; bend your knees if your back starts to round.",
+    ],
+    activity: "strength",
+    family: null,
+    muscleGroups: {
+      primary: ["abdominals", "hip-flexors"],
+      secondary: ["lower-back", "quadriceps"],
+    },
+    equipment: { kind: "none" },
+    performanceFields: ["hold"],
+    laterality: "bilateral",
+    loadBasis: null,
+    distanceScale: null,
+  },
 ];

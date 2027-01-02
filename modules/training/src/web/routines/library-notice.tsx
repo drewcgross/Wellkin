@@ -6,6 +6,7 @@ import { ExerciseState } from "../../routine/exercise-state.ts";
 import type { AdoptedMeaning } from "../../routine/routine-document.ts";
 import { useTrainingText } from "../training-text.ts";
 import { changesText } from "./library-change-text.ts";
+import { useRoutineScope } from "./routine-scope.tsx";
 import { SPACE } from "./step-parts.tsx";
 import type { StepView } from "./step-view.ts";
 
@@ -56,6 +57,7 @@ export function LibraryNotices({
   view: StepView;
 }) {
   const say = useTrainingText();
+  const { system } = useRoutineScope();
   const exercise = view.exerciseOf(step.exerciseId);
   if (exercise === undefined) return null;
   const replacePath = view.replacePath(step.id);
@@ -65,7 +67,8 @@ export function LibraryNotices({
       : meaningChanges(step.meaning, exercise.meaning);
   const gone =
     exercise.state === ExerciseState.Retired
-      ? replacePath === null
+      ? // Where Wellkin's routines are administered there is no copy to make.
+        replacePath === null && !system
         ? "retired.system"
         : "retired"
       : exercise.state === ExerciseState.Removed

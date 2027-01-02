@@ -88,7 +88,6 @@ const isWithin = async (box: HTMLElement) => {
 };
 
 export const Filters = meta.story({
-  parameters: { board: "19-library-filters" },
   play: async ({ canvas }) => {
     const library = await beside(canvas);
     await narrow(await openFilters(library, true));
@@ -110,7 +109,6 @@ export const Filters = meta.story({
 });
 
 export const FiltersPhone = meta.story({
-  parameters: { board: "20-library-filters-390" },
   globals: PHONE,
   play: async ({ canvas }) => {
     const library = await over(canvas);
@@ -163,7 +161,6 @@ const findNone = async (library: Canvas) => {
 };
 
 export const NoMatch = meta.story({
-  parameters: { board: "23-library-no-match" },
   play: async ({ canvas }) => {
     const library = await beside(canvas);
     await narrow(await openFilters(library, true));
@@ -190,7 +187,6 @@ const noMatchOver = async (canvas: Canvas) => {
 };
 
 export const NoMatchPhone = meta.story({
-  parameters: { board: "24-library-no-match-390" },
   globals: PHONE,
   play: async ({ canvas }) => noMatchOver(canvas),
 });
@@ -204,7 +200,6 @@ const previewOf = (name: string) => page().findByRole("dialog", { name });
 const DESCRIPTION = /^A hinge face down/;
 
 export const Preview = meta.story({
-  parameters: { board: "21-library-preview" },
   play: async ({ canvas }) => {
     const library = await beside(canvas);
     await userEvent.click(rowOf(library, "Back extension"));
@@ -332,7 +327,6 @@ const previewOver = async (canvas: Canvas) => {
 };
 
 export const PreviewPhone = meta.story({
-  parameters: { board: "22-library-preview-390" },
   globals: PHONE,
   play: async ({ canvas }) => previewOver(canvas),
 });
@@ -358,7 +352,6 @@ const openedOver = async (canvas: Canvas) => {
 };
 
 export const Phone = meta.story({
-  parameters: { board: "25-library-390" },
   globals: PHONE,
   play: async ({ canvas }) => openedOver(canvas),
 });
@@ -369,7 +362,6 @@ export const Small = meta.story({
 });
 
 export const Tablet = meta.story({
-  parameters: { board: "39-tablet-library" },
   globals: TABLET,
   play: async ({ canvas }) => openedOver(canvas),
 });

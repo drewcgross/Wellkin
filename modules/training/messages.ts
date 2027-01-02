@@ -2,11 +2,13 @@
 // web manifests. English is the source of truth and, through `as const`, the key type. Names of
 // exercises and their vocabularies are domain knowledge, kept with their records, never here.
 import { exerciseEditorMessages } from "./src/exercise-editor-messages.ts";
+import { administeredGroupMessages } from "./src/administered-group-messages.ts";
 import { administrationMessages } from "./src/administration-messages.ts";
 import { equipmentMessages } from "./src/equipment-messages.ts";
 import { referenceLinkMessages } from "./src/reference-link-messages.ts";
 import { referenceImageMessages } from "./src/reference-image-messages.ts";
 import { routineEditorMessages } from "./src/routine-editor-messages.ts";
+import { routineGroupMessages } from "./src/routine-group-messages.ts";
 import { routineMessages } from "./src/routine-messages.ts";
 import { routineFilterMessages } from "./src/routine-filter-messages.ts";
 import { routineLibraryChangeMessages } from "./src/routine-library-change-messages.ts";
@@ -87,6 +89,7 @@ export const trainingMessages = {
   "modules.training.loadBasis.per_implement": "Per implement",
   ...exerciseEditorMessages,
   ...administrationMessages,
+  ...administeredGroupMessages,
   ...equipmentMessages,
   ...referenceLinkMessages,
   ...referenceImageMessages,
@@ -96,6 +99,7 @@ export const trainingMessages = {
   ...routineSummaryMessages,
   ...routineFilterMessages,
   ...routineMuscleMessages,
+  ...routineGroupMessages,
   ...routineLibraryChangeMessages,
   ...routinePersonalMessages,
   ...routineLifecycleMessages,

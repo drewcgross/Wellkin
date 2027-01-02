@@ -9,9 +9,11 @@ import {
 } from "@wellkin/core/web";
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { MAX_PRIVATE_ROUTINES } from "../../routine/routine-document.ts";
-import type { SavedEquipment } from "../equipment-query.ts";
+import { RoutineGroup } from "../../routine/routine-group.ts";
+import type { Available } from "../equipment-query.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { focusIsLost, type ListPlace } from "./list-place.ts";
+import { MadeTogether } from "./made-together.tsx";
 import {
   EQUIPMENT_FAILED,
   EquipmentFailed,
@@ -43,7 +45,8 @@ import {
 } from "./routine-muscle-choosing.tsx";
 import { byInvolvement, NO_MUSCLES } from "./routine-muscle-filter.ts";
 import { RoutineRow } from "./routine-row.tsx";
-import type { TaggedRoutine } from "./routines-query.ts";
+import { useRoutineScope } from "./routine-scope.tsx";
+import type { RoutineGroupItem, TaggedRoutine } from "./routines-query.ts";
 import type { RoutineShow, RoutinesView } from "./routines-view.ts";
 import { chosenPhrase } from "./summary-text.ts";
 import { useNarrowPage, useOneColumn } from "./use-narrow-page.ts";
@@ -79,13 +82,16 @@ export interface RoutineLook {
  * either way is what is chosen, how many routines that leaves, and how many it hides because they
  * don't say enough.
  * While the filters need the user's equipment and it isn't known, only the results wait for it.
- * Every routine is listed alike: nothing suggests one is recommended.
+ * Every routine is listed alike: nothing suggests one is recommended. Wellkin's routines, in the
+ * Training catalogue, have no All, Yours or Favourites, as none of them is the user's.
  */
 export function RoutineList({
   routines,
   offered,
   favourites,
   equipment,
+  together,
+  onOpenGroup,
   look: { view, groups: disclosure, facets, choosing, source, place, count },
 }: {
   /** Every routine that could be listed, the retired ones included. */
@@ -96,14 +102,18 @@ export function RoutineList({
   favourites: readonly string[];
   /** The user's equipment, its data undefined while it loads or when it couldn't be loaded. */
   equipment: {
-    data: SavedEquipment | undefined;
+    data: { available: Available } | undefined;
     isError: boolean;
     refetch: () => unknown;
   };
+  /** Wellkin's groups of routines, which show while nothing narrows the list. */
+  together: readonly RoutineGroupItem[];
+  onOpenGroup: () => void;
   look: RoutineLook;
 }) {
   const say = useTrainingText();
   const text = useText();
+  const { system, changes, notReady } = useRoutineScope();
   const oneColumn = useOneColumn();
   const phone = useNarrowPage();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -125,7 +135,13 @@ export function RoutineList({
   const failed = unknown && equipment.isError;
   const on = filtersOn(filters);
   const { shown, hidden } = filterRoutines(
-    findRoutines(routines, { search, show, favourites, showRetired: filters.showRetired }),
+    findRoutines(routines, {
+      search,
+      show,
+      favourites,
+      showRetired: filters.showRetired,
+      isAdministered: system,
+    }),
     filters,
     available,
   );
@@ -146,7 +162,11 @@ export function RoutineList({
         }))
       : byGroup(shown).map(({ group, items }) => ({
           key: group,
-          heading: say({ key: `modules.training.routines.group.${group}` }),
+          heading: say(
+            group === RoutineGroup.NotReady
+              ? notReady
+              : { key: `modules.training.routines.group.${group}` },
+          ),
           items,
         }));
   // In the order listed, whichever groups are closed: previous and next follow it.
@@ -176,7 +196,7 @@ export function RoutineList({
   const isOnlyRetired =
     show !== "favourites" &&
     !isNarrow &&
-    routines.some(({ origin, retiredAt }) => origin === "private" && retiredAt !== null);
+    routines.some((routine) => changes(routine) && routine.retiredAt !== null);
   // What clears a filter goes with it, so the count keeps the user's place.
   const keepPlace = () => count.current?.focus();
   const status = failed ? say(EQUIPMENT_FAILED) : counted;
@@ -225,12 +245,14 @@ export function RoutineList({
               {oneColumn && !phone && <NewRoutine {...newRoutine} />}
             </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-              <PillToggle
-                label={{ key: "modules.training.routines.show" } satisfies TrainingText}
-                options={SHOW}
-                value={show}
-                onChange={changeShow}
-              />
+              {!system && (
+                <PillToggle
+                  label={{ key: "modules.training.routines.show" } satisfies TrainingText}
+                  options={SHOW}
+                  value={show}
+                  onChange={changeShow}
+                />
+              )}
               {oneColumn && (
                 <div className="flex gap-2 sm:w-65">
                   <ChoicesSheet
@@ -274,8 +296,9 @@ export function RoutineList({
             offered={offered}
             onNoneLeft={keepPlace}
           />
-          {/* Stays for the focus it takes, whatever there is to count. */}
-          <div className="flex items-center justify-between gap-2 max-sm:-my-2">
+          {/* Stays for the focus it takes, whatever there is to count. Where both don't fit on a
+              line, New routine goes under it. */}
+          <div className="flex items-center justify-between gap-x-2 max-sm:-my-2 @max-[327px]:flex-wrap">
             <div ref={count} tabIndex={-1} className="min-w-0 outline-none">
               <ResultsCount
                 onClearFilters={
@@ -293,6 +316,9 @@ export function RoutineList({
             {phone && <NewRoutine {...newRoutine} className="shrink-0" />}
           </div>
           {isFull && phone && <RoutinesFull id={fullId} />}
+          {!isNarrow && show === "all" && (
+            <MadeTogether groups={together} linkTo={view.linkToGroup} onOpen={onOpenGroup} />
+          )}
           {unknown ? (
             failed ? (
               <EquipmentFailed

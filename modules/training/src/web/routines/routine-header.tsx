@@ -1,6 +1,6 @@
 import { useText } from "@wellkin/core/web";
 import { Activity, Check, CircleAlert, Clock, Info, type LucideIcon } from "lucide-react";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { EquipmentStatus } from "../../routine/routine-equipment.ts";
 import type { Available } from "../equipment-query.ts";
 import { FavouriteStar } from "../favourite-toggle.tsx";
@@ -8,6 +8,7 @@ import { useTrainingText } from "../training-text.ts";
 import { activitiesText } from "../names-text.ts";
 import { BarbellIcon } from "./barbell-icon.ts";
 import { RoutineActions } from "./routine-actions.tsx";
+import { useRoutineScope } from "./routine-scope.tsx";
 import type { Made } from "./make-copy.tsx";
 import type { Routine } from "./routines-query.ts";
 import { shownStatus, STATUS_TEXT } from "./summary-text.ts";
@@ -16,7 +17,8 @@ import { timeText } from "./time-text.ts";
 /**
  * What a routine is: its name with its favourite star, whose it is and its level, what it's for, and what it
  * holds and needs, with what can be done with it. A retired one says so. Where its muscles and
- * equipment come after the steps, it leads to them.
+ * equipment come after the steps, it leads to them. In the Training catalogue every routine is
+ * Wellkin's, so whose it is isn't said, and it has no star.
  */
 export function RoutineHeader({
   routine,
@@ -25,6 +27,7 @@ export function RoutineHeader({
   support,
   onCopied,
   onFocusLeft,
+  partOf,
 }: {
   routine: Routine;
   headingRef: RefObject<HTMLHeadingElement | null>;
@@ -33,17 +36,24 @@ export function RoutineHeader({
   support: RefObject<HTMLElement | null>;
   onCopied: (made: Made) => void;
   onFocusLeft: () => void;
+  /** Links to the groups of routines it is in, under whose it is. */
+  partOf: ReactNode;
 }) {
   const say = useTrainingText();
   const text = useText();
+  const { system } = useRoutineScope();
   const { origin, level, description, activityCategories, exerciseCount } = routine;
   const byline = [
-    say({
-      key:
-        origin === "private"
-          ? "modules.training.routines.private"
-          : "modules.training.routines.system",
-    }),
+    ...(system
+      ? []
+      : [
+          say({
+            key:
+              origin === "private"
+                ? "modules.training.routines.private"
+                : "modules.training.routines.system",
+          }),
+        ]),
     ...(level === null ? [] : [say({ key: `modules.training.routines.level.${level}` })]),
   ];
   const status = shownStatus(routine.equipment, available);
@@ -62,9 +72,10 @@ export function RoutineHeader({
             >
               {routine.name}
             </h2>
-            <FavouriteStar kind="routine" item={routine} />
+            {!system && <FavouriteStar kind="routine" item={routine} />}
           </div>
-          <p className="text-text-muted">{byline.join(" · ")}</p>
+          {byline.length > 0 && <p className="text-text-muted">{byline.join(" · ")}</p>}
+          {partOf}
         </div>
         <RoutineActions routine={routine} onCopied={onCopied} onFocusLeft={onFocusLeft} />
       </div>
@@ -75,8 +86,9 @@ export function RoutineHeader({
         <p className="flex gap-2">
           <Info aria-hidden className="mt-0.5 size-5 shrink-0" />
           {say({
-            key:
-              origin === "private"
+            key: system
+              ? "modules.training.administration.routines.retiredNote"
+              : origin === "private"
                 ? "modules.training.routines.retiredNote"
                 : "modules.training.routines.retiredNote.system",
           })}

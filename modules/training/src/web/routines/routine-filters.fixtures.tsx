@@ -11,10 +11,11 @@ export const listOf = async (canvas: Canvas) =>
   within(await canvas.findByRole("region", { name: "Routines" }));
 export const panelOf = async (canvas: Canvas) =>
   within(await canvas.findByRole("region", { name: "Filters" }));
-/** The routines listed, in order, without the link to a new one. */
+/** The routines listed, in order, without the link to a new one or to a group. */
 export const rows = (list: Canvas) =>
   list
     .queryAllByRole("link")
+    .filter((link: HTMLElement) => !(link.getAttribute("href") ?? "").includes("group="))
     .map((link: HTMLElement) => link.textContent)
     .filter((name: string | null) => name !== "New routine");
 

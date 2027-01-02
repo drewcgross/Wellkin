@@ -11,6 +11,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { StepKind } from "../../../routine/routine-document.ts";
 import type { Available } from "../../equipment-query.ts";
+import { GroupsHiddenToo, useGroupsUsing } from "../../groups-using-routine.tsx";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import type { Routine } from "../routines-query.ts";
 import { useOneColumn } from "../use-narrow-page.ts";
@@ -56,6 +57,7 @@ export function RoutineEditor({
   const form = useRef<HTMLFormElement>(null);
   const libraryHeading = useRef<HTMLHeadingElement>(null);
   const discardFrom = useRef<HTMLElement | null>(null);
+  const saveFrom = useRef<HTMLElement | null>(null);
   const hash = useLocation().hash.slice(1);
   const isBeside = !useOneColumn();
   // Beside a routine with nothing in it yet, the library is the way to start.
@@ -81,6 +83,7 @@ export function RoutineEditor({
     onAddTo: openLibrary,
     onReplacementChosen: () => setLibraryOpen(false),
   });
+  const inGroups = useGroupsUsing(routine.routine?.id ?? "", routine.isHiding);
   const { draft, width, marked } = editor;
   const isEmpty = draft.steps.length === 0;
   // A series with no room for sets would stay empty, so it goes with the exercises.
@@ -159,6 +162,7 @@ export function RoutineEditor({
           }}
           onSubmit={(event) => {
             event.preventDefault();
+            saveFrom.current = event.nativeEvent.submitter;
             routine.save();
           }}
         >
@@ -242,6 +246,24 @@ export function RoutineEditor({
       {/* Outside the steps, or a series would lend them its colours. */}
       {routine.reviewing && <ReviewChangesDialog {...routine.reviewing} />}
       {routine.replacing && <ReplaceDialog {...routine.replacing} />}
+      <ConfirmDialog
+        open={routine.isHiding}
+        onOpenChange={routine.setHiding}
+        returnFocusTo={saveFrom}
+        title={{ key: "modules.training.administration.routines.hideTitle" } satisfies TrainingText}
+        description={
+          {
+            key: "modules.training.administration.routines.hideDescription",
+            values: { name: draft.name },
+          } satisfies TrainingText
+        }
+        confirmLabel={{ key: "core.actions.save" }}
+        cancelLabel={{ key: "core.unsavedChanges.keepEditing" }}
+        confirmDisabled={inGroups.isPending}
+        onConfirm={() => saving.save(draft)}
+      >
+        <GroupsHiddenToo query={inGroups} />
+      </ConfirmDialog>
       <UnsavedChangesGuard dirty={isUnsaved} page={page} />
       <ConfirmDialog
         open={isDiscarding}

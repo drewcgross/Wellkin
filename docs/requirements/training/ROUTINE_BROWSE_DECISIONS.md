@@ -2,7 +2,7 @@
 
 Part of the [Routines requirements](ROUTINE_REQUIREMENTS.md).
 
-Decided with the approved browse and detail design (`docs/reference/routines-browse/`, option E). They refine R-7 to R-9 and detail R-11; the rule for copies is in R-1. The design's handoff notes hold the presentation rules (headings, notes, layout); these are the product rules.
+Decided with the [approved browse and detail design](ROUTINE_PRESENTATION_DECISIONS.md#the-approved-designs). They refine R-7 to R-9 and detail R-11; the rule for copies is in R-1. These are the product rules; the presentation rules are in [How routines are shown](ROUTINE_PRESENTATION_DECISIONS.md).
 
 ## Finding by muscle (R-7)
 
@@ -11,6 +11,7 @@ Decided with the approved browse and detail design (`docs/reference/routines-bro
 ## Working sets by muscle (R-7)
 
 * Counting a routine's primary working sets by muscle is allowed for filtering, ordering results, grouping the catalogue and the "Sets by muscle" list. Such counts describe what a routine contains.
+* **A continuous run has no working sets** (#336): cardio done in one go, as a single working set outside a series, counts none, though it is stored as a set. Several sets and the rounds of a series are prescribed as sets, so they count. Every place that counts working sets by muscle follows this.
 * Separately, using counts to prescribe, recommend or judge volume, stimulus, fatigue or suitability stays deferred (R-7).
 
 ## Time estimate (R-7)
@@ -42,15 +43,15 @@ Decided with the approved browse and detail design (`docs/reference/routines-bro
 
 Decided after the browse boards were approved, so those boards don't show these rules. The difference is not a fault in either. The administration list and the users' group cards share one component.
 
-* One front and back pair per routine users see, up to 4 routines when the page is 1180px or wider and 2 below that. If only one more would be left out, it shows instead. Otherwise the diagrams end with "+8 more", and the names under them cover the same routines and end the same way.
+* One front and back pair per routine users see, as many as fit on one line, so every group at a width has the same limit: 3 on a card from about 1300px and 2 on a narrower one, 5 in administration's list on a desktop, more on a wide row. The names under them cover the same routines and end with "+8 more" after a comma; the diagrams don't repeat it, which leaves its room to one more diagram. Users' rows on a phone have neither (#351 below).
 * Muscle information is **specified** (shaded), **partly specified** (known muscles shaded, "Some muscles not specified"), **not specified** (neutral, "Muscles not specified") or **not applicable** (an activity icon, "Muscles don't apply").
-* A group explains missing information behind one info button after the routine names, naming the routines; it opens on hover, focus and tap. A routine's own row shows the words as text.
+* A group explains missing information behind one info button to the right of the routine names, level with their first line, naming the routines; it opens on hover, focus and tap. A routine's own row shows the words as text.
 * Not applicable needs its own classification on an exercise and is never inferred from empty data. Until that exists, "not specified" is used. It is not part of Routines: it has its own issue (#298).
 * The users' group card with these rules isn't drawn. It is built from them and signed off on screenshots (#298).
 
 ## Composition (#296 build)
 
-Decided before the prototype build, from the build handoff's "Raise before building" list.
+Decided before the prototype build.
 
 * **A routine opens on its own page** at every width, not beside the list, because its steps need the width, and previous and next keep moving between routines quick: a variation of List and detail in `UI_COMPOSITION.md` since #341.
 * **Catalogue rows have no closing chevron, and the favourite star has no divider:** the catalogue row rule in `UI_COMPOSITION.md`, Cards, since #341.
@@ -63,7 +64,7 @@ Decided before the prototype build, from the build handoff's "Raise before build
 * **"Routine retired" with Undo:** Core's success toast takes an optional action.
 * **Muscle figure, favourites and tags** are local in the prototype. For the full implementation: Training's `MuscleFigure` gains sizes, the Avoid hatch, the context tint and clickable regions; favourites and personal tags take a routine as their subject.
 * **Built locally, as drawn,** where Core has a near component; the full implementation settles each: filters (a 288px side panel wide, Core `Sheet` from 820 down, not `FiltersDisclosure`), the result count (Core `ResultsCount`), no match (Core `NoMatch` uses a secondary button), tags (Core `Tag`), Copied as a banner, back and previous/next.
-* **States with no board** (a retired Wellkin routine, several series, imperial units) are built from the handoff notes' wording.
+* **States with no board** (a retired Wellkin routine, several series, imperial units) are built from the design's written notes.
 
 ## App frame (#296 fidelity review)
 
@@ -84,7 +85,7 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 
 ## Browse and view (#339)
 
-* **Not-ready Wellkin routines** are left out of the list, but still open from a direct link, marked not ready.
+* **Not-ready Wellkin routines** are left out of the list, but still open from a direct link, marked not ready: "This routine isn't ready to use yet." A reader can't finish it, so nothing else is asked.
 * **Previous and next** follow the results the routine was opened from, kept in history state with the search, so neither enters the address. The browser's Back retraces one routine at a time; the page's own way back goes to the list as it was left.
 * **The way back** reads "All routines", or "Back to results" after a search, Yours or a filter the list offers, without the boards' count: `docs/coding-standards/frontend.md` keeps computed values out of link labels.
 * **Catalogue groups,** first rule that applies: Required details missing; without strength, Mobility when that is the only activity, else Cardio; strength with another activity, Mixed activities; two thirds upper body and two thirds lower body, Full body; two thirds upper, Upper body; lower, Lower body; core, or no upper body at all, Core and hips; else Full body. A region's share is the working sets with a primary muscle there, over those naming any primary muscle, so a deadlift counts for lower body and core alike. Each muscle group names its own region. An exercise with no activity category decides nothing by itself. A routine whose exercises name no muscles is Full body.
@@ -126,3 +127,17 @@ See [Routine filters](ROUTINE_FILTER_DECISIONS.md).
 * **A change of name or text** raises no notice: only what a target means does (ADR 0015).
 * **A removed exercise** makes a routine not ready, so it lists under "Required details missing" and its page says the same, which boards 21 and 24 don't draw. Its targets stay readable.
 * **"Includes a retired exercise"** marks a row, a routine's facts and the filter alike. A removed exercise isn't counted.
+
+## Groups of routines (#351)
+
+* **"Made to go together"** stands above the whole list only: a search, a filter, chosen muscles, Yours and Favourites hide it, and administration never shows it. Groups are in order of name.
+* **The address** of a group is the list's own with `?group=`; a routine opened in a group keeps it, so a reload or a shared link stays in the group. Anything that leads out of the group drops it, a copy of the routine included.
+* **"Part of"** on a routine's page links each group it is in, but for the one it was opened in, which the way back names already.
+* **A routine not in the group its address names** (retired, or taken out) opens as from the list, without a word about the group.
+* **A group's time** spans its routines' times as their own rows show them: "About 30 min each", "About 15–50 min each". When any has none, the group reads "No time estimate".
+* **A group's muscles** add up the working sets for each primary muscle, most first and then by name; the boards draw ties in another order. A mobility routine does no working sets, so it adds nothing unless every routine is one: then the box reads "Muscles stretched", without counts. A muscle the routines work without working sets, by warm-ups or continuous cardio, is named too, last and without a count; when that is all there is, the heading reads "Primary muscles".
+* **Rows on a narrow page** show the diagrams and names too, as "Diagrams on a group" says. **On a phone,** below 640px, a row is its name and facts alone, as board 44 draws it: no diagrams for now, and so no routine names or muscle information either; the group's page has them. (Board 43 draws the diagrams on its cards, but no names; board 62 draws no groups.) The administration list keeps its diagrams on a phone.
+* **Only secondary muscles known:** a group's diagram shades them in the lighter tint, so the figure isn't taken for "not specified".
+* **The explanation** covers every routine users see in the group, also those behind "+8 more". It says "Unshaded muscles may still be worked." only where the diagrams show. It opens under the names, from their left edge to the button's right. The pointer can move onto it; Escape, a press elsewhere, or a second tap closes it.
+* **If the groups fail to load,** the list and a group's page offer Try again; a routine's page opens without its groups. It waits for them only when its address names one; else "Part of" can come a moment after the routine.
+* **Reading:** one capability returns every group the user may see, with its routines' summaries. There can be 200 groups; administration enforces that.

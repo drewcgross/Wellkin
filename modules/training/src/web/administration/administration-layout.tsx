@@ -3,11 +3,14 @@ import { useClient } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
 import { isFailure } from "../is-failure.ts";
 import { type ModuleTab, ModuleHeader, PageLoad, TextLink } from "@wellkin/core/web";
+import type { ReactNode } from "react";
 import { Navigate, Outlet } from "react-router";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import {
   ACTIVITY_CATEGORIES_ADMINISTRATION_PATH,
   ADMINISTRATION_EXERCISES_PATH,
+  ADMINISTRATION_ROUTINE_GROUPS_PATH,
+  ADMINISTRATION_ROUTINES_PATH,
   BUILT_IN_ADMINISTRATION_PATH,
   EQUIPMENT_ADMINISTRATION_PATH,
   FAMILIES_ADMINISTRATION_PATH,
@@ -18,6 +21,14 @@ const TABS: readonly ModuleTab[] = [
   {
     to: ADMINISTRATION_EXERCISES_PATH,
     label: { key: "modules.training.administration.tabs.exercises" } satisfies TrainingText,
+  },
+  {
+    to: ADMINISTRATION_ROUTINES_PATH,
+    label: { key: "modules.training.administration.tabs.routines" } satisfies TrainingText,
+  },
+  {
+    to: ADMINISTRATION_ROUTINE_GROUPS_PATH,
+    label: { key: "modules.training.administration.tabs.routineGroups" } satisfies TrainingText,
   },
   {
     to: EQUIPMENT_ADMINISTRATION_PATH,
@@ -41,28 +52,32 @@ const TABS: readonly ModuleTab[] = [
 
 /**
  * The Training catalogue (ADR 0012): its name as the h1, its tabs below and the routed tab under
- * them, in the normal frame with Training's rail entry current. It opens once the vocabularies
- * have loaded. Only administrators may read them: anyone else gets the page-not-found state, as
- * though the page weren't there.
+ * them, in the normal frame with Training's rail entry current.
  */
 export function AdministrationLayout() {
+  return (
+    <AdministratorsOnly>
+      <div className="flex flex-col gap-6">
+        <ModuleHeader
+          title={{ key: "modules.training.administration.title" } satisfies TrainingText}
+          tabs={TABS}
+        />
+        <Outlet />
+      </div>
+    </AdministratorsOnly>
+  );
+}
+
+/**
+ * `children` once the vocabularies have loaded. Only administrators may read them: anyone else
+ * gets the page-not-found state, as though the page weren't there.
+ */
+export function AdministratorsOnly({ children }: { children: ReactNode }) {
   const vocabularies = useQuery(vocabulariesQuery(useClient()));
   if (isFailure(vocabularies.error, ErrorCode.Forbidden)) {
     return <PageNotFound />;
   }
-  return (
-    <PageLoad query={vocabularies}>
-      {() => (
-        <div className="flex flex-col gap-6">
-          <ModuleHeader
-            title={{ key: "modules.training.administration.title" } satisfies TrainingText}
-            tabs={TABS}
-          />
-          <Outlet />
-        </div>
-      )}
-    </PageLoad>
-  );
+  return <PageLoad query={vocabularies}>{() => children}</PageLoad>;
 }
 
 /** The Training catalogue's own address opens its first tab. */

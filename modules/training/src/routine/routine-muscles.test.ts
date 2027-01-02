@@ -15,6 +15,7 @@ const CURL = nextId();
 const STRETCH = nextId();
 const CALVES = nextId();
 const BOXING = nextId();
+const ROPE = nextId();
 const GONE = nextId();
 
 const exercise = (
@@ -30,6 +31,7 @@ const EXERCISES = new Map([
   [STRETCH, exercise(["hip-flexors"], ["quadriceps"], ActivityKind.Mobility)],
   [CALVES, exercise([], ["calves"])],
   [BOXING, exercise([], [], ActivityKind.Other)],
+  [ROPE, exercise(["calves"], [], ActivityKind.Cardio)],
 ]);
 
 const of = (...steps: StepInput[]) =>
@@ -113,7 +115,49 @@ describe("the muscles a routine works", () => {
       primarySets: [],
       secondary: ["calves"],
       unspecified: [BOXING, GONE],
+      uncounted: [],
     });
+  });
+
+  test("an exercise with only warm-up sets is uncounted, unless it has working sets elsewhere", () => {
+    const warmUp = (id: string) => build.exerciseBySet(id, [build.set(targets, { warmUp: true })]);
+    const muscles = of(
+      warmUp(BENCH),
+      warmUp(ROW),
+      warmUp(CALVES),
+      build.series(2, [build.member(ROW, targets)]),
+    );
+    expect(muscles.uncounted).toEqual([BENCH, CALVES]);
+  });
+
+  test("cardio done in one go has no working sets, though its muscle is still primary", () => {
+    const warmedUp = build.exerciseBySet(ROPE, [
+      build.set(targets, { warmUp: true }),
+      build.set(targets),
+    ]);
+    for (const once of [build.exercise(ROPE, 1, targets), warmedUp]) {
+      expect(of(once)).toMatchObject({
+        primary: [{ id: "calves", sets: 0 }],
+        primarySets: [],
+        uncounted: [ROPE],
+      });
+    }
+  });
+
+  test("cardio in several sets or in the rounds of a series counts them", () => {
+    const muscles = of(
+      build.exercise(ROPE, 1, targets),
+      build.exercise(ROPE, 3, targets),
+      build.series(5, [build.member(ROPE, targets)]),
+    );
+    expect(muscles.primary).toEqual([{ id: "calves", sets: 8 }]);
+    expect(muscles.uncounted).toEqual([]);
+  });
+
+  test("every exercise of a routine that only stretches is uncounted", () => {
+    const stretch = build.exercise(STRETCH, 2, targets);
+    expect(of(stretch).uncounted).toEqual([STRETCH]);
+    expect(of(stretch, build.exercise(CURL, 1, targets)).uncounted).toEqual([]);
   });
 
   test("a routine of mobility alone stretches its muscles", () => {

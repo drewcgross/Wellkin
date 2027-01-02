@@ -285,4 +285,27 @@ export const STRENGTH_PULL: readonly BaselineExercise[] = [
     loadBasis: null,
     distanceScale: null,
   },
+  {
+    key: "dumbbell-bent-over-row",
+    name: "Dumbbell bent-over row",
+    alternateNames: [],
+    description: "A row for both arms at once, hinged forward at the hips with nothing to lean on.",
+    instructions: [
+      "Stand with your feet hip-width apart and let the dumbbells hang at arm's length, palms facing each other.",
+      "Hinge forward with your knees soft until your torso is well over the floor, back flat.",
+      "Pull your elbows up and back toward your hips.",
+      "Lower the weights slowly while your torso stays where it is.",
+    ],
+    activity: "strength",
+    family: "rows",
+    muscleGroups: {
+      primary: ["upper-back", "lats"],
+      secondary: ["traps", "shoulders", "biceps", "forearms", "lower-back"],
+    },
+    equipment: { kind: "needs", needs: [["dumbbells"]] },
+    performanceFields: ["repetitions", "load", "reps-in-reserve"],
+    laterality: "bilateral",
+    loadBasis: "per_implement",
+    distanceScale: null,
+  },
 ];

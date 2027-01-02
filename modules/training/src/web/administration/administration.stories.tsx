@@ -174,6 +174,8 @@ export const Equipment = meta.story({
         .map((link) => link.textContent),
     ).toEqual([
       "Exercises",
+      "Routines",
+      "Routine groups",
       "Equipment",
       "Activity categories",
       "Exercise families",

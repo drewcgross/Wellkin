@@ -9,11 +9,11 @@ import { asSystem } from "./system-writes.ts";
 // Fixed forever: changing it changes the id of every baseline item in every deployment.
 const BASELINE_NAMESPACE = "ab473d16-8bb6-476a-911a-28b58e9fdbd9";
 
-type Kind = "activity" | "family" | "equipment" | "exercise";
+type Kind = "activity" | "family" | "equipment" | "exercise" | "routine" | "routine-group";
 
 /**
- * A baseline item's id: the UUIDv5 of its kind and catalogue key, so an item has the same id in
- * every deployment.
+ * The id of a baseline item, or of a starter routine or group: the UUIDv5 of its kind and key, so
+ * it is the same in every deployment.
  */
 export const baselineId = (kind: Kind, key: string) => uuidV5(`${kind}:${key}`, BASELINE_NAMESPACE);
 

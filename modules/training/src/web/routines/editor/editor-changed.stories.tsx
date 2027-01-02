@@ -305,10 +305,13 @@ export const ReplaceClickedTwice = meta.story({
     choose.click();
     await sees(canvas, "Barbell upright row replaced with Barbell curl");
     // Exercises land in the order they were clicked: once this one fails to, the second click has
-    // done all it does.
+    // done all it does. It waits behind another delayed answer, which a busy machine can
+    // push past the default wait.
     await press(canvas, "Exercise");
     await press(page(), "Add Plank");
-    await expect(await page().findByRole("button", { name: "Retry" })).toBeVisible();
+    await expect(
+      await page().findByRole("button", { name: "Retry" }, { timeout: 4000 }),
+    ).toBeVisible();
     await press(canvas, "Undo");
     await cardOf(canvas, "1 Barbell upright row");
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();

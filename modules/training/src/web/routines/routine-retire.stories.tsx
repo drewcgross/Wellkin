@@ -28,6 +28,7 @@ import {
   button,
   expectFocusOn,
   failingOnce,
+  losingReplies,
   retireFrom,
 } from "./routine-actions.fixtures.ts";
 
@@ -50,7 +51,6 @@ const NOTE = "Retired: it isn't listed with your routines. Restore it to bring i
 const ASKED = "?retired=1";
 /** The user's retired routine, opened from the list with Show retired routines on. */
 export const Retired = meta.story({
-  parameters: { board: "17-retired" },
   args: { entries: [fromList(RETIRED, WITH_RETIRED, ASKED)] },
   play: async ({ canvas }) => {
     await opened(canvas, RETIRED);
@@ -64,7 +64,6 @@ export const Retired = meta.story({
 });
 export const PhoneRetired = meta.story({
   ...Retired.input,
-  parameters: { board: "20-phone-retired" },
   globals: PHONE,
 });
 export const SmallPhoneRetired = meta.story({
@@ -88,7 +87,6 @@ const OF_RETIRED: typeof CORE = {
 const withCore = (core: typeof CORE) =>
   ROUTINES.map((routine) => (routine === CORE ? core : routine));
 export const WellkinWithRetiredExercise = meta.story({
-  parameters: { board: "22-wellkin-retired" },
   args: { entries: [fromList("Core basics")] },
   beforeEach: ({ msw }) => {
     msw.use(...routinesApi(withCore(OF_RETIRED)));
@@ -106,17 +104,23 @@ export const WellkinWithRetiredExercise = meta.story({
 });
 export const PhoneWellkinWithRetiredExercise = meta.story({
   ...WellkinWithRetiredExercise.input,
-  parameters: { board: "25-phone-wellkin-retired" },
   globals: PHONE,
 });
 
-// One Wellkin retired still opens for whoever has it, who can't restore it.
+// One Wellkin retired still opens from the favourites of whoever has it, who can't restore it.
 export const RetiredByWellkin = meta.story({
-  args: { entries: [pageOf("Core basics")] },
   beforeEach: ({ msw }) => {
-    msw.use(...routinesApi(withCore(changed(CORE, { retiredAt: "2026-12-20T08:00:00.000Z" }))));
+    const routines = withCore(changed(CORE, { retiredAt: "2026-12-20T08:00:00.000Z" }));
+    const marks = { favourites: idsOf("Core basics") };
+    msw.use(...routinesApi(routines, "metric", undefined, marks));
   },
   play: async ({ canvas }) => {
+    const list = await listOf(canvas);
+    await expect(list.queryByRole("link", { name: "Core basics" })).toBeNull();
+    await userEvent.click(list.getByRole("button", { name: "Favourites" }));
+    const link = await list.findByRole("link", { name: "Core basics" });
+    await expect(link.closest("li")).toHaveTextContent("Retired");
+    await userEvent.click(link);
     await opened(canvas, "Core basics");
     await expect(
       canvas.getByText("Retired: Wellkin no longer offers this routine. You can keep using it."),
@@ -223,7 +227,6 @@ export const RetiredUnfinished = meta.story({
 const versionSent = z.object({ expectedVersion: z.number() });
 const failingRetire = failingOnce(RETIRE, "internal");
 export const RetireFails = meta.story({
-  parameters: { board: "67-states" },
   args: { entries: [pageOf(MINE)] },
   beforeEach: ({ msw }) => {
     failingRetire.sent.length = 0;
@@ -351,6 +354,19 @@ export const RetireAfterChange = meta.story({
     await retireFrom(canvas, "Deadlifts");
     await canvas.findByText(NOTE);
     await expect(versionSent.parse(conflicted.sent[1]).expectedVersion).toBe(7);
+  },
+});
+
+// Retired though its reply was lost, it is retired: trying again isn't someone else's change.
+export const RetireReplyLost = meta.story({
+  args: { entries: [pageOf(MINE)] },
+  play: async ({ canvas, msw }) => {
+    const api = routinesApi(WITH_RETIRED);
+    msw.use(losingReplies(RETIRE, api).handler, ...api);
+    await retireFrom(canvas, MINE);
+    await userEvent.click(await body().findByRole("button", { name: "Retry" }));
+    await expect(await body().findByText("Routine retired")).toBeVisible();
+    await expect(await canvas.findByText(NOTE)).toBeVisible();
   },
 });
 

@@ -1,9 +1,9 @@
-import { useQueries } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { type PageQuery, useGroupDisclosure } from "@wellkin/core/web";
 import { useMemo, useRef, useState } from "react";
 import { fittingExercises } from "../../../equipment-fit.ts";
-import { type Available, availableEquipmentQuery } from "../../equipment-query.ts";
+import type { Available } from "../../equipment-query.ts";
 import {
   type ExerciseFacets,
   type Facet,
@@ -14,10 +14,15 @@ import {
   NO_FACETS,
 } from "../../exercise-filter.ts";
 import { byActivity, searchExercises } from "../../exercise-search.ts";
-import { type ExerciseSummary, exercisesQuery } from "../../exercises-query.ts";
-import { favouritesQuery } from "../../favourites-query.ts";
-import { personalTagsQuery, withPersonalTags } from "../../personal-tags-query.ts";
+import {
+  type ExerciseSummary,
+  exercisesQuery,
+  systemExercisesQuery,
+} from "../../exercises-query.ts";
+import { withPersonalTags } from "../../personal-tags-query.ts";
 import { toggled } from "../../toggled.ts";
+import { useRoutineScope } from "../routine-scope.tsx";
+import { useOwnMarks } from "../use-own-marks.ts";
 
 /** The key of an activity's group: exercises that state none share one. */
 export const groupKeyOf = (activity: { id: string } | null) => activity?.id ?? "unspecified";
@@ -34,10 +39,12 @@ export type LibraryShow = "all" | "favourites";
 /**
  * How the library beside a routine is being looked through: its search, filters, open groups,
  * scroll position and previewed exercise, and what they leave. Kept by the editor while a routine
- * is edited, so closing the library or a preview loses none of it. It loads once `isOpen`.
+ * is edited, so closing the library or a preview loses none of it. It loads once `isOpen`. A system
+ * routine uses system exercises only, so an administrator's holds no others.
  */
 export function useLibraryView(isOpen: boolean) {
   const client = useClient();
+  const { system } = useRoutineScope();
   const [search, setSearch] = useState("");
   const [show, setShow] = useState<LibraryShow>("all");
   const [facets, setFacets] = useState<ExerciseFacets>(NO_FACETS);
@@ -48,23 +55,18 @@ export function useLibraryView(isOpen: boolean) {
   const [previewed, setPreviewed] = useState<string | null>(null);
   const scrolledTo = useRef(0);
 
-  const loads = useQueries({
-    queries: [
-      { ...exercisesQuery(client), enabled: isOpen },
-      { ...favouritesQuery(client), enabled: isOpen },
-      { ...personalTagsQuery(client), enabled: isOpen },
-      { ...availableEquipmentQuery(client), enabled: isOpen },
-    ],
-  });
-  const [listed, marked, tagged, equipment] = loads;
+  const everyone = useQuery({ ...exercisesQuery(client), enabled: isOpen && !system });
+  const administered = useQuery({ ...systemExercisesQuery(client), enabled: isOpen && system });
+  const listed = system ? administered : everyone;
+  const { favourites: marked, tags, equipment, loads: markLoads } = useOwnMarks(isOpen);
+  const loads = [listed, equipment, ...markLoads];
   const library = listed.data?.items;
-  const tags = tagged.data?.tags;
   const exercises = useMemo(
     () => (library && tags ? withPersonalTags(library, tags, "exercise") : undefined),
     [library, tags],
   );
   const options = useMemo(() => exercises && facetOptions(exercises), [exercises]);
-  const favourites = marked.data?.exercises;
+  const favourites = marked?.exercises;
   const available = equipment.data?.available;
   const refetch = () => Promise.all(loads.map((load) => load.refetch()));
   const query: PageQuery<Loaded> =

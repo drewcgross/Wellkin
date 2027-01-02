@@ -23,10 +23,17 @@ const REGION_FILL: Record<Involvement, string> = {
 
 /** The sizes the approved boards draw one view of the body at. */
 const SIZE = {
-  /** On an exercise's page: 192 px tall when the space is narrow and 224 px when wide. */
-  exercise: "aspect-[200/440] h-48 w-auto @2xl:h-56",
+  /** On an exercise's page: 192 px tall when the space is narrow, less where two don't fit, and
+   *  224 px when wide. */
+  exercise:
+    "aspect-[200/440] h-auto w-[calc(12rem*200/440)] max-w-full @2xl:w-[calc(14rem*200/440)]",
   /** Beside a routine's steps. */
   routine: "h-50 w-22.75",
+  /** On a group of routines' page; smaller on a phone. */
+  group: "aspect-[200/440] h-32 w-auto sm:h-44",
+  /** Over a group's routines in its editor; smaller on a phone, and beside one's steps there. */
+  coverage: "h-31.25 w-13 sm:h-36 sm:w-15",
+  preview: "h-31.25 w-13",
   /** Choosing muscles beside a list. */
   panel: "h-56 w-25.5",
   /** Choosing muscles in a sheet over it; smaller where two don't fit. */
@@ -152,6 +159,13 @@ export function FigurePair({
 
 const PAIR = { exercise: "gap-3", panel: "justify-center gap-3", sheet: "justify-center gap-5" };
 
+const THUMBNAIL = {
+  row: "h-21 w-8.75",
+  group: "h-18 w-7.5",
+  member: "h-12 w-5",
+  library: "h-10.75 w-4.5",
+};
+
 /**
  * The front and back of the body at a list row's size, only the `primary` groups drawn on it: at
  * this size a second tint and the lines between groups can't be told apart. `sought` are groups
@@ -161,9 +175,15 @@ const PAIR = { exercise: "gap-3", panel: "justify-center gap-3", sheet: "justify
 export function MuscleThumbnail({
   primary,
   sought = [],
+  size = "row",
 }: {
   primary: readonly string[];
   sought?: readonly string[];
+  /**
+   * Beside a routine in a list, or smaller: one of several on a group of routines (`group`), or
+   * beside each where the group is edited (`member`), or in the list to add from (`library`).
+   */
+  size?: keyof typeof THUMBNAIL;
 }) {
   const drawn = [
     ...sought.map((id) => ({ id, look: "fill-figure-secondary stroke-figure-secondary" })),
@@ -172,7 +192,7 @@ export function MuscleThumbnail({
   return (
     <span data-testid="muscle-thumbnail" aria-hidden className="inline-flex shrink-0 gap-1">
       {(["front", "back"] as const).map((side) => (
-        <svg key={side} viewBox="8 0 184 440" className="h-21 w-8.75 shrink-0">
+        <svg key={side} viewBox="8 0 184 440" className={`shrink-0 ${THUMBNAIL[size]}`}>
           <g
             className="fill-figure-body stroke-figure-outline"
             strokeWidth={4}
@@ -195,6 +215,24 @@ export function MuscleThumbnail({
     </span>
   );
 }
+
+/**
+ * A routine as one of a group's: its primary muscles, or without any its secondary ones, which are
+ * then all there is to shade.
+ */
+export const RoutineThumbnail = ({
+  muscles,
+  size,
+}: {
+  muscles: { primary: readonly { id: string }[]; secondary: readonly string[] };
+  size: "group" | "member" | "library";
+}) => (
+  <MuscleThumbnail
+    size={size}
+    primary={muscles.primary.map(({ id }) => id)}
+    sought={muscles.primary.length > 0 ? [] : muscles.secondary}
+  />
+);
 
 /** The colour that `kind` is drawn in, beside its name in a legend. */
 export const Swatch = ({ kind }: { kind: "primary" | "secondary" }) => (

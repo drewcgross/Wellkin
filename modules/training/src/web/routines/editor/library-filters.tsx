@@ -6,6 +6,7 @@ import { EXERCISE_LEGENDS } from "../../exercise-filters.tsx";
 import { Facet, Tick } from "../../facet-parts.tsx";
 import { EQUIPMENT_PATH } from "../../paths.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
+import { useRoutineScope } from "../routine-scope.tsx";
 import type { LibraryView } from "./use-library-view.ts";
 
 /** The Exercise Library's facets offered beside a routine: all but who made an exercise. */
@@ -23,27 +24,30 @@ export interface LibraryFiltersProps {
 }
 
 /**
- * Fits my equipment, or the way to list it, then each facet the library has values for. Ticking
+ * Fits my equipment, or the way to list it, unless the routine is a system one; then each facet the library has values for. Ticking
  * several of one facet widens it; the filters narrow together. Each applies as it changes.
  */
 export function LibraryFilters({ view, options, available }: LibraryFiltersProps) {
   const say = useTrainingText();
+  const { system } = useRoutineScope();
   return (
     <>
-      <div className="pb-1 font-semibold">
-        {available.kind === "notSetUp" ? (
-          <TextLink to={EQUIPMENT_PATH}>
-            {say({ key: "modules.training.catalogue.listEquipment" })}
-          </TextLink>
-        ) : (
-          <Tick
-            label={say({ key: "modules.training.catalogue.fits" })}
-            ticked={view.isFitting}
-            onChange={() => view.setFitting(!view.isFitting)}
-            className="gap-2"
-          />
-        )}
-      </div>
+      {!system && (
+        <div className="pb-1 font-semibold">
+          {available.kind === "notSetUp" ? (
+            <TextLink to={EQUIPMENT_PATH}>
+              {say({ key: "modules.training.catalogue.listEquipment" })}
+            </TextLink>
+          ) : (
+            <Tick
+              label={say({ key: "modules.training.catalogue.fits" })}
+              ticked={view.isFitting}
+              onChange={() => view.setFitting(!view.isFitting)}
+              className="gap-2"
+            />
+          )}
+        </div>
+      )}
       {OFFERED.filter((facet) => options[facet].length > 0).map((facet) => (
         <Facet
           key={facet}

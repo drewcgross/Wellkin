@@ -5,12 +5,18 @@ import { coreCatalogue, createTextRenderer, type UnitSystem } from "@wellkin/cor
 import { TextProvider, Toaster } from "@wellkin/core/web";
 import { http } from "msw";
 import { useEffect, useState } from "react";
-import { createMemoryRouter, type InitialEntry, RouterProvider } from "react-router";
+import {
+  createMemoryRouter,
+  type InitialEntry,
+  type RouteObject,
+  RouterProvider,
+} from "react-router";
 import { expect, userEvent, type within } from "storybook/test";
 import { z } from "zod";
 import { StoryFormats } from "../../../../../.storybook/date-time-formats.ts";
 import { withLeaveGuards } from "../../../../../.storybook/leave-guards.tsx";
 import { compareNames } from "../../by-name.ts";
+import { visibleRoutinesOf } from "../../routine/group-visibility.ts";
 import { trainingMessages } from "../../../messages.ts";
 import type { Available } from "../equipment-query.ts";
 import {
@@ -28,16 +34,21 @@ import { RoutineEditorPage } from "./editor/routine-editor-page.tsx";
 import { OWN_ROUTINES, RETIRED_ROUTINE } from "./own-routines.fixtures.ts";
 import { byGroup } from "./routine-listing.ts";
 import { RoutinesPage } from "./routines-page.tsx";
+import { STORY_GROUPS, type StoryGroup } from "./story-groups.fixtures.ts";
 import { LISTED } from "./story-exercises.fixtures.ts";
 import type { StoryRoutine } from "./story-routine.fixtures.ts";
 import { WELLKIN_ROUTINES } from "./wellkin-routines.fixtures.ts";
 
 const API = "/api/capabilities";
 export const LIST = `${API}/modules/training/listRoutines`;
+export const LIST_GROUPS = `${API}/modules/training/listRoutineGroups`;
 export const GET = `${API}/modules/training/getRoutine`;
 export const COPY = `${API}/modules/training/copyRoutine`;
 export const RETIRE = `${API}/modules/training/retireRoutine`;
 export const RESTORE = `${API}/modules/training/restoreRoutine`;
+export const RETIRE_SYSTEM = `${API}/modules/training/retireSystemRoutine`;
+const LIST_SYSTEM = `${API}/modules/training/listSystemRoutines`;
+const RESTORE_SYSTEM = `${API}/modules/training/restoreSystemRoutine`;
 const PREFS = `${API}/core/prefs/get`;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...trainingMessages } });
@@ -88,6 +99,12 @@ const FAVOURITED = idsOf("Upper body superset", "First runs", "Full body one");
 /** The page of the routine called `name`, opened directly. */
 export const pageOf = (name: string): string => routinePath(routineNamed(name).full.id);
 
+/** The page of `group`. */
+export const groupPageOf = (group: StoryGroup): string => `${ROUTINES_PATH}?group=${group.id}`;
+/** The page of the routine called `name`, opened in `group`. */
+export const pageIn = (group: StoryGroup, name: string): string =>
+  `${pageOf(name)}?group=${group.id}`;
+
 /** The page of the routine called `name`, opened from the whole list of `routines`. */
 export const fromList = (
   name: string,
@@ -114,30 +131,32 @@ export const fromResults = (name: string, results: readonly string[]): InitialEn
 
 export type StoryRouter = ReturnType<typeof createMemoryRouter>;
 
+const ROUTES: RouteObject[] = [
+  {
+    path: "/training",
+    Component: TrainingLayout,
+    children: [{ path: "/training/routines/:routine?", Component: RoutinesPage }],
+  },
+  { path: NEW_ROUTINE_PATH, Component: RoutineEditorPage },
+  { path: editRoutinePath(":routine"), Component: RoutineEditorPage },
+];
+
 /** The page in the app frame's space, as the boards draw it: beside the rail, but not on a phone. */
 export function RoutedRoutines({
   entries = [ROUTINES_PATH],
   onRouter,
   isUnderHeader = false,
+  routes = ROUTES,
 }: {
   entries?: InitialEntry[];
   /** Given the router, for a story that uses the browser's Back. */
   onRouter?: (router: StoryRouter) => void;
   /** Whether the frame's header stands above, for a page that fills the height it leaves. */
   isUnderHeader?: boolean;
+  /** Where the entries lead: the user's own Routines tab unless told otherwise. */
+  routes?: RouteObject[];
 }) {
-  const router = createMemoryRouter(
-    withLeaveGuards([
-      {
-        path: "/training",
-        Component: TrainingLayout,
-        children: [{ path: "/training/routines/:routine?", Component: RoutinesPage }],
-      },
-      { path: NEW_ROUTINE_PATH, Component: RoutineEditorPage },
-      { path: editRoutinePath(":routine"), Component: RoutineEditorPage },
-    ]),
-    { initialEntries: entries },
-  );
+  const router = createMemoryRouter(withLeaveGuards(routes), { initialEntries: entries });
   useEffect(() => onRouter?.(router));
   const [queryClient] = useState(
     () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
@@ -189,7 +208,8 @@ export const changed = (
 /**
  * The Training API, faked: `stored` listed and opened by id, for a user of `unitSystem` whose
  * equipment is `available` and who has marked `favourites` and put `tags` on some: the boards' by
- * default. Copying, retiring and restoring change them for as long as the story lasts.
+ * default. Its `groups` are those the user sees of them. An administrator (`isAdministered`) has the system routines' capabilities, not the
+ * private ones'. Copying, retiring and restoring change them for as long as the story lasts.
  */
 export const routinesApi = (
   stored: readonly StoryRoutine[] = ROUTINES,
@@ -198,7 +218,14 @@ export const routinesApi = (
   {
     favourites = FAVOURITED,
     tags = TAGS,
-  }: { favourites?: string[]; tags?: readonly StoryTag[] } = {},
+    groups = STORY_GROUPS,
+    isAdministered = false,
+  }: {
+    favourites?: string[];
+    tags?: readonly StoryTag[];
+    groups?: readonly StoryGroup[];
+    isAdministered?: boolean;
+  } = {},
 ) => {
   let routines = [...stored];
   const setRetired = async (request: Request, retiredAt: string | null) => {
@@ -214,7 +241,23 @@ export const routinesApi = (
     ...favouritesApi([], favourites),
     ...personalTagsApi(tags),
     ...equipmentApi(available),
-    http.post(LIST, () => ok({ items: routines.map(({ summary }) => summary) })),
+    http.post(isAdministered ? LIST_SYSTEM : LIST, () =>
+      ok({ items: routines.map(({ summary }) => summary) }),
+    ),
+    http.post(LIST_GROUPS, () =>
+      ok({
+        items: groups.flatMap(({ names, ...group }) => {
+          const seen = visibleRoutinesOf(
+            { isRetired: false },
+            names.flatMap((name) => {
+              const summary = routines.find((routine) => routine.summary.name === name)?.summary;
+              return summary ? [{ ...summary, isRetired: summary.retiredAt !== null }] : [];
+            }),
+          );
+          return seen ? [{ ...group, routines: seen }] : [];
+        }),
+      }),
+    ),
     http.post(GET, async ({ request }) => {
       const { id } = getBody.parse(await request.json());
       const found = routines.find(({ full }) => full.id === id);
@@ -230,8 +273,12 @@ export const routinesApi = (
       routines = byName([...routines, copy]);
       return ok(copy.full);
     }),
-    http.post(RETIRE, ({ request }) => setRetired(request, "2026-12-31T08:00:00.000Z")),
-    http.post(RESTORE, ({ request }) => setRetired(request, null)),
+    http.post(isAdministered ? RETIRE_SYSTEM : RETIRE, ({ request }) =>
+      setRetired(request, "2026-12-31T08:00:00.000Z"),
+    ),
+    http.post(isAdministered ? RESTORE_SYSTEM : RESTORE, ({ request }) =>
+      setRetired(request, null),
+    ),
     http.post(PREFS, () =>
       ok({
         unitSystem,
@@ -256,7 +303,10 @@ export const FRAME = {
       w320: size(320, 700),
       w360: size(360, 800),
       w390: size(390, 844),
+      w720: size(720, 900),
       w820: size(820, 1180),
+      w1179: size(1179, 900),
+      w1180: size(1180, 900),
       w1024: size(1024, 768),
       w1440: size(1440, 900),
       w1920: size(1920, 1080),

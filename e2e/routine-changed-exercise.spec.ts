@@ -64,6 +64,8 @@ test("a changed exercise is reviewed, and a retired one replaced", async ({ page
   await expect(copy.getByRole("button", { name: "Review changes" })).toBeVisible();
   await copy.getByRole("button", { name: `Actions for ${exercise}` }).click();
   await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
+  // The menu closes first, then the step goes and there is something to save.
+  await expect(page.getByText(`${exercise} removed`)).toBeVisible();
   await saveRoutine(page);
 
   await page.goto(exercisePath);

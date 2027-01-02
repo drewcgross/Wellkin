@@ -22,9 +22,19 @@ const fieldsOf = ({ sets }: ExerciseStep): TargetField[] =>
   TARGET_FIELDS.filter((field) => sets.some(({ targets }) => targets[field] !== undefined));
 
 /** Every set of an exercise in a table: what each aims at, and the recovery after it. */
-export function SetTable({ step, context }: { step: ExerciseStep; context: TargetContext }) {
+export function SetTable({
+  step,
+  context,
+  isInColumn = false,
+}: {
+  step: ExerciseStep;
+  context: TargetContext;
+  /** In a column as narrow as a phone on a page of any width. */
+  isInColumn?: boolean;
+}) {
   const say = useTrainingText();
-  const narrow = useNarrowPage();
+  const isNarrowPage = useNarrowPage();
+  const narrow = isInColumn || isNarrowPage;
   const fields = fieldsOf(step);
   const sets = numberedSets(step);
   const recovery = step.sets.some((_, index) => recoveryAfter(step, index) !== null);
@@ -53,7 +63,7 @@ export function SetTable({ step, context }: { step: ExerciseStep; context: Targe
   ];
   return (
     <div
-      className="overflow-x-auto pt-1 sm:pl-8"
+      className={`overflow-x-auto pt-1 ${isInColumn ? "" : "sm:pl-8"}`}
       // On a narrow page it may scroll, so the keyboard must reach it.
       {...(narrow && {
         role: "region",
@@ -61,7 +71,9 @@ export function SetTable({ step, context }: { step: ExerciseStep; context: Targe
         tabIndex: 0,
       })}
     >
-      <table className="w-full table-fixed border-separate border-spacing-0 text-sm tabular-nums sm:text-base @max-[327px]:table-auto">
+      <table
+        className={`w-full table-fixed border-separate border-spacing-0 text-sm tabular-nums @max-[327px]:table-auto ${isInColumn ? "" : "sm:text-base"}`}
+      >
         <colgroup>
           {widths.map((width, index) => (
             // oxlint-disable-next-line react/no-array-index-key -- a column is its place

@@ -13,22 +13,28 @@ export interface ListedRoutine {
   retiredAt: string | null;
 }
 
-/** What the user has marked, and whether they asked for retired routines too. */
+/** What the user has marked, and what of the rest they are shown. */
 interface Asked {
   favourites: readonly string[];
+  /** Whether they asked for retired routines too. */
   showRetired: boolean;
+  /** Whether they are an administrator over Wellkin's routines, who can finish one not ready. */
+  isAdministered?: boolean;
 }
+type Shown = Pick<Asked, "showRetired" | "isAdministered">;
 
-/** Not a Wellkin routine that isn't ready, which nobody can finish, nor a retired one unasked. */
-const isCurrent = ({ origin, ready, retiredAt }: ListedRoutine, showRetired: boolean) =>
-  (retiredAt === null || showRetired) && (origin === "private" || ready);
+/** Not a retired routine unasked, nor a Wellkin one that isn't ready where nobody can finish it. */
+const isCurrent = (
+  { origin, ready, retiredAt }: ListedRoutine,
+  { showRetired, isAdministered = false }: Shown,
+) => (retiredAt === null || showRetired) && (origin === "private" || ready || isAdministered);
 
 /** The routines the list can show: the current ones, and any the user marked a favourite. */
 export const listed = <T extends ListedRoutine>(
   routines: readonly T[],
-  { favourites, showRetired }: Asked,
+  { favourites, ...shown }: Asked,
 ): T[] =>
-  routines.filter((routine) => isCurrent(routine, showRetired) || favourites.includes(routine.id));
+  routines.filter((routine) => isCurrent(routine, shown) || favourites.includes(routine.id));
 
 /**
  * The routines `search` and All, Yours or Favourites keep, by name. A favourite that is no longer
@@ -36,14 +42,14 @@ export const listed = <T extends ListedRoutine>(
  */
 export function findRoutines<T extends ListedRoutine>(
   routines: readonly T[],
-  { search, show, favourites, showRetired }: Asked & { search: string; show: RoutineShow },
+  { search, show, favourites, ...shown }: Asked & { search: string; show: RoutineShow },
 ): T[] {
   const matches = nameMatcher(search);
   return routines.filter(
     (routine) =>
       (show === "favourites"
         ? favourites.includes(routine.id)
-        : isCurrent(routine, showRetired) && (show === "all" || routine.origin === "private")) &&
+        : isCurrent(routine, shown) && (show === "all" || routine.origin === "private")) &&
       matches([routine.name]),
   );
 }

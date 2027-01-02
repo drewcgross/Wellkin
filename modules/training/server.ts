@@ -31,6 +31,7 @@ import { removePersonalTag } from "./src/server/remove-personal-tag.ts";
 import { removeRoutinePersonalTag } from "./src/server/remove-routine-personal-tag.ts";
 import { renamePersonalTag } from "./src/server/rename-personal-tag.ts";
 import { importBaseline } from "./src/server/import-baseline.ts";
+import { importStarters } from "./src/server/import-starters.ts";
 import { listExercises } from "./src/server/list-exercises.ts";
 import { listReferenceLinks } from "./src/server/list-reference-links.ts";
 import { listFavourites } from "./src/server/list-favourites.ts";
@@ -40,6 +41,7 @@ import { editRoutine } from "./src/server/edit-routine.ts";
 import { getRoutine } from "./src/server/get-routine.ts";
 import { getRoutineAsOf } from "./src/server/get-routine-as-of.ts";
 import { listRoutines } from "./src/server/list-routines.ts";
+import { listRoutineGroups } from "./src/server/routine-groups.ts";
 import { listVariations } from "./src/server/list-variations.ts";
 import { restoreExercise, retireExercise } from "./src/server/retire-exercise.ts";
 import { restoreRoutine, retireRoutine } from "./src/server/retire-routine.ts";
@@ -66,16 +68,38 @@ import {
   removeSystemExerciseImage,
   removeSystemReferenceLink,
 } from "./src/server/system-references.ts";
+import {
+  createRoutineGroup,
+  editRoutineGroup,
+  getSystemRoutineGroup,
+  listGroupsUsingRoutine,
+  listSystemRoutineGroups,
+  restoreRoutineGroup,
+  retireRoutineGroup,
+} from "./src/server/system-routine-groups.ts";
+import {
+  createSystemRoutine,
+  editSystemRoutine,
+  listRoutinesUsingExercise,
+  listSystemRoutines,
+  restoreSystemRoutine,
+  retireSystemRoutine,
+} from "./src/server/system-routines.ts";
+import { STARTERS } from "./src/starter/catalogue.ts";
 import { MUSCLE_GROUPS } from "./src/vocabulary/muscle-groups.ts";
 import { PERFORMANCE_FIELDS } from "./src/vocabulary/performance-fields.ts";
 
-/** On every migrate: the code vocabularies first, as the baseline's exercises name them. */
+/**
+ * On every migrate: the code vocabularies first, as the baseline's exercises name them,
+ * and last the starter routines, which use those exercises.
+ */
 async function afterMigrate(db: Database): Promise<void> {
   await syncVocabularies(db, {
     muscleGroups: MUSCLE_GROUPS,
     performanceFields: PERFORMANCE_FIELDS,
   });
   await importBaseline(db, BASELINE);
+  await importStarters(db, STARTERS, BASELINE.exercises);
 }
 
 export const trainingServer: ServerModule = {
@@ -130,6 +154,7 @@ export const trainingServer: ServerModule = {
     setAvailableEquipment,
     listEquipment,
     listRoutines,
+    listRoutineGroups,
     getRoutine,
     getRoutineAsOf,
     createRoutine,
@@ -137,6 +162,19 @@ export const trainingServer: ServerModule = {
     copyRoutine,
     retireRoutine,
     restoreRoutine,
+    listSystemRoutines,
+    createSystemRoutine,
+    editSystemRoutine,
+    retireSystemRoutine,
+    restoreSystemRoutine,
+    listRoutinesUsingExercise,
+    listSystemRoutineGroups,
+    getSystemRoutineGroup,
+    createRoutineGroup,
+    editRoutineGroup,
+    retireRoutineGroup,
+    restoreRoutineGroup,
+    listGroupsUsingRoutine,
   ],
   messages: trainingMessages,
   messageMetadata: trainingMetadata,

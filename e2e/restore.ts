@@ -143,6 +143,10 @@ export function restoreAccountAfterEach(persona: PersonaKey): void {
 interface TrainingState {
   /** Live system exercises' ids. */
   systemExercises: Set<string>;
+  /** Live system routines' ids. */
+  systemRoutines: Set<string>;
+  /** Live routine groups' versions, by id. */
+  routineGroups: Map<string, number>;
   /** Live equipment's versions, by id. */
   equipment: Map<string, number>;
   /** The persona's live exercises' ids. */
@@ -152,8 +156,10 @@ interface TrainingState {
 }
 
 async function trainingState(admin: Invoke, user: Invoke): Promise<TrainingState> {
-  const [system, { equipment }, library, routines] = await Promise.all([
+  const [system, systemRoutines, groups, { equipment }, library, routines] = await Promise.all([
     admin("modules.training.listSystemExercises", {}),
+    admin("modules.training.listSystemRoutines", {}),
+    admin("modules.training.listSystemRoutineGroups", {}),
     admin("modules.training.listVocabularies", {}),
     user("modules.training.listExercises", {}),
     user("modules.training.listRoutines", {}),
@@ -161,6 +167,12 @@ async function trainingState(admin: Invoke, user: Invoke): Promise<TrainingState
   const own = library.items.filter(({ origin }) => origin === "private");
   return {
     systemExercises: new Set(system.items.map(({ id }) => id)),
+    systemRoutines: new Set(systemRoutines.items.map(({ id }) => id)),
+    routineGroups: new Map(
+      groups.items
+        .filter(({ retiredAt }) => retiredAt === null)
+        .map(({ id, version }) => [id, version]),
+    ),
     equipment: new Map(
       equipment.filter(({ retired }) => !retired).map(({ id, version }) => [id, version]),
     ),
@@ -175,13 +187,21 @@ async function trainingState(admin: Invoke, user: Invoke): Promise<TrainingState
 const added = (before: ReadonlySet<string>, now: ReadonlySet<string>) =>
   [...now].filter((id) => !before.has(id));
 
-// Exercises, equipment and routines can't be deleted, so what a journey added is retired: then no list a
-// journey counts shows it.
+// Exercises, equipment, routines and groups of them can't be deleted, so what a journey added is
+// retired: then no list a journey counts shows it.
 async function restoreTraining(admin: Invoke, user: Invoke, before: TrainingState) {
   const now = await trainingState(admin, user);
   for (const id of added(before.systemExercises, now.systemExercises)) {
     const { version } = await admin("modules.training.getExercise", { id });
     await admin("modules.training.retireSystemExercise", { id, expectedVersion: version });
+  }
+  for (const id of added(before.systemRoutines, now.systemRoutines)) {
+    const { version } = await admin("modules.training.getRoutine", { id });
+    await admin("modules.training.retireSystemRoutine", { id, expectedVersion: version });
+  }
+  for (const [id, version] of now.routineGroups) {
+    if (before.routineGroups.has(id)) continue;
+    await admin("modules.training.retireRoutineGroup", { id, expectedVersion: version });
   }
   for (const [id, version] of now.equipment) {
     if (before.equipment.has(id)) continue;
@@ -202,8 +222,8 @@ async function restoreTraining(admin: Invoke, user: Invoke, before: TrainingStat
 }
 
 /**
- * Retires, after each test in the file, the system exercises and equipment it added and the
- * exercises and routines `persona` made or copied.
+ * Retires, after each test in the file, the system exercises, routines, routine groups and equipment
+ * it added and the exercises and routines `persona` made or copied.
  */
 export function restoreTrainingAfterEach(persona: PersonaKey): void {
   let before: TrainingState;

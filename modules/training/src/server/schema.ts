@@ -311,6 +311,41 @@ export const routine = trainingSchema.table(
 
 export type RoutineRow = typeof routine.$inferSelect;
 
+/** Keeps the names of Wellkin's groups apart, ignoring case. */
+export const SYSTEM_NAME_INDEX = "routine_group_system_name_idx";
+
+/**
+ * A group of routines (glossary): one row with its routines' ids in order, so a history snapshot
+ * holds the whole group (ADR 0017). No owner is Wellkin's, the only ones there are yet. Who sees
+ * it is never stored but worked out on each read (`group-visibility.ts`). It is retired, never
+ * deleted, and keeps the ids of routines retired since. History is kept by core's trigger.
+ */
+export const routineGroup = trainingSchema.table(
+  "routine_group",
+  {
+    id: uuid("id").primaryKey(),
+    // A FK to core's user, for integrity only, is added in the migration.
+    ownerId: uuid("owner_id"),
+    name: text("name").notNull(),
+    level: text("level").$type<RoutineLevel>(),
+    description: text("description"),
+    routineIds: uuid("routine_ids").array().notNull(),
+    ...lifecycle,
+  },
+  (table) => [
+    uniqueIndex(SYSTEM_NAME_INDEX)
+      .on(sql`lower(${table.name})`)
+      .where(sql`${table.ownerId} IS NULL`),
+    check(
+      "routine_group_level_check",
+      sql`${table.level} IS NULL OR ${table.level} IN ('beginner', 'intermediate', 'advanced')`,
+    ),
+    check("routine_group_routine_ids_check", sql`cardinality(${table.routineIds}) > 0`),
+  ],
+);
+
+export type RoutineGroupRow = typeof routineGroup.$inferSelect;
+
 /**
  * A favourite routine: a routine a user marked to find again, private to them, as `favourite`
  * is for exercises, whose rows and history it leaves as they are (#343). Unmarking deletes the

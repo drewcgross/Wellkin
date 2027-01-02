@@ -34,6 +34,16 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 - **Examples**: Your tags on an exercise in Training.
 - **Add actions elsewhere**: every add of optional content is Core's add action, or its link form for an add that goes to a page, so all draw the same plus, text style, colour and target. What one opens fits the task, not the action: a name stays inline, as above; a task with its own rules or consequences takes a dialog that states them, as "+ Add an image" (file limits, licence) and "+ Add a video link" (which links it takes); writing part of the item takes its editor, as "+ Add a description". Inline is never required of an add because a lighter one is.
 
+### Reordering by dragging
+
+- **Purpose**: put items in an order the user chooses.
+- **Use when**: the order means something, and the items sit in one list the user edits.
+- **Don't use when**: the list is sorted by a rule, or it is long enough that a drag crosses several screens.
+- **Composition**: each row starts with a grip handle, a full-size target (section 9), named for its item ("Reorder Full body one"). The handle alone drags, so the rest of the row still scrolls and opens. The row's menu offers Move up and Move down: dragging is never the only way.
+- **Interaction**: the row moves through the list as it is dragged, by mouse or finger, so the page shows where it will land, and the page scrolls near an edge. By keyboard, space or enter on the handle picks the row up, the arrow keys move it, and space or enter puts it down; focus stays on the handle, the row stays in view, and each step is announced with the new position. Leaving the handle puts the row down where it is. The escape key puts it back where it was, however it was picked up. A completed move offers undo, and saves with the rest of the form.
+- **Avoid**: a drag that starts from anywhere on the row; moving a row with no announcement; an order kept before the user saves it.
+- **Examples**: **Administration**: the routines of a routine group in Training.
+
 ### Contextual interaction (dialog, drawer or panel)
 
 - **Purpose**: a task over or beside the current page, without leaving it.

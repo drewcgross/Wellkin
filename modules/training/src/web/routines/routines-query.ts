@@ -1,7 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
 import { type Capabilities, valueOf, type WellkinClient } from "@wellkin/client";
 import type { TagItem } from "../personal-tags-query.ts";
-import { ROUTINE_KEY, ROUTINES_KEY } from "../routine-keys.ts";
+import {
+  ROUTINE_GROUPS_KEY,
+  ROUTINE_KEY,
+  ROUTINES_KEY,
+  SYSTEM_ROUTINES_KEY,
+} from "../routine-keys.ts";
 
 /** A routine as the list shows it. */
 export type RoutineSummary =
@@ -24,6 +29,16 @@ export const routinesQuery = (client: WellkinClient) =>
       valueOf(client.invoke("modules.training.listRoutines", { includeRetired: true }, { signal })),
   });
 
+/** Every system routine, for administrators: those not ready to use and the retired ones too. */
+export const systemRoutinesQuery = (client: WellkinClient) =>
+  queryOptions({
+    queryKey: SYSTEM_ROUTINES_KEY,
+    queryFn: ({ signal }) =>
+      valueOf(
+        client.invoke("modules.training.listSystemRoutines", { includeRetired: true }, { signal }),
+      ),
+  });
+
 export const routineQuery = (client: WellkinClient, id: string) =>
   queryOptions({
     queryKey: [...ROUTINE_KEY, id],
@@ -36,4 +51,16 @@ export const prefsQuery = (client: WellkinClient) =>
   queryOptions({
     queryKey: ["core.prefs.get"],
     queryFn: ({ signal }) => valueOf(client.invoke("core.prefs.get", {}, { signal })),
+  });
+
+/** A group of Wellkin's routines the user can see, with its routines in its order. */
+export type RoutineGroupItem =
+  Capabilities["modules.training.listRoutineGroups"]["output"]["items"][number];
+
+/** Every group the user can see, by name. */
+export const routineGroupsQuery = (client: WellkinClient) =>
+  queryOptions({
+    queryKey: ROUTINE_GROUPS_KEY,
+    queryFn: ({ signal }) =>
+      valueOf(client.invoke("modules.training.listRoutineGroups", {}, { signal })),
   });

@@ -2,7 +2,7 @@
 
 Status: Agreed product baseline for Routines exploration (2026-12-23).
 
-Parent: [Training module requirements](TRAINING_REQUIREMENTS.md). Inherits [Training module foundation requirements](TRAINING_FOUNDATION_REQUIREMENTS.md) and builds upon the completed [Exercise Library](EXERCISE_LIBRARY_REQUIREMENTS.md). Acceptance scenarios and handoff: [Routines acceptance](ROUTINE_ACCEPTANCE.md). Decisions from the routine editor design: [Routine editor decisions](ROUTINE_EDITOR_DECISIONS.md); from the browse and detail design: [Routine browse decisions](ROUTINE_BROWSE_DECISIONS.md); for administrators: [Routine administration decisions](ROUTINE_ADMINISTRATION_DECISIONS.md).
+Parent: [Training module requirements](TRAINING_REQUIREMENTS.md). Inherits [Training module foundation requirements](TRAINING_FOUNDATION_REQUIREMENTS.md) and builds upon the completed [Exercise Library](EXERCISE_LIBRARY_REQUIREMENTS.md). Acceptance scenarios and handoff: [Routines acceptance](ROUTINE_ACCEPTANCE.md). Decisions: [editor](ROUTINE_EDITOR_DECISIONS.md), [browse and detail](ROUTINE_BROWSE_DECISIONS.md), [administration](ROUTINE_ADMINISTRATION_DECISIONS.md), [how routines are shown](ROUTINE_PRESENTATION_DECISIONS.md).
 
 ## 1\. Objective and exploration boundaries
 

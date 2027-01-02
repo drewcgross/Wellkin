@@ -18,6 +18,7 @@ import { PersonalTags } from "./personal-tags.tsx";
 import { ReferenceLinks } from "./reference-links.tsx";
 import { useRequirementText } from "./requirement-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
+import { UsedInRoutines } from "./used-in-routines.tsx";
 
 /**
  * The exercise `id`, loaded on its own: a spinner while it loads, a failure with Try again, and a
@@ -57,7 +58,8 @@ export function ExerciseDetail({ id }: { id: string }) {
  * it is and how to do it; then one information region: the muscle groups it works as its focal point, the facts that decide whether
  * it suits (activity and equipment) beside them, and the quieter metadata below; then its
  * variations and its references. Over system exercises, in the Training catalogue, an
- * administrator edits, retires and restores them, and what is the user's own is left out.
+ * administrator edits, retires and restores them, and what is the user's own is left out;
+ * the system routines that use the exercise come last.
  */
 export function ExerciseView({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
@@ -137,32 +139,34 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
           )
         )}
       </div>
-      <div className="card grid gap-6 p-5 @2xl:p-6">
-        {/* Facts beside the figure and its legend, not pushed to the card's far edge. */}
-        <div className="flex flex-col gap-6 @2xl:flex-row @2xl:items-center @2xl:gap-12">
-          <MusclesPanel worked={exercise.muscleGroups} />
-          <dl className="flex flex-col gap-4">
-            <div>
-              <dt className="text-text-muted text-sm">
-                {say({ key: "modules.training.detail.activity" })}
-              </dt>
-              <dd className="text-lg font-semibold">
-                {exercise.activityCategory?.name ??
-                  say({ key: "modules.training.activity.unspecified" })}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-text-muted text-sm">
-                {say({ key: "modules.training.detail.equipment" })}
-              </dt>
-              <dd className="text-lg font-semibold">
-                {requirement(exercise.equipmentRequirement)}
-              </dd>
-              {!scope.system && <FitLine exercise={exercise} />}
-            </div>
-          </dl>
+      <div className="@container">
+        <div className="card grid grid-cols-[minmax(0,1fr)] gap-6 p-5 @2xl:p-6">
+          {/* Facts beside the figure and its legend, not pushed to the card's far edge. */}
+          <div className="flex flex-col gap-6 @2xl:flex-row @2xl:items-center @2xl:gap-12">
+            <MusclesPanel worked={exercise.muscleGroups} />
+            <dl className="flex flex-col gap-4">
+              <div>
+                <dt className="text-text-muted text-sm">
+                  {say({ key: "modules.training.detail.activity" })}
+                </dt>
+                <dd className="text-lg font-semibold">
+                  {exercise.activityCategory?.name ??
+                    say({ key: "modules.training.activity.unspecified" })}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-text-muted text-sm">
+                  {say({ key: "modules.training.detail.equipment" })}
+                </dt>
+                <dd className="text-lg font-semibold">
+                  {requirement(exercise.equipmentRequirement)}
+                </dd>
+                {!scope.system && <FitLine exercise={exercise} />}
+              </div>
+            </dl>
+          </div>
+          <Metadata exercise={exercise} />
         </div>
-        <Metadata exercise={exercise} />
       </div>
       {exercise.instructions.length > 0 && (
         <section aria-labelledby={`${id}-steps`} className="flex flex-col gap-2">
@@ -181,6 +185,7 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
       <ReferenceLinks exercise={exercise}>
         <ReferenceImages exercise={exercise} />
       </ReferenceLinks>
+      {scope.system && <UsedInRoutines exerciseId={exercise.id} />}
     </section>
   );
 }
@@ -225,7 +230,8 @@ function Metadata({ exercise }: { exercise: Exercise }) {
     (field) => performanceFieldOf(field)?.name ?? [],
   );
   return (
-    <dl className="border-border grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t pt-4 text-sm">
+    // Each fact goes under its label where the two don't fit side by side.
+    <dl className="border-border grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t pt-4 text-sm @max-[15rem]:grid-cols-1">
       {exercise.family !== null && (
         <div className="contents">
           <dt className="text-text-muted">{say({ key: "modules.training.detail.family" })}</dt>
