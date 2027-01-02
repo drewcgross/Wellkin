@@ -6,7 +6,7 @@ Wellkin is an extensible personal wellness platform: a core framework to which w
 
 Terms are grouped by the module that owns them, with core terms first. Each module names its own concepts with its own nouns rather than reusing another module's. Where two modules must share a word, each entry names its module after the headword, e.g. **Recording** (Biometrics), and an unqualified use means the meaning in the section it sits in. Plain verbs such as record are not terms: any module may use them.
 
-An _Avoid_ list stops a word being used for the term it sits under, not everywhere. Another concept may use the word once its own entry here defines it. Session, template, log and entry (other than content entry) are reserved for modules such as Training and Nutrition: leave them unused until those modules define them.
+An _Avoid_ list stops a word being used for the term it sits under, not everywhere. Another concept may use the word once its own entry here defines it. Template, log and entry (other than content entry) are reserved for modules such as Training and Nutrition: leave them unused until those modules define them.
 
 ### Core
 
@@ -257,6 +257,22 @@ _Avoid_: Instruction (for guidance on a routine, step or set), cue, comment
 **Instruction**:
 A step that gives guidance on its own at a point in the sequence, such as "repeat last week if your shoulder is sore". It records nothing.
 _Avoid_: Note step, note (for this step)
+
+**Workout**:
+One occasion of physical activity, under way or finished, with or without a routine. Never reusable: a routine is the reusable prescription.
+_Avoid_: Session, log, occurrence
+
+**Live workout**:
+A workout recorded as it happens, either running or paused. A workout entered after the fact is never one.
+_Avoid_: Active session, tracking, in-progress workout
+
+**Last time**:
+What was recorded the last time the same routine was done. Never used for the same exercise done in another routine.
+_Avoid_: Previous, last session
+
+**Past performance**:
+What was recorded for an exercise in any earlier workout. A reference for what the user could do, never a target.
+_Avoid_: History (for one exercise's values), personal best, historical default
 
 ### Content
 
